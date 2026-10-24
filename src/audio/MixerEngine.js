@@ -35,6 +35,8 @@ export class MixerEngine {
     this.baseOffset = 0; // seconds into the timeline when the current run started
     this.startCtxTime = 0; // ctx time when the current run started
     this.status = "idle"; // idle | loading | ready
+    this.loadId = 0; // bumped by every load()/destroy(): lets us ignore stale results
+    this.loadAbort = null;
     this.warnings = [];
     this.listeners = new Set();
     this.snapshot = this.#buildSnapshot();
@@ -125,8 +127,23 @@ export class MixerEngine {
     }
   }
 
+  // Invalidate any load in flight: its downloads are aborted and its result is ignored.
+  #cancelLoad() {
+    this.loadId += 1;
+    this.loadAbort?.abort();
+    this.loadAbort = null;
+  }
+
   // sources: [{ id, name, url?, file? }]  (max 4, order is kept)
+  // Only the LATEST call may update the engine/UI. It never rejects.
+  // Resolves true if this call's result was applied, false if it was superseded or cancelled.
   async load(sources) {
+    this.#cancelLoad();
+    const loadId = this.loadId;
+    const abort = new AbortController();
+    this.loadAbort = abort;
+    const isStale = () => loadId !== this.loadId;
+
     this.#stopSources();
     this.playing = false;
     this.baseOffset = 0;
@@ -136,60 +153,76 @@ export class MixerEngine {
     this.status = "loading";
     this.#emit();
 
-    const ctx = this.#ensureCtx();
-    const list = sources.slice(0, MAX_STEMS);
-    if (sources.length > MAX_STEMS) {
-      this.warnings.push(`Only the first ${MAX_STEMS} stems are loaded (contract limit).`);
-    }
-
-    this.stems = await Promise.all(
-      list.map(async (src) => {
-        const stem = {
-          id: src.id, name: src.name, buffer: null, duration: 0, peaks: null,
-          volume: 1, muted: false, solo: false, error: null, gainNode: null,
-        };
-        try {
-          let ab;
-          if (src.file) {
-            ab = await src.file.arrayBuffer();
-          } else {
-            const res = await fetch(src.url);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            ab = await res.arrayBuffer();
-          }
-          stem.buffer = await ctx.decodeAudioData(ab);
-          stem.duration = stem.buffer.duration;
-          stem.peaks = computePeaks(stem.buffer);
-        } catch (err) {
-          stem.error =
-            err instanceof TypeError
-              ? "Network/CORS error: the file could not be fetched."
-              : err.name === "EncodingError" || /decode/i.test(err.message)
-                ? "This browser cannot decode this file (format unsupported?)."
-                : err.message;
-        }
-        return stem;
-      }),
-    );
-
-    for (const s of this.stems) this.#attachGain(s);
-
-    // Alignment checks
-    const ok = this.stems.filter((s) => s.buffer);
-    const longest = ok.reduce((m, s) => Math.max(m, s.duration), 0);
-    for (const s of ok) {
-      if (longest - s.duration > MISMATCH_TOLERANCE_S) {
-        this.warnings.push(
-          `"${s.name}" is ${s.duration.toFixed(2)}s but the longest stem is ${longest.toFixed(2)}s: it goes silent after ${s.duration.toFixed(2)}s.`,
-        );
+    try {
+      const ctx = this.#ensureCtx();
+      const list = sources.slice(0, MAX_STEMS);
+      const warnings = []; // local: a superseded load must never touch this.warnings
+      if (sources.length > MAX_STEMS) {
+        warnings.push(`Only the first ${MAX_STEMS} stems are loaded (contract limit).`);
       }
-    }
-    for (const s of this.stems.filter((x) => x.error)) {
-      this.warnings.push(`"${s.name}": ${s.error}`);
-    }
 
-    this.status = "ready";
-    this.#emit();
+      const stems = await Promise.all(
+        list.map(async (src) => {
+          const stem = {
+            id: src.id, name: src.name, buffer: null, duration: 0, peaks: null,
+            volume: 1, muted: false, solo: false, error: null, gainNode: null,
+          };
+          try {
+            let ab;
+            if (src.file) {
+              ab = await src.file.arrayBuffer();
+            } else {
+              const res = await fetch(src.url, { signal: abort.signal });
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              ab = await res.arrayBuffer();
+            }
+            stem.buffer = await ctx.decodeAudioData(ab);
+            stem.duration = stem.buffer.duration;
+            stem.peaks = computePeaks(stem.buffer);
+          } catch (err) {
+            if (isStale() || err.name === "AbortError") return stem; // cancelled: result is dropped below
+            stem.error =
+              err instanceof TypeError
+                ? "Network/CORS error: the file could not be fetched."
+                : err.name === "EncodingError" || /decode/i.test(err.message)
+                  ? "This browser cannot decode this file (format unsupported?)."
+                  : err.message;
+          }
+          return stem;
+        }),
+      );
+
+      // A newer load() or destroy() happened while we were downloading: drop everything.
+      if (isStale()) return false;
+
+      this.stems = stems;
+      for (const s of this.stems) this.#attachGain(s);
+
+      // Alignment checks
+      const ok = stems.filter((s) => s.buffer);
+      const longest = ok.reduce((m, s) => Math.max(m, s.duration), 0);
+      for (const s of ok) {
+        if (longest - s.duration > MISMATCH_TOLERANCE_S) {
+          warnings.push(
+            `"${s.name}" is ${s.duration.toFixed(2)}s but the longest stem is ${longest.toFixed(2)}s: it goes silent after ${s.duration.toFixed(2)}s.`,
+          );
+        }
+      }
+      for (const s of stems.filter((x) => x.error)) {
+        warnings.push(`"${s.name}": ${s.error}`);
+      }
+
+      this.warnings = warnings;
+      this.status = "ready";
+      this.#emit();
+      return true;
+    } catch (err) {
+      if (isStale()) return false;
+      this.warnings = [`Could not load stems: ${err.message}`];
+      this.status = "ready";
+      this.#emit();
+      return false;
+    }
   }
 
   #stopSources() {
@@ -281,6 +314,7 @@ export class MixerEngine {
   }
 
   destroy() {
+    this.#cancelLoad(); // abort downloads, ignore any result that arrives later
     this.#stopSources();
     this.playing = false;
     if (this.ctx && this.ctx.state !== "closed") this.ctx.close();

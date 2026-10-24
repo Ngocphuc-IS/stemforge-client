@@ -16,6 +16,7 @@ export default function TrackDetailPage({ trackId }) {
 
     fetchTrack(trackId, ctrl.signal)
       .then((json) => {
+        if (ctrl.signal.aborted) return; // page was left before the response was handled
         const track = json.data;
         setView({ status: "success", track, error: null });
         // stemId = channel key; keep the API order.
