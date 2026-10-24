@@ -1,9 +1,20 @@
 import { useEffect, useState } from "react";
 import TrackListPage from "./pages/TrackListPage";
+import TrackDetailPage from "./pages/TrackDetailPage";
 import MixerTestPage from "./pages/MixerTestPage";
 
+// Minimal hash router (no extra dependency yet):
+//   #/                   track list
+//   #/tracks/<trackId>   track detail + mixer
+//   #/mixer              mixer test page
+function parseRoute(hash) {
+  if (hash === "#/mixer") return { name: "mixer" };
+  const m = /^#\/tracks\/([0-9a-fA-F]{24})$/.exec(hash);
+  if (m) return { name: "detail", trackId: m[1].toLowerCase() };
+  return { name: "list" };
+}
+
 export default function App() {
-  // Temporary routing: open http://localhost:5173/#/mixer for the mixer test page.
   const [hash, setHash] = useState(window.location.hash);
   useEffect(() => {
     const onChange = () => setHash(window.location.hash);
@@ -11,12 +22,13 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
 
+  const route = parseRoute(hash);
   return (
     <div className="min-h-screen bg-slate-50">
-      {hash === "#/mixer" ? (
-        <MixerTestPage />
-      ) : (
-        <TrackListPage onSelectTrack={(id) => console.log("open track", id)} />
+      {route.name === "mixer" && <MixerTestPage />}
+      {route.name === "detail" && <TrackDetailPage key={route.trackId} trackId={route.trackId} />}
+      {route.name === "list" && (
+        <TrackListPage onSelectTrack={(id) => { window.location.hash = `#/tracks/${id}`; }} />
       )}
     </div>
   );

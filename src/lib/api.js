@@ -82,3 +82,9 @@ export function buildTracksQuery(params = {}) {
 
 export const fetchTracks = (params, signal) =>
   apiFetch(`/api/tracks${buildTracksQuery(params)}`, { signal });
+
+export const fetchTrack = (trackId, signal) => apiFetch(`/api/tracks/${trackId}`, { signal });
+
+// Like / unlike: PUT / DELETE, response { data: { trackId, isLiked, likesCount } }
+export const setTrackLike = (trackId, like) =>
+  apiFetch(`/api/tracks/${trackId}/like`, { method: like ? "PUT" : "DELETE" });
