@@ -23,7 +23,7 @@ export default function TrackDetailPage({ trackId }) {
         engine.load(track.stems.map((s) => ({ id: s.stemId, name: s.name, url: s.audioUrl })));
       })
       .catch((err) => {
-        if (err.name === "AbortError") return;
+        if (err.name === "AbortError" || ctrl.signal.aborted) return;
         setView({
           status: "error",
           track: null,

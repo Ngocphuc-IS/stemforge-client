@@ -9,11 +9,12 @@ export function useTracks({ page, limit = 12 }) {
     const ctrl = new AbortController();
     setState((s) => ({ ...s, status: "loading", error: null }));
     fetchTracks({ page, limit }, ctrl.signal)
-      .then((json) =>
-        setState({ status: "success", tracks: json.data, pagination: json.pagination, error: null }),
-      )
+      .then((json) => {
+        if (ctrl.signal.aborted) return; // superseded or unmounted: ignore
+        setState({ status: "success", tracks: json.data, pagination: json.pagination, error: null });
+      })
       .catch((err) => {
-        if (err.name === "AbortError") return;
+        if (err.name === "AbortError" || ctrl.signal.aborted) return;
         setState((s) => ({ ...s, status: "error", error: err.message }));
       });
     return () => ctrl.abort();
