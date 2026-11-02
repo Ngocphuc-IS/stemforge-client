@@ -3,6 +3,22 @@ import { fetchTrack } from "../lib/api";
 import { useMixer } from "../hooks/useMixer";
 import MixerPanel from "../components/MixerPanel";
 import LikeButton from "../components/LikeButton";
+import CoverArt from "../components/CoverArt";
+
+function Chip({ children }) {
+  return <span className="rounded-sm border border-line px-2.5 py-1 text-xs tracking-wide text-ink">{children}</span>;
+}
+
+function BackLink() {
+  return (
+    <a href="#/" className="inline-flex items-center gap-1.5 py-4 text-sm font-medium text-graphite hover:text-ink">
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6" />
+      </svg>
+      Back to Explore
+    </a>
+  );
+}
 
 export default function TrackDetailPage({ trackId }) {
   const { engine, state } = useMixer();
@@ -27,7 +43,7 @@ export default function TrackDetailPage({ trackId }) {
         setView({
           status: "error",
           track: null,
-          error: err.status === 404 ? "This track does not exist or is private." : err.message,
+          error: err.status === 404 ? "This track doesn’t exist, or it is private." : err.message,
           notFound: err.status === 404,
         });
       });
@@ -38,73 +54,84 @@ export default function TrackDetailPage({ trackId }) {
   const { status, track, error, notFound } = view;
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 p-4">
-      <a href="#/" className="text-sm text-indigo-600 hover:underline">← Back to tracks</a>
+    <div>
+      <BackLink />
 
       {status === "loading" && (
-        <div className="flex animate-pulse gap-4" aria-busy="true">
-          <div className="h-40 w-40 rounded-xl bg-slate-200" />
+        <div className="flex animate-pulse flex-col gap-4 sm:flex-row" aria-busy="true" aria-label="Loading track">
+          <div className="aspect-square w-40 shrink-0 rounded-md bg-paper sm:w-52" />
           <div className="flex-1 space-y-3 pt-2">
-            <div className="h-6 w-2/3 rounded bg-slate-200" />
-            <div className="h-4 w-1/3 rounded bg-slate-200" />
+            <div className="h-8 w-2/3 rounded bg-paper" />
+            <div className="h-4 w-1/3 rounded bg-paper" />
+            <div className="h-4 w-1/2 rounded bg-paper" />
           </div>
         </div>
       )}
 
       {status === "error" && (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
-          <p className="font-medium text-red-700">Could not load this track</p>
-          <p className="mt-1 text-sm text-red-600">{error}</p>
-          {!notFound && (
-            <button onClick={() => setNonce((n) => n + 1)} className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700">
-              Try again
-            </button>
-          )}
+        <div role="alert" className="rounded-md border border-drums/40 bg-white p-6 text-center">
+          <p className="font-bold text-drums">Couldn’t open this track</p>
+          <p className="mt-1 text-sm text-graphite">{error}</p>
+          <div className="mt-4 flex justify-center gap-3">
+            {!notFound && (
+              <button onClick={() => setNonce((n) => n + 1)} className="rounded-sm bg-ink px-5 py-2 text-sm font-medium text-paper hover:bg-black">
+                Try again
+              </button>
+            )}
+            <a href="#/" className="rounded-sm border border-ink px-5 py-2 text-sm font-medium text-ink hover:bg-ink hover:text-paper">
+              Back to Explore
+            </a>
+          </div>
         </div>
       )}
 
       {status === "success" && (
-        <>
-          <header className="flex flex-col gap-4 sm:flex-row">
-            <div className="h-40 w-40 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500">
-              {track.coverImageUrl ? (
-                <img src={track.coverImageUrl} alt={`Cover of ${track.title}`} className="h-full w-full object-cover" />
-              ) : (
-                <div className="flex h-full items-center justify-center text-5xl text-white/80">♪</div>
-              )}
-            </div>
-            <div className="space-y-2">
-              <h1 className="text-2xl font-bold text-slate-900">{track.title}</h1>
-              <p className="flex items-center gap-2 text-sm text-slate-600">
+        <div className="space-y-8">
+          <header className="flex flex-col gap-5 sm:flex-row sm:items-end">
+            <CoverArt track={track} className="aspect-square w-40 shrink-0 rounded-sm sm:w-52" />
+            <div className="min-w-0 space-y-3">
+              <h1 className="caps text-2xl leading-tight md:text-4xl">{track.title}</h1>
+
+              <p className="flex items-center gap-2 text-graphite">
                 {track.artist?.avatarUrl ? (
-                  <img src={track.artist.avatarUrl} alt="" className="h-6 w-6 rounded-full object-cover" />
+                  <img src={track.artist.avatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" />
                 ) : (
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-300 text-xs text-white">
+                  <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-graphite text-xs font-bold text-paper">
                     {(track.artist?.username ?? "?")[0].toUpperCase()}
                   </span>
                 )}
-                {track.artist?.username ?? "Unknown author"}
+                <span className="font-medium text-ink">{track.artist?.username ?? "Unknown author"}</span>
               </p>
-              <p className="text-sm text-slate-500">
-                {track.genre} · {track.bpm} BPM · {track.key} · {track.stems.length} stems
-                {!track.isPublic && " · Private"}
-              </p>
+
+              <div className="flex flex-wrap gap-2">
+                <Chip>{track.genre}</Chip>
+                <Chip>{track.bpm} BPM</Chip>
+                <Chip>Key {track.key}</Chip>
+                <Chip>{track.stems.length} {track.stems.length === 1 ? "stem" : "stems"}</Chip>
+                {!track.isPublic && <Chip>Private</Chip>}
+              </div>
+
               {track.tags.length > 0 && (
-                <ul className="flex flex-wrap gap-2">
+                <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
                   {track.tags.map((t) => (
-                    <li key={t} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">#{t}</li>
+                    <li key={t}>
+                      <a href={`?tag=${encodeURIComponent(t)}#/`} className="text-bass hover:underline">
+                        #{t}
+                      </a>
+                    </li>
                   ))}
                 </ul>
               )}
+
               <LikeButton trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount} />
             </div>
           </header>
 
-          {track.description && <p className="whitespace-pre-line text-slate-700">{track.description}</p>}
+          {track.description && <p className="max-w-prose whitespace-pre-line text-graphite">{track.description}</p>}
 
           <MixerPanel engine={engine} state={state} />
-        </>
+        </div>
       )}
-    </main>
+    </div>
   );
 }
