@@ -52,10 +52,14 @@ export async function apiFetch(path, { method = "GET", body, signal } = {}) {
   if (res.status === 204) return null; // DELETE track: no body
 
   let json = null;
+  let bodyError = null;
   try {
     json = await res.json();
-  } catch {
-    /* non-JSON body */
+  } catch (err) {
+    // A request cancelled while its body was being read must stay an AbortError,
+    // otherwise callers would see `null` / a fake error from a request they already dropped.
+    if (err?.name === "AbortError") throw err;
+    bodyError = err; // body is empty or not JSON
   }
 
   if (!res.ok) {
@@ -63,6 +67,8 @@ export async function apiFetch(path, { method = "GET", body, signal } = {}) {
       res.status === 429 ? "Too many requests. Please wait a moment." : `Request failed (${res.status})`;
     throw new ApiError(res.status, json?.message ?? fallback);
   }
+  // 2xx with an unreadable body is a server problem: never hand `null` to callers that expect { data }.
+  if (bodyError) throw new ApiError(res.status, "The server sent an invalid response.");
   return json;
 }
 
@@ -82,3 +88,9 @@ export function buildTracksQuery(params = {}) {
 
 export const fetchTracks = (params, signal) =>
   apiFetch(`/api/tracks${buildTracksQuery(params)}`, { signal });
+
+export const fetchTrack = (trackId, signal) => apiFetch(`/api/tracks/${trackId}`, { signal });
+
+// Like / unlike: PUT / DELETE, response { data: { trackId, isLiked, likesCount } }
+export const setTrackLike = (trackId, like) =>
+  apiFetch(`/api/tracks/${trackId}/like`, { method: like ? "PUT" : "DELETE" });
