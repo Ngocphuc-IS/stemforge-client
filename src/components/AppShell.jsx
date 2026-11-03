@@ -3,7 +3,7 @@ import Logo from "./Logo";
 import { clearToken, getToken } from "../lib/api";
 
 function NavItem({ label, href, active, soon }) {
-  const base = "py-2 text-xs tracking-[0.2em] whitespace-nowrap uppercase";
+  const base = "py-2 text-[11px] tracking-[0.1em] whitespace-nowrap uppercase sm:text-xs sm:tracking-[0.2em]";
   if (soon) {
     return (
       <span
@@ -12,7 +12,10 @@ function NavItem({ label, href, active, soon }) {
         className={`${base} flex cursor-not-allowed items-center gap-2 text-ink/40`}
       >
         {label}
-        <span className="rounded-sm border border-ink/20 px-1 py-px text-[9px] normal-case leading-none tracking-normal">Soon</span>
+        <span className="sr-only sm:not-sr-only sm:rounded-sm sm:border sm:border-ink/20 sm:px-1 sm:py-px sm:text-[9px] sm:normal-case sm:leading-none sm:tracking-normal">
+          <span className="sr-only sm:hidden">(coming soon)</span>
+          <span className="hidden sm:inline">Soon</span>
+        </span>
       </span>
     );
   }
@@ -95,11 +98,11 @@ export default function AppShell({ route, children }) {
       </div>
 
       <header className="border-b border-line bg-chalk">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-1 px-4 pt-4 md:py-5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-1 px-4 pt-4 pb-1 md:py-5">
           <a href="#/" aria-label="StemForge home" className="rounded-sm">
             <Logo />
           </a>
-          <nav aria-label="Main" className="flex items-center gap-5 pb-2 sm:gap-7 md:pb-0">
+          <nav aria-label="Main" className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 sm:gap-x-7 md:pb-0">
             <NavItem label="Explore" href="#/" active={route === "list" || route === "detail"} />
             <NavItem label="Upload" soon />
             <NavItem label="My tracks" soon />

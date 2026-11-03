@@ -107,9 +107,25 @@ export default function TrackListPage() {
 
   const bpmMin = positive(debounced.bpmMin);
   const bpmMax = positive(debounced.bpmMax);
-  const bpmError =
-    bpmMin && bpmMax && Number(bpmMin) > Number(bpmMax) ? "BPM from must not be higher than BPM to." : "";
-  const applied = { ...debounced, bpmMin: bpmError ? "" : bpmMin, bpmMax: bpmError ? "" : bpmMax };
+  const bpmInvalid = Boolean(bpmMin && bpmMax && Number(bpmMin) > Number(bpmMax));
+  const bpmError = bpmInvalid
+    ? "BPM from must not be higher than BPM to. The list still uses the last valid range."
+    : "";
+
+  // Only a valid range is applied. While the typed range is wrong, keep the last valid one
+  // (same request, same URL) and just show the error.
+  const lastValidBpm = useRef(
+    positive(initial.filters.bpmMin) && positive(initial.filters.bpmMax) &&
+      Number(initial.filters.bpmMin) > Number(initial.filters.bpmMax)
+      ? { bpmMin: "", bpmMax: "" }
+      : { bpmMin: positive(initial.filters.bpmMin), bpmMax: positive(initial.filters.bpmMax) },
+  );
+  const appliedBpm = bpmInvalid ? lastValidBpm.current : { bpmMin, bpmMax };
+  useEffect(() => {
+    if (!bpmInvalid) lastValidBpm.current = { bpmMin, bpmMax };
+  }, [bpmInvalid, bpmMin, bpmMax]);
+
+  const applied = { ...debounced, ...appliedBpm };
 
   // Any change of filters goes back to page 1.
   const filtersKey = JSON.stringify(applied);
@@ -182,8 +198,8 @@ export default function TrackListPage() {
           </svg>
           <input
             type="search"
-            aria-label="Search tracks"
-            placeholder="Search tracks by title or tag"
+            aria-label="Search tracks by title"
+            placeholder="Search by title"
             value={draft.q}
             onChange={(e) => setDraft({ ...draft, q: e.target.value })}
             className="w-full rounded-sm border border-line bg-white py-3.5 pl-12 pr-4 text-sm text-ink placeholder:text-graphite/70 focus:border-ink"
