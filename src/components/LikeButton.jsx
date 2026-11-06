@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getToken, setTrackLike } from "../lib/api";
+import { loginHref } from "../auth/next";
 
 function Heart({ filled }) {
   return (
@@ -14,30 +15,30 @@ export default function LikeButton({ trackId, initialLiked, initialCount, compac
   const [liked, setLiked] = useState(initialLiked);
   const [count, setCount] = useState(initialCount);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState(null); // { text, withLogin }
   const timer = useRef(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  function say(text) {
-    setMsg(text);
+  function say(text, withLogin = false) {
+    setMsg({ text, withLogin });
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMsg(""), 3000);
+    timer.current = setTimeout(() => setMsg(null), 5000);
   }
 
   async function toggle() {
     if (!getToken()) {
-      say("Log in to like tracks.");
+      say("Log in to like tracks.", true);
       return;
     }
     setBusy(true);
-    setMsg("");
+    setMsg(null);
     try {
       const json = await setTrackLike(trackId, !liked);
       setLiked(json.data.isLiked); // like/unlike responses use `isLiked` (not `likedByMe`)
       setCount(json.data.likesCount);
     } catch (err) {
-      say(err.status === 401 ? "Your session expired. Log in again to like." : err.message);
+      say(err.status === 401 ? "Your session expired. Log in again to like." : err.message, err.status === 401);
     } finally {
       setBusy(false);
     }
@@ -48,7 +49,7 @@ export default function LikeButton({ trackId, initialLiked, initialCount, compac
     : "border-line bg-paper text-ink hover:border-ink";
 
   return (
-    <div className="relative">
+    <div className={compact ? "" : "relative"}>
       <button
         onClick={toggle}
         disabled={busy}
@@ -65,11 +66,23 @@ export default function LikeButton({ trackId, initialLiked, initialCount, compac
       {msg && (
         <span
           role="status"
-          className={`absolute z-30 whitespace-nowrap rounded-md bg-ink px-2.5 py-1.5 text-xs text-paper shadow-lg ${
-            compact ? "bottom-full right-0 mb-1.5" : "left-full top-1/2 ml-3 -translate-y-1/2"
+          // Compact (cards): spans the card, so the card's overflow-hidden never cuts it.
+          // Default (detail page): under the button on phones, beside it from sm up.
+          className={`absolute z-30 rounded-sm bg-ink px-2.5 py-1.5 text-xs text-paper shadow-lg ${
+            compact
+              ? "inset-x-2 bottom-12 text-center"
+              : "left-0 top-full mt-2 w-max max-w-[min(16rem,calc(100vw-2rem))] sm:left-full sm:top-1/2 sm:ml-3 sm:mt-0 sm:-translate-y-1/2 sm:whitespace-nowrap"
           }`}
         >
-          {msg}
+          {msg.text}
+          {msg.withLogin && (
+            <>
+              {" "}
+              <a href={loginHref()} className="font-medium underline underline-offset-2">
+                Log in
+              </a>
+            </>
+          )}
         </span>
       )}
     </div>
