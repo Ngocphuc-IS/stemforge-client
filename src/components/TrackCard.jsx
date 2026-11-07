@@ -5,7 +5,7 @@ function Chip({ children }) {
   return <span className="rounded-sm border border-line px-2 py-0.5 text-xs text-graphite">{children}</span>;
 }
 
-export default function TrackCard({ track }) {
+export default function TrackCard({ track, showVisibility = false }) {
   const authorName = track.artist?.username ?? "Unknown author";
   const avatar = track.artist?.avatarUrl ?? null;
 
@@ -18,7 +18,18 @@ export default function TrackCard({ track }) {
         className="absolute inset-0 z-10 rounded-md"
       />
 
-      <CoverArt track={track} className="aspect-square w-full" />
+      <div className="relative">
+        <CoverArt track={track} className="aspect-square w-full" />
+        {showVisibility && typeof track.isPublic === "boolean" && (
+          <span
+            className={`pointer-events-none absolute left-2 top-2 z-[5] rounded-sm px-2 py-0.5 text-[11px] font-medium tracking-wide ${
+              track.isPublic ? "bg-paper text-ink" : "bg-ochre text-white"
+            }`}
+          >
+            {track.isPublic ? "Public" : "Private"}
+          </span>
+        )}
+      </div>
 
       <div className="flex flex-1 flex-col gap-2 p-3">
         <h3 className="line-clamp-2 text-sm font-semibold leading-snug tracking-wide" title={track.title}>

@@ -132,6 +132,13 @@ export function buildTracksQuery(params = {}) {
 export const fetchTracks = (params, signal) =>
   apiFetch(`/api/tracks${buildTracksQuery(params)}`, { signal });
 
+// GET /api/tracks/mine (Bearer token). Only page and limit are accepted, so this is NOT built with
+// buildTracksQuery and never carries Explore filters.
+export function fetchMyTracks({ page = 1, limit = 12 } = {}, signal) {
+  const sp = new URLSearchParams({ page: String(page), limit: String(limit) });
+  return apiFetch(`/api/tracks/mine?${sp}`, { auth: "required", signal });
+}
+
 export const fetchTrack = (trackId, signal) => apiFetch(`/api/tracks/${trackId}`, { signal });
 
 // Like / unlike: PUT / DELETE, response { data: { trackId, isLiked, likesCount } }

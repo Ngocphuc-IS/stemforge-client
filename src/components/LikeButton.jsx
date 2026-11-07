@@ -12,13 +12,31 @@ function Heart({ filled }) {
 
 // compact: small heart + count for cards. Default: labelled button for the detail page.
 export default function LikeButton({ trackId, initialLiked, initialCount, compact = false }) {
-  const [liked, setLiked] = useState(initialLiked);
-  const [count, setCount] = useState(initialCount);
+  const serverLiked = Boolean(initialLiked);
+  const serverCount = Number.isFinite(initialCount) ? initialCount : 0;
+  const [liked, setLiked] = useState(serverLiked);
+  const [count, setCount] = useState(serverCount);
+  const [seen, setSeen] = useState({ liked: serverLiked, count: serverCount });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { text, withLogin }
   const timer = useRef(null);
+  const busyRef = useRef(false); // blocks a second click before React has re-rendered
+  const alive = useRef(true);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // The list or track was loaded again and the server says something new: show that.
+  if (seen.liked !== serverLiked || seen.count !== serverCount) {
+    setSeen({ liked: serverLiked, count: serverCount });
+    setLiked(serverLiked);
+    setCount(serverCount);
+  }
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      clearTimeout(timer.current);
+    };
+  }, []);
 
   function say(text, withLogin = false) {
     setMsg({ text, withLogin });
@@ -27,20 +45,28 @@ export default function LikeButton({ trackId, initialLiked, initialCount, compac
   }
 
   async function toggle() {
+    if (busyRef.current) return;
     if (!getToken()) {
       say("Log in to like tracks.", true);
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     setMsg(null);
     try {
       const json = await setTrackLike(trackId, !liked);
-      setLiked(json.data.isLiked); // like/unlike responses use `isLiked` (not `likedByMe`)
+      if (!alive.current) return; // page or account changed meanwhile: this answer is not for this screen
+      // like/unlike responses use `isLiked` (not `likedByMe`); the server's answer is the truth.
+      setLiked(Boolean(json.data.isLiked));
       setCount(json.data.likesCount);
     } catch (err) {
-      say(err.status === 401 ? "Your session expired. Log in again to like." : err.message, err.status === 401);
+      if (!alive.current || err.name === "AbortError") return;
+      if (err.status === 401) say("Your session expired. Log in again to like.", true);
+      else if (err.status === 404) say("This track is no longer available.");
+      else say(err.message || "Couldn’t update the like. Try again.");
     } finally {
-      setBusy(false);
+      busyRef.current = false;
+      if (alive.current) setBusy(false);
     }
   }
 
