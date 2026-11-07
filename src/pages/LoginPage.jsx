@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "../auth/authContext";
+import { useAuth } from "../auth/useAuth";
 import { takeEmail } from "../auth/handoff";
 import { EMAIL_RE, fieldErrorsFrom } from "../auth/authErrors";
 import TextField from "../components/TextField";

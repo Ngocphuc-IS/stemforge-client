@@ -1,5 +1,5 @@
 import Logo from "./Logo";
-import { useAuth } from "../auth/authContext";
+import { useAuth } from "../auth/useAuth";
 import { loginHref, registerHref } from "../auth/next";
 
 function NavItem({ label, href, active, soon }) {

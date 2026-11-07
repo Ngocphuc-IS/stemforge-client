@@ -10,7 +10,7 @@ import {
   registerUser,
   setToken,
 } from "../lib/api";
-import { AuthContext } from "./authContext";
+import { AuthContext } from "./useAuth";
 
 // status: "checking" (a saved token is being verified with GET /api/auth/me)
 //         "guest"    no session

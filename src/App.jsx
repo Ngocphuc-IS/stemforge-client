@@ -6,7 +6,7 @@ import MixerTestPage from "./pages/MixerTestPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import { AuthProvider } from "./auth/AuthContext";
-import { useAuth } from "./auth/authContext";
+import { useAuth } from "./auth/useAuth";
 import { safeNext } from "./auth/next";
 
 // Minimal hash router (no extra dependency yet):
