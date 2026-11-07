@@ -1,37 +1,55 @@
-export default function TrackCard({ track, onSelect }) {
+import CoverArt from "./CoverArt";
+import LikeButton from "./LikeButton";
+
+function Chip({ children }) {
+  return <span className="rounded-sm border border-line px-2 py-0.5 text-xs text-graphite">{children}</span>;
+}
+
+export default function TrackCard({ track }) {
   const authorName = track.artist?.username ?? "Unknown author";
   const avatar = track.artist?.avatarUrl ?? null;
 
   return (
-    <article
-      onClick={() => onSelect?.(track._id)}
-      className="cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
-    >
-      <div className="aspect-square bg-gradient-to-br from-indigo-500 to-fuchsia-500">
-        {track.coverImageUrl ? (
-          <img src={track.coverImageUrl} alt={`Cover of ${track.title}`} loading="lazy" className="h-full w-full object-cover" />
-        ) : (
-          <div className="flex h-full items-center justify-center text-4xl text-white/80">♪</div>
-        )}
-      </div>
-      <div className="space-y-2 p-3">
-        <h3 className="truncate font-semibold text-slate-900" title={track.title}>{track.title}</h3>
-        <div className="flex items-center gap-2 text-sm text-slate-600">
+    <article className="group relative flex flex-col overflow-hidden rounded-sm border border-line bg-paper transition-colors hover:border-ink">
+      {/* The whole card opens the track. The Like button sits above this link (z-20). */}
+      <a
+        href={`#/tracks/${track._id}`}
+        aria-label={`Open ${track.title}`}
+        className="absolute inset-0 z-10 rounded-md"
+      />
+
+      <CoverArt track={track} className="aspect-square w-full" />
+
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <h3 className="line-clamp-2 text-sm font-semibold leading-snug tracking-wide" title={track.title}>
+          {track.title}
+        </h3>
+
+        <div className="flex items-center gap-2 text-sm text-graphite">
           {avatar ? (
             <img src={avatar} alt="" className="h-5 w-5 rounded-full object-cover" />
           ) : (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-300 text-[10px] text-white">
+            <span
+              aria-hidden="true"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-graphite text-[10px] font-bold text-paper"
+            >
               {authorName[0]?.toUpperCase()}
             </span>
           )}
           <span className="truncate">{authorName}</span>
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
-          <span>{track.genre}</span>
-          <span>{track.bpm} BPM</span>
-          <span>{track.key}</span>
-          <span>{track.stems.length} stems</span>
-          <span className="ml-auto">♥ {track.likesCount}</span>
+
+        <div className="flex flex-wrap gap-1.5">
+          <Chip>{track.genre}</Chip>
+          <Chip>{track.bpm} BPM</Chip>
+          <Chip>{track.key}</Chip>
+        </div>
+
+        <div className="mt-auto flex items-center justify-between pt-1 text-xs text-graphite">
+          <span>{track.stems.length} {track.stems.length === 1 ? "stem" : "stems"}</span>
+          <span className="relative z-20">
+            <LikeButton compact trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount} />
+          </span>
         </div>
       </div>
     </article>

@@ -1,1 +1,96 @@
 @import "tailwindcss";
+
+/* StemForge design tokens.
+   Every stem gets a channel colour (drums / bass / chords / lead) that is reused for
+   the logo, generated covers, waveforms and volume sliders. */
+@theme {
+  --font-display: "Montserrat", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-chalk: #efede8; /* page background */
+  --color-paper: #faf9f6; /* cards, panels */
+  --color-ink: #1f3345; /* header, primary buttons, main text */
+  --color-graphite: #5a6068; /* secondary text (5.7:1 on chalk) */
+  --color-line: #d9d5cc; /* borders */
+
+  --color-drums: #d9482a;
+  --color-bass: #2f5fe3;
+  --color-chords: #0f8a67;
+  --color-lead: #b87700;
+
+  --color-ochre: #a2672b; /* accent for the hero and active nav */
+  --color-stone: #e5e2db; /* hero background */
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-chalk);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
+/* Section titles: light, wide-set capitals. */
+.caps {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 300;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid var(--color-ochre);
+  outline-offset: 2px;
+}
+
+button:not(:disabled),
+[role="button"],
+select {
+  cursor: pointer;
+}
+
+input[type="range"] {
+  accent-color: var(--color-ink);
+}
+
+/* Time read-outs should not jitter while playing. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* One page-load moment: the four stem bars on the Explore hero draw in. */
+@keyframes bar-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.bar-in {
+  transform-origin: left center;
+  animation: bar-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-in {
+    animation: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+   

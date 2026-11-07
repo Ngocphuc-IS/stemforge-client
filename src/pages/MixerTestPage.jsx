@@ -10,7 +10,8 @@ const DEMO = [
 
 export default function MixerTestPage() {
   const { engine, state } = useMixer();
-  const btn = "rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100";
+  const btn =
+    "rounded-sm border border-ink px-4 py-2 text-sm font-medium text-ink hover:bg-ink hover:text-paper";
 
   function onFiles(e) {
     const files = Array.from(e.target.files ?? []);
@@ -20,21 +21,25 @@ export default function MixerTestPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-4 p-4">
-      <a href="#/" className="text-sm text-indigo-600 hover:underline">← Back to tracks</a>
-      <h1 className="text-2xl font-bold text-slate-900">Mixer test</h1>
-      <p className="text-sm text-slate-600">
-        Load 2–4 stems (demo files, or pick your own audio files) and check that they play in sync.
+    <div className="space-y-5">
+      <a href="#/" className="inline-flex items-center gap-1.5 py-4 text-sm font-medium text-graphite hover:text-ink">
+        ← Back to Explore
+      </a>
+      <h1 className="text-3xl font-bold tracking-tight">Mixer test</h1>
+      <p className="max-w-prose text-graphite">
+        Load 2 to 4 stems, either the demo files or your own audio files, and check that they play in sync.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <button className={btn} onClick={() => engine.load(DEMO)}>Load demo stems</button>
+        <button className={btn} onClick={() => engine.load(DEMO)}>
+          Load demo stems
+        </button>
         <label className={`${btn} cursor-pointer`}>
           Pick audio files (max 4)
           <input type="file" accept="audio/*" multiple className="hidden" onChange={onFiles} />
         </label>
-        {state.sampleRate && <span className="text-xs text-slate-500">Sample rate: {state.sampleRate} Hz</span>}
+        {state.sampleRate && <span className="tnum text-xs text-graphite">Sample rate: {state.sampleRate} Hz</span>}
       </div>
       <MixerPanel engine={engine} state={state} />
-    </main>
+    </div>
   );
 }
