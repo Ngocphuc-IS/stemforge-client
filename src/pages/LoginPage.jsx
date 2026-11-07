@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useAuth, takeEmail } from "../auth/AuthContext";
+import { useAuth } from "../auth/authContext";
+import { takeEmail } from "../auth/handoff";
 import { EMAIL_RE, fieldErrorsFrom } from "../auth/authErrors";
 import TextField from "../components/TextField";
 
@@ -10,6 +11,8 @@ export default function LoginPage({ next, registered }) {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+  const { cancelForm } = auth;
+  useEffect(() => cancelForm, [cancelForm]); // leaving the form cancels a pending request
   const busyRef = useRef(false); // blocks a second submit before React has re-rendered
   const formRef = useRef(null);
   const [focusTick, setFocusTick] = useState(0); // bumps when a submit found errors, to move focus after they render
@@ -45,6 +48,7 @@ export default function LoginPage({ next, registered }) {
       await auth.login({ email: email.trim(), password });
       // the effect above moves to `next` once the state is "authed"
     } catch (err) {
+      if (err.name === "AbortError") return; // superseded: another login, sign out, or the form was closed
       const fields = fieldErrorsFrom(err);
       if (err.status === 401) setFormError("Email or password is incorrect.");
       else if (err.status === 400 && Object.keys(fields).length) {

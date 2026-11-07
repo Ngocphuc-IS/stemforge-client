@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ApiError,
   clearToken,
@@ -10,152 +10,196 @@ import {
   registerUser,
   setToken,
 } from "../lib/api";
+import { AuthContext } from "./authContext";
 
 // status: "checking" (a saved token is being verified with GET /api/auth/me)
 //         "guest"    no session
 //         "authed"   signed in, `user` is set
 //         "error"    could not verify the saved session (server unreachable); the token is kept
-const AuthContext = createContext(null);
+// epoch: goes up every time the account behind this tab changes (login, logout, expiry, other tab).
+//        Pages that show personal data use it as a React key, so they reload for the new account.
+//
+// Every async step (login, register, /me check) runs as an "operation" with a generation number.
+// Starting a new operation, signing out, or a token change from another tab cancels the older ones,
+// so a late answer for account A can never replace the session of account B.
 
-// Lets the register page hand the e-mail to the login page without putting it in the URL.
-let pendingEmail = "";
-export const rememberEmail = (e) => {
-  pendingEmail = e;
-};
-export const takeEmail = () => {
-  const e = pendingEmail;
-  pendingEmail = "";
-  return e;
-};
+const abortError = () => new DOMException("Superseded", "AbortError");
 
 export function AuthProvider({ children }) {
-  const [state, setState] = useState(() =>
-    getToken() ? { status: "checking", user: null, error: "" } : { status: "guest", user: null, error: "" },
-  );
+  const [state, setState] = useState(() => ({
+    status: getToken() ? "checking" : "guest",
+    user: null,
+    error: "",
+    epoch: 0,
+  }));
   const [notice, setNotice] = useState(null); // "expired" | null
-  const checkId = useRef(0);
-  const abortRef = useRef(null);
-  const statusRef = useRef(state.status);
-  statusRef.current = state.status;
 
-  const cancelCheck = useCallback(() => {
-    checkId.current++;
-    abortRef.current?.abort();
+  const gen = useRef(0); // generation of the newest operation
+  const ctrl = useRef(null); // its AbortController
+  const kind = useRef(null); // "form" (login/register) or "check"
+  const sessionToken = useRef(getToken()); // token this tab's state belongs to
+  const syncRef = useRef(null);
+
+  const begin = useCallback((k) => {
+    gen.current += 1;
+    ctrl.current?.abort();
+    ctrl.current = new AbortController();
+    kind.current = k;
+    return { id: gen.current, signal: ctrl.current.signal };
   }, []);
 
-  // Ask the server who the saved token belongs to.
-  const verify = useCallback(async () => {
-    cancelCheck();
-    const id = checkId.current;
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-    setState({ status: "checking", user: null, error: "" });
+  const cancel = useCallback(() => {
+    gen.current += 1;
+    ctrl.current?.abort();
+    ctrl.current = null;
+    kind.current = null;
+  }, []);
+
+  // Ask the server who the current token belongs to.
+  const check = useCallback(async (op) => {
     try {
-      const { user } = readAuth(await fetchMe(ctrl.signal));
-      if (id !== checkId.current) return;
+      const { user } = readAuth(await fetchMe(op.signal));
+      if (op.id !== gen.current) return;
       if (!user) throw new ApiError(200, "The server sent an invalid response.");
-      setState({ status: "authed", user, error: "" });
+      setState((s) => ({ ...s, status: "authed", user, error: "" }));
     } catch (err) {
-      if (err.name === "AbortError" || id !== checkId.current) return;
+      if (err.name === "AbortError" || op.id !== gen.current) return;
       if (err.status === 401) {
-        // apiFetch already removed the token and raised the "expired" notice.
-        setState({ status: "guest", user: null, error: "" });
+        // Either apiFetch dropped our token and told the listener (which already moved us to guest and
+        // cancelled this check), or the token had changed under us: follow it.
+        syncRef.current?.();
       } else {
-        setState({ status: "error", user: null, error: err.message });
+        setState((s) => ({ ...s, status: "error", user: null, error: err.message }));
       }
     }
-  }, [cancelCheck]);
+  }, []);
+
+  // Make the state match the token in storage (another tab changed it, or we missed an event).
+  const sync = useCallback(() => {
+    const t = getToken();
+    if (t === sessionToken.current) return;
+    sessionToken.current = t;
+    const op = begin("check");
+    if (!t) {
+      setState((s) => ({ status: "guest", user: null, error: "", epoch: s.epoch + 1 }));
+      return;
+    }
+    setState((s) => ({ status: "checking", user: null, error: "", epoch: s.epoch + 1 }));
+    check(op);
+  }, [begin, check]);
+
+  useEffect(() => {
+    syncRef.current = sync;
+  }, [sync]);
 
   // On load: a saved token is checked once.
   useEffect(() => {
-    if (getToken()) verify();
-    return () => abortRef.current?.abort();
-  }, [verify]);
+    if (sessionToken.current) check(begin("check"));
+    return cancel;
+  }, [begin, check, cancel]);
 
-  // The server rejected our token somewhere (list, like, /me...): back to guest with a notice.
+  // The server rejected the token this tab was using: back to guest with a notice.
   useEffect(
     () =>
       onSessionExpired(() => {
-        cancelCheck();
-        setState({ status: "guest", user: null, error: "" });
+        cancel();
+        sessionToken.current = null;
+        setState((s) => ({ status: "guest", user: null, error: "", epoch: s.epoch + 1 }));
         setNotice("expired");
       }),
-    [cancelCheck],
+    [cancel],
   );
 
-  // Same browser, other tab: logging in or out there is followed here.
+  // Another tab logged in, out, or switched account.
   useEffect(() => {
-    function onStorage(e) {
-      if (e.key !== "token" && e.key !== null) return;
-      if (getToken()) {
-        if (statusRef.current === "guest" || statusRef.current === "error") verify();
-      } else if (statusRef.current !== "guest") {
-        cancelCheck();
-        setState({ status: "guest", user: null, error: "" });
-      }
-    }
+    const onStorage = (e) => {
+      if (e.key === "token" || e.key === null) sync();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") sync();
+    };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, [verify, cancelCheck]);
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [sync]);
 
+  // Only the operation that is still the newest may change the session.
   const finish = useCallback(
-    async (token, user) => {
+    async (op, token, user) => {
+      if (op.id !== gen.current) throw abortError();
       setToken(token);
+      sessionToken.current = token;
       setNotice(null);
-      cancelCheck();
-      if (user) setState({ status: "authed", user, error: "" });
-      else await verify(); // the response had a token but no user: ask /me
+      if (user) {
+        cancel();
+        setState((s) => ({ status: "authed", user, error: "", epoch: s.epoch + 1 }));
+      } else {
+        // the response had a token but no user: ask /me
+        const next = begin("check");
+        setState((s) => ({ status: "checking", user: null, error: "", epoch: s.epoch + 1 }));
+        await check(next);
+      }
     },
-    [cancelCheck, verify],
+    [begin, cancel, check],
   );
 
-  // Errors are thrown to the form, which shows them.
+  // Errors are thrown to the form, which shows them. A superseded operation throws an AbortError,
+  // which the forms ignore.
   const login = useCallback(
     async ({ email, password }) => {
-      const { token, user } = readAuth(await loginUser({ email, password }));
+      const op = begin("form");
+      const { token, user } = readAuth(await loginUser({ email, password }, op.signal));
+      if (op.id !== gen.current) throw abortError();
       if (!token) throw new ApiError(200, "The server did not send a login token.");
-      await finish(token, user);
+      await finish(op, token, user);
     },
-    [finish],
+    [begin, finish],
   );
 
   // Resolves { signedIn }. If the server returns a token on register we are signed in; if not, the user logs in next.
   const register = useCallback(
     async ({ username, email, password }) => {
-      const { token, user } = readAuth(await registerUser({ username, email, password }));
+      const op = begin("form");
+      const { token, user } = readAuth(await registerUser({ username, email, password }, op.signal));
+      if (op.id !== gen.current) throw abortError();
       if (token) {
-        await finish(token, user);
+        await finish(op, token, user);
         return { signedIn: true };
       }
       return { signedIn: false };
     },
-    [finish],
+    [begin, finish],
   );
+
+  // A form that is closed (user went to another page) must not sign anyone in afterwards.
+  const cancelForm = useCallback(() => {
+    if (kind.current === "form") cancel();
+  }, [cancel]);
 
   const logout = useCallback(() => {
     clearToken();
-    cancelCheck();
+    cancel();
+    sessionToken.current = null;
     setNotice(null);
-    setState({ status: "guest", user: null, error: "" });
-  }, [cancelCheck]);
+    setState((s) => ({ status: "guest", user: null, error: "", epoch: s.epoch + 1 }));
+  }, [cancel]);
+
+  const retry = useCallback(() => {
+    const op = begin("check");
+    setState((s) => ({ ...s, status: "checking", error: "" }));
+    check(op);
+  }, [begin, check]);
+
+  const dismissNotice = useCallback(() => setNotice(null), []);
 
   const value = useMemo(
-    () => ({
-      ...state,
-      notice,
-      dismissNotice: () => setNotice(null),
-      login,
-      register,
-      logout,
-      retry: verify,
-    }),
-    [state, notice, login, register, logout, verify],
+    () => ({ ...state, notice, dismissNotice, login, register, cancelForm, logout, retry }),
+    [state, notice, dismissNotice, login, register, cancelForm, logout, retry],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
-  return ctx;
 }

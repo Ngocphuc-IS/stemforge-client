@@ -5,7 +5,8 @@ import TrackDetailPage from "./pages/TrackDetailPage";
 import MixerTestPage from "./pages/MixerTestPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
-import { AuthProvider, useAuth } from "./auth/AuthContext";
+import { AuthProvider } from "./auth/AuthContext";
+import { useAuth } from "./auth/authContext";
 import { safeNext } from "./auth/next";
 
 // Minimal hash router (no extra dependency yet):
@@ -26,7 +27,7 @@ function parseRoute(hash) {
 
 function Routes() {
   const [hash, setHash] = useState(window.location.hash);
-  const { status } = useAuth();
+  const { epoch } = useAuth();
   useEffect(() => {
     const onChange = () => {
       setHash(window.location.hash);
@@ -36,8 +37,9 @@ function Routes() {
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
 
-  // Public pages reload their data when the visitor logs in or out, so "liked by me" is right.
-  const who = status === "guest" ? "guest" : "user";
+  // Pages reload their data whenever the account changes (login, logout, expiry, switch in another tab),
+  // so "liked by me" always belongs to the account that is shown. Their old requests are aborted on unmount.
+  const who = epoch;
   const route = parseRoute(hash);
   return (
     <AppShell route={route.name}>

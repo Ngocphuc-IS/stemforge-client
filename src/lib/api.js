@@ -78,12 +78,18 @@ export async function apiFetch(path, { method = "GET", body, signal, auth = "opt
     throw new ApiError(0, "Cannot reach the server. Check your connection and try again.");
   }
 
-  // The token we sent was rejected: end the session and tell the UI.
+  // The token we sent was rejected. Only end the session if it is STILL the current one: a slow answer
+  // for an old account (A) must not delete the token of the account that logged in meanwhile (B).
   if (res.status === 401 && token) {
-    clearToken();
-    emitSessionExpired();
-    if (auth === "optional") return apiFetch(path, { method, body, signal, auth: "none" }); // retry as guest
-    throw new ApiError(401, "Your session expired. Log in again.");
+    if (getToken() === token) {
+      clearToken();
+      emitSessionExpired();
+      if (auth === "optional") return apiFetch(path, { method, body, signal, auth: "none" }); // retry as guest
+      throw new ApiError(401, "Your session expired. Log in again.");
+    }
+    // The session changed while this request was in flight: this answer belongs to an old account.
+    if (auth === "optional") return apiFetch(path, { method, body, signal, auth: "none" });
+    throw new ApiError(401, "Your session changed. Try again.");
   }
 
   if (res.status === 204) return null; // DELETE track: no body

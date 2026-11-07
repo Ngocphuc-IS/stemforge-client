@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useAuth, rememberEmail } from "../auth/AuthContext";
+import { useAuth } from "../auth/authContext";
+import { rememberEmail } from "../auth/handoff";
 import { EMAIL_RE, duplicateField, fieldErrorsFrom } from "../auth/authErrors";
 import TextField from "../components/TextField";
 
@@ -11,6 +12,8 @@ export default function RegisterPage({ next }) {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+  const { cancelForm } = auth;
+  useEffect(() => cancelForm, [cancelForm]); // leaving the form cancels a pending request
   const busyRef = useRef(false);
   const formRef = useRef(null);
   const [focusTick, setFocusTick] = useState(0); // bumps when a submit found errors, to move focus after they render
@@ -51,6 +54,7 @@ export default function RegisterPage({ next }) {
         window.location.hash = `#/login?registered=1&next=${encodeURIComponent(next)}`;
       }
     } catch (err) {
+      if (err.name === "AbortError") return; // superseded: another login, sign out, or the form was closed
       const fields = fieldErrorsFrom(err);
       const dup = duplicateField(err);
       if (dup === "email") {
