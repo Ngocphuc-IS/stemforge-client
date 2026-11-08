@@ -2,21 +2,36 @@ const API = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const TOKEN_KEY = "token";
 
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, details = null) {
     super(message);
     this.status = status;
+    this.details = details; // parsed JSON body of an error response, if any
   }
 }
+
+// Session storage: the JWT lives in localStorage under "token" (survives a reload, shared by tabs).
+// If storage is blocked (private window), a copy in memory keeps the session until the tab closes.
+let memoryToken = null;
 
 export function getToken() {
   try {
     return localStorage.getItem(TOKEN_KEY);
   } catch {
-    return null;
+    return memoryToken;
+  }
+}
+
+export function setToken(token) {
+  memoryToken = token;
+  try {
+    localStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    /* storage blocked: memory copy is used */
   }
 }
 
 export function clearToken() {
+  memoryToken = null;
   try {
     localStorage.removeItem(TOKEN_KEY);
   } catch {
@@ -24,8 +39,28 @@ export function clearToken() {
   }
 }
 
-export async function apiFetch(path, { method = "GET", body, signal } = {}) {
-  const token = getToken();
+// The server rejected a token we sent (expired / invalid). The auth context listens and shows "Log in again".
+const expiredListeners = new Set();
+export function onSessionExpired(fn) {
+  expiredListeners.add(fn);
+  return () => expiredListeners.delete(fn);
+}
+function emitSessionExpired() {
+  expiredListeners.forEach((fn) => {
+    try {
+      fn();
+    } catch {
+      /* a listener must never break a request */
+    }
+  });
+}
+
+// auth: "optional" (default) public endpoint, token sent if we have one. A rejected token is dropped and the
+//                          request is retried as a guest, so Explore and detail keep working.
+//       "required"         needs a valid token. A 401 clears the session and throws, the user must log in again.
+//       "none"             never sends a token and a 401 is a normal answer (login with wrong password).
+export async function apiFetch(path, { method = "GET", body, signal, auth = "optional" } = {}) {
+  const token = auth === "none" ? null : getToken();
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -43,10 +78,18 @@ export async function apiFetch(path, { method = "GET", body, signal } = {}) {
     throw new ApiError(0, "Cannot reach the server. Check your connection and try again.");
   }
 
-  // Invalid/expired token on a public endpoint -> drop it and retry as guest.
+  // The token we sent was rejected. Only end the session if it is STILL the current one: a slow answer
+  // for an old account (A) must not delete the token of the account that logged in meanwhile (B).
   if (res.status === 401 && token) {
-    clearToken();
-    return apiFetch(path, { method, body, signal });
+    if (getToken() === token) {
+      clearToken();
+      emitSessionExpired();
+      if (auth === "optional") return apiFetch(path, { method, body, signal, auth: "none" }); // retry as guest
+      throw new ApiError(401, "Your session expired. Log in again.");
+    }
+    // The session changed while this request was in flight: this answer belongs to an old account.
+    if (auth === "optional") return apiFetch(path, { method, body, signal, auth: "none" });
+    throw new ApiError(401, "Your session changed. Try again.");
   }
 
   if (res.status === 204) return null; // DELETE track: no body
@@ -65,7 +108,7 @@ export async function apiFetch(path, { method = "GET", body, signal } = {}) {
   if (!res.ok) {
     const fallback =
       res.status === 429 ? "Too many requests. Please wait a moment." : `Request failed (${res.status})`;
-    throw new ApiError(res.status, json?.message ?? fallback);
+    throw new ApiError(res.status, json?.message ?? fallback, json);
   }
   // 2xx with an unreadable body is a server problem: never hand `null` to callers that expect { data }.
   if (bodyError) throw new ApiError(res.status, "The server sent an invalid response.");
@@ -93,4 +136,23 @@ export const fetchTrack = (trackId, signal) => apiFetch(`/api/tracks/${trackId}`
 
 // Like / unlike: PUT / DELETE, response { data: { trackId, isLiked, likesCount } }
 export const setTrackLike = (trackId, like) =>
-  apiFetch(`/api/tracks/${trackId}/like`, { method: like ? "PUT" : "DELETE" });
+  apiFetch(`/api/tracks/${trackId}/like`, { method: like ? "PUT" : "DELETE", auth: "required" });
+
+// ---- Auth ------------------------------------------------------------------------------------------
+// POST /api/auth/register  { username, email, password }
+// POST /api/auth/login     { email, password }
+// GET  /api/auth/me        (Bearer token)
+export const registerUser = (payload, signal) =>
+  apiFetch("/api/auth/register", { method: "POST", body: payload, auth: "none", signal });
+export const loginUser = (payload, signal) =>
+  apiFetch("/api/auth/login", { method: "POST", body: payload, auth: "none", signal });
+export const fetchMe = (signal) => apiFetch("/api/auth/me", { auth: "required", signal });
+
+// The ONE place that knows the shape of auth responses. It accepts { data: { token, user } },
+// { token, user } and { data: <user> } so a small difference from Swagger is a one-line fix here.
+export function readAuth(json) {
+  const d = json?.data ?? json ?? {};
+  const token = d.token ?? d.accessToken ?? json?.token ?? json?.accessToken ?? null;
+  const user = d.user ?? json?.user ?? (d._id || d.username || d.email ? d : null);
+  return { token, user };
+}

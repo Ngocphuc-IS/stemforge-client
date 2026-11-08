@@ -47,7 +47,7 @@ export default function TrackCard({ track }) {
 
         <div className="mt-auto flex items-center justify-between pt-1 text-xs text-graphite">
           <span>{track.stems.length} {track.stems.length === 1 ? "stem" : "stems"}</span>
-          <span className="relative z-20">
+          <span className="z-20">
             <LikeButton compact trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount} />
           </span>
         </div>
