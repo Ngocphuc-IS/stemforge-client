@@ -3,7 +3,7 @@ import TextField from "../components/TextField";
 import { useAuth } from "../auth/useAuth";
 import { loginHref, registerHref } from "../auth/next";
 import { useUploadQueue } from "../hooks/useUploadQueue";
-import { UPLOAD_LIMITS as L, buildTrackPayload, createTrack } from "../lib/uploadApi";
+import { UPLOAD_LIMITS as L, buildTrackPayload, classifyCreateError, createTrack, findCreatedTrack, receiptExpired, receiptRemainingMs } from "../lib/uploadApi";
 
 const btn = "rounded-sm bg-ink px-5 py-2 text-sm font-medium text-paper hover:bg-black disabled:cursor-not-allowed disabled:opacity-50";
 const ghost = "rounded-sm border border-ink px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:border-line disabled:text-graphite/60 disabled:hover:bg-transparent disabled:hover:text-graphite/60";
@@ -11,7 +11,16 @@ const EMPTY = { title: "", genre: "", bpm: "", key: "", tags: "", description: "
 const STATUS = { queued: "Waiting", uploading: "Uploading…", done: "Uploaded", error: "Failed" };
 const STATUS_TONE = { queued: "text-graphite", uploading: "text-ochre", done: "text-chords", error: "text-drums" };
 
-const size = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+const size = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MiB` : `${Math.max(1, Math.round(bytes / 1024))} KiB`);
+
+// Why a create attempt has no clear answer yet (shown above the recovery buttons).
+const UNCLEAR = {
+  unknown: "We couldn’t confirm whether the track was created.",
+  unreadable: "The server accepted the request, but we couldn’t read its answer.",
+  contention: "The server is still processing this request.",
+  conflict: "The server refused to repeat this request (409).",
+  expired: "This request is older than the server’s duplicate protection, so repeating it could create a second track.",
+};
 
 // Local checks for what we can know. The server stays the judge of the real limits.
 function validate(meta, items) {
@@ -40,24 +49,50 @@ function validate(meta, items) {
 
 function UploadForm() {
   const q = useUploadQueue();
+  const { epoch } = useAuth();
   const [meta, setMeta] = useState(EMPTY);
   const [touched, setTouched] = useState(false); // show field errors after the first try to create
   const [rejected, setRejected] = useState([]);
-  const [create, setCreate] = useState({ status: "idle", error: "" }); // idle | creating | error | created
+  // idle | creating | error (definite answer, form open) | unclear (key + body kept, form locked) | created
+  const [create, setCreate] = useState({ status: "idle", error: "", why: "" });
+  const [check, setCheck] = useState({ state: "idle", matches: [] }); // reconcile: idle | checking | done | failed
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const fileInput = useRef(null);
   const busyRef = useRef(false);
-  const key = useRef(null); // Idempotency-Key of the current create attempt
-  const lastPayload = useRef("");
+  // The ONE create intent: { key, payload, startedAt }. Once a request went out and its outcome is unclear, the
+  // key and the body are never replaced behind the person's back: retry sends exactly these, anything else is explicit.
+  const intent = useRef(null);
   const ctrl = useRef(null);
+  const run = useRef(0); // bumped whenever an in-flight answer must be ignored
+  const mounted = useRef(true);
+  const epochRef = useRef(epoch);
 
-  useEffect(() => () => ctrl.current?.abort(), []);
+  useEffect(() => {
+    epochRef.current = epoch;
+  }, [epoch]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      run.current += 1;
+      ctrl.current?.abort();
+    };
+  }, []);
 
   const { e, stems } = validate(meta, q.items);
   const allDone = q.items.length > 0 && q.items.every((it) => it.status === "done");
   const uploading = q.items.some((it) => it.status === "uploading" || it.status === "queued");
   const failed = q.items.filter((it) => it.status === "error").length;
   const valid = Object.keys(e).length === 0 && Object.keys(stems).length === 0;
-  const locked = create.status === "creating" || create.status === "created";
+  const unclear = create.status === "unclear";
+  const locked = create.status === "creating" || create.status === "created" || unclear;
+
+  // When the server's protection for an unclear request runs out, retrying blindly is no longer safe.
+  useEffect(() => {
+    if (!unclear || create.why === "conflict" || create.why === "expired" || !intent.current?.startedAt) return undefined;
+    const t = setTimeout(() => setCreate((c) => (c.status === "unclear" ? { ...c, why: "expired" } : c)), receiptRemainingMs(intent.current.startedAt));
+    return () => clearTimeout(t);
+  }, [unclear, create.why]);
 
   // Closing the tab or reloading with work in progress asks first.
   const dirty = (q.items.length > 0 || meta.title.trim() !== "") && create.status !== "created";
@@ -79,34 +114,87 @@ function UploadForm() {
     ev.target.value = ""; // the same file can be chosen again after removing it
   }
 
-  async function submit(ev) {
+  // Sends the intent. An answer that arrives after the page was left, the account changed, or the attempt was
+  // discarded is ignored completely: no redirect, no state change.
+  async function send() {
+    const it = intent.current;
+    if (!it || busyRef.current) return;
+    if (it.startedAt != null && receiptExpired(it.startedAt)) {
+      setCreate({ status: "unclear", error: "", why: "expired" });
+      return;
+    }
+    if (it.startedAt == null) it.startedAt = Date.now();
+
+    const mine = ++run.current;
+    const epoch0 = epochRef.current;
+    const stale = () => !mounted.current || mine !== run.current || epochRef.current !== epoch0;
+    busyRef.current = true;
+    setCheck({ state: "idle", matches: [] });
+    setCreate({ status: "creating", error: "", why: "" });
+    ctrl.current = new AbortController();
+    try {
+      const id = await createTrack(it.payload, it.key, ctrl.current.signal);
+      if (stale()) return;
+      intent.current = null;
+      setCreate({ status: "created", error: "", why: "" });
+      window.location.hash = `#/tracks/${id}`;
+    } catch (err) {
+      if (err.name === "AbortError" || stale()) return;
+      const kind = classifyCreateError(err);
+      if (kind === "definite") {
+        intent.current = null; // nothing was created: the next attempt is a new one
+        setCreate({ status: "error", error: err.message, why: "" });
+      } else {
+        // Keep key + body. A 2xx we could not read, a 409 or an unknown outcome never drops the intent.
+        setCreate({ status: "unclear", error: err.message, why: kind });
+      }
+    } finally {
+      busyRef.current = false;
+    }
+  }
+
+  function submit(ev) {
     ev.preventDefault();
     if (busyRef.current || locked) return;
     setTouched(true);
     if (!valid || !allDone) return;
-
     const payload = buildTrackPayload(meta, q.items.map((it) => ({ name: it.name, ...it.result, duration: it.result?.duration ?? it.duration })));
-    const sig = JSON.stringify(payload);
-    // Same payload after an unknown outcome: reuse the key. Edited payload (or a key we dropped): new key.
-    if (!key.current || sig !== lastPayload.current) key.current = crypto.randomUUID();
-    lastPayload.current = sig;
+    intent.current = { key: crypto.randomUUID(), payload, startedAt: null };
+    send();
+  }
 
-    busyRef.current = true;
-    setCreate({ status: "creating", error: "" });
+  // Look at My tracks for a track made by this attempt, and show what was found.
+  async function reconcile() {
+    const it = intent.current;
+    if (!it || check.state === "checking") return;
+    const mine = ++run.current;
+    const epoch0 = epochRef.current;
+    ctrl.current?.abort();
     ctrl.current = new AbortController();
+    setCheck({ state: "checking", matches: [] });
     try {
-      const id = await createTrack(payload, key.current, ctrl.current.signal);
-      setCreate({ status: "created", error: "" });
-      window.location.hash = `#/tracks/${id}`;
+      const found = await findCreatedTrack(it.payload, it.startedAt ?? Date.now(), ctrl.current.signal);
+      if (!mounted.current || mine !== run.current || epochRef.current !== epoch0) return;
+      setCheck({ state: "done", matches: found.matches, complete: found.complete });
     } catch (err) {
-      if (err.name === "AbortError") return;
-      // 4xx (except timeout / too many requests) is a definite answer: the next attempt gets a new key.
-      const unknown = !err.status || err.status >= 500 || err.status === 408 || err.status === 429;
-      if (!unknown) key.current = null;
-      setCreate({ status: "error", error: err.status === 401 ? "Your session expired. Log in again." : err.message });
-    } finally {
-      busyRef.current = false;
+      if (err.name === "AbortError" || !mounted.current || mine !== run.current || epochRef.current !== epoch0) return;
+      setCheck({ state: "failed", matches: [], error: err.message });
     }
+  }
+
+  // Explicit choices only: a new request (new key) or giving the attempt up to edit the form.
+  function startNewRequest() {
+    if (!intent.current) return;
+    intent.current = { key: crypto.randomUUID(), payload: intent.current.payload, startedAt: null };
+    send();
+  }
+  function discardAttempt() {
+    run.current += 1;
+    ctrl.current?.abort();
+    intent.current = null;
+    setConfirmDiscard(false);
+    setCheck({ state: "idle", matches: [] });
+    setCreate({ status: "idle", error: "", why: "" });
   }
 
   const help = q.cooldown > 0
@@ -124,7 +212,7 @@ function UploadForm() {
       <section aria-labelledby="stems-h">
         <h2 id="stems-h" className="caps text-lg">Stems</h2>
         <p className="mt-1 text-sm text-graphite">
-          Add 1 to {L.maxFiles} audio files ({L.extensions.join(", ")}, up to {Math.round(L.maxFileBytes / 1024 / 1024)} MB each). The order below is the order in the mixer.
+          Add 1 to {L.maxFiles} audio files ({L.extensions.join(", ")}, up to {Math.round(L.maxFileBytes / 1024 / 1024)} MiB each). The order below is the order in the mixer.
         </p>
 
         <input ref={fileInput} type="file" multiple accept={L.extensions.join(",")} onChange={onPick} className="sr-only" aria-label="Choose stem files" tabIndex={-1} />
@@ -205,15 +293,74 @@ function UploadForm() {
             Couldn’t create the track. {create.error} Your uploaded files are kept: fix it and try again.
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-4">
-          <button type="submit" disabled={locked || !allDone} className={btn}>
-            {create.status === "creating" ? "Creating…" : create.status === "created" ? "Created" : create.status === "error" ? "Try again" : "Create track"}
-          </button>
-          {help && <p className="text-sm text-graphite">{help}</p>}
-          {touched && !valid && allDone && <p className="text-sm text-drums">Fix the highlighted fields.</p>}
-        </div>
+        {unclear && <RecoveryPanel create={create} check={check} confirmDiscard={confirmDiscard} setConfirmDiscard={setConfirmDiscard} onRetry={send} onCheck={reconcile} onNew={startNewRequest} onDiscard={discardAttempt} />}
+        {!unclear && (
+          <div className="flex flex-wrap items-center gap-4">
+            <button type="submit" disabled={locked || !allDone} className={btn}>
+              {create.status === "creating" ? "Creating…" : create.status === "created" ? "Created" : create.status === "error" ? "Try again" : "Create track"}
+            </button>
+            {help && <p className="text-sm text-graphite">{help}</p>}
+            {touched && !valid && allDone && <p className="text-sm text-drums">Fix the highlighted fields.</p>}
+          </div>
+        )}
       </div>
     </form>
+  );
+}
+
+// Shown when a create request has no clear answer. The form is locked so the request cannot silently change.
+function RecoveryPanel({ create, check, confirmDiscard, setConfirmDiscard, onRetry, onCheck, onNew, onDiscard }) {
+  const mustCheck = create.why === "conflict" || create.why === "expired"; // never retry blindly
+  const checking = check.state === "checking";
+  return (
+    <div role="alert" className="space-y-3 rounded-md border border-ochre/60 bg-white p-4 text-sm">
+      <p className="font-bold">The track may already exist</p>
+      <p>
+        {UNCLEAR[create.why] ?? UNCLEAR.unknown} {create.error && create.why !== "expired" && <span className="text-graphite">({create.error})</span>}
+      </p>
+      <p className="text-graphite">
+        {mustCheck
+          ? "Check My tracks before creating anything else. Your files and details are kept and locked."
+          : "Your files and details are kept and locked. Retrying sends the exact same request, so it cannot create a second track."}
+      </p>
+
+      <div className="flex flex-wrap items-center gap-3">
+        {!mustCheck && <button type="button" className={btn} onClick={onRetry}>Retry same request</button>}
+        <button type="button" className={mustCheck ? btn : ghost} onClick={onCheck} disabled={checking}>{checking ? "Checking…" : "Check My tracks"}</button>
+        {!confirmDiscard && <button type="button" className={ghost} onClick={() => setConfirmDiscard(true)}>Discard and edit</button>}
+      </div>
+
+      {confirmDiscard && (
+        <div className="rounded-sm border border-line p-3">
+          <p>If the first request did go through, editing and creating again makes a second track.</p>
+          <div className="mt-2 flex gap-3">
+            <button type="button" className={btn} onClick={onDiscard}>Discard this attempt</button>
+            <button type="button" className={ghost} onClick={() => setConfirmDiscard(false)}>Keep it</button>
+          </div>
+        </div>
+      )}
+
+      <div role="status" aria-live="polite">
+        {check.state === "failed" && <p className="text-drums">Couldn’t check My tracks. {check.error} Try again.</p>}
+        {check.state === "done" && check.matches.length > 0 && (
+          <div>
+            <p className="font-medium">Found a matching track:</p>
+            <ul className="mt-1 space-y-1">
+              {check.matches.map((m) => (
+                <li key={m._id}><a className="underline" href={`#/tracks/${m._id}`}>Open “{m.title}”</a></li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {check.state === "done" && check.matches.length === 0 && (
+          <div>
+            <p className="font-medium">{check.complete ? "No matching track found." : "No match in your latest tracks, but not all of them were checked."}</p>
+            <p className="mt-1 text-graphite">If the first request is still being processed, a new request can create a duplicate.</p>
+            <button type="button" className={`mt-2 ${ghost}`} onClick={onNew}>Create as a new request</button>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 

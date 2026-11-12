@@ -1,4 +1,4 @@
-import { ApiError, apiFetch } from "./api";
+import { ApiError, apiFetch, fetchMyTracks } from "./api";
 
 // ---------------------------------------------------------------------------------------------------
 // Upload contract. Everything the backend has not confirmed yet is ASSUMED and lives in this file only,
@@ -8,8 +8,8 @@ import { ApiError, apiFetch } from "./api";
 // ---------------------------------------------------------------------------------------------------
 export const UPLOAD_LIMITS = {
   maxFiles: 4,
-  maxFileBytes: 50 * 1024 * 1024, // ASSUMED
-  extensions: [".wav", ".mp3", ".flac", ".ogg", ".m4a"], // ASSUMED
+  maxFileBytes: 20 * 1024 * 1024, // exactly 20 MiB per file (backend handover)
+  extensions: [".mp3", ".wav", ".flac"], // MP3 / WAV / FLAC only (backend handover)
   concurrency: 2, // agreed MVP: at most 2 uploads at once
   stemNameMax: 40, // ASSUMED
   titleMax: 100, // ASSUMED
@@ -18,6 +18,13 @@ export const UPLOAD_LIMITS = {
   tagsMax: 10, // ASSUMED
   descriptionMax: 1000, // ASSUMED
 };
+
+// How long the server remembers an Idempotency-Key (its "receipt"). Inside this window the same key + same body
+// is answered with the original result. Past it, repeating the request could create a second track, so the
+// client must reconcile (look at My tracks) instead of retrying blindly.
+// ASSUMED 24 h: replace with the value from the backend handover document.
+export const IDEMPOTENCY_RECEIPT_TTL_MS = 24 * 60 * 60 * 1000;
+const RECEIPT_SAFETY_MS = 60 * 1000; // stop retrying a little BEFORE the window really ends
 
 const UPLOAD_PATH = "/api/uploads/audio";
 // CONFIRMED by the real server's error message: "Upload exactly one file using the audio field, without extra fields."
@@ -55,6 +62,50 @@ export function createTrack(payload, idempotencyKey, signal) {
     signal,
     headers: { "Idempotency-Key": idempotencyKey },
   }).then(readCreated);
+}
+
+// True when a request first sent at `startedAt` is no longer protected by the server's receipt.
+export function receiptExpired(startedAt, now = Date.now()) {
+  return now - startedAt >= IDEMPOTENCY_RECEIPT_TTL_MS - RECEIPT_SAFETY_MS;
+}
+export const receiptRemainingMs = (startedAt, now = Date.now()) =>
+  Math.max(0, startedAt + IDEMPOTENCY_RECEIPT_TTL_MS - RECEIPT_SAFETY_MS - now);
+
+// What a failed create means for the attempt. The ONE place that decides if the key/body may be dropped.
+//   "definite"   4xx answer: nothing was created. The attempt is over, the next one gets a new key.
+//   "unknown"    no answer / timeout / 5xx / 429: the track may exist. Keep key + body, retry the SAME request.
+//   "unreadable" 2xx whose body could not be read: the track WAS created, we just lack its id. Keep key + body.
+//   "contention" 409 saying the same key is still being processed: keep key + body, retry the SAME request later.
+//   "conflict"   any other 409 (key reused with a different body, or an answer we cannot read): stop, reconcile.
+export function classifyCreateError(err) {
+  const status = err?.status ?? 0;
+  if (status >= 200 && status < 300) return "unreadable";
+  if (status === 409) {
+    const text = [err.details?.code, err.details?.error, err.details?.type, err.message].filter(Boolean).join(" ");
+    return /in[ _-]?progress|processing|concurrent|in[ _-]?flight|still running/i.test(text) ? "contention" : "conflict";
+  }
+  if (status === 0 || status === 408 || status === 429 || status >= 500) return "unknown";
+  return "definite";
+}
+
+// Reconcile: does one of my tracks look like the result of this attempt? Matches on the fields we sent, and on
+// creation time when the server gives one. The caller shows the matches and lets the person decide.
+const RECONCILE_MAX_PAGES = 10;
+const CLOCK_SKEW_MS = 5 * 60 * 1000;
+export async function findCreatedTrack(payload, startedAt, signal) {
+  const same = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+  const matches = [];
+  for (let page = 1; page <= RECONCILE_MAX_PAGES; page++) {
+    const json = await fetchMyTracks({ page, limit: 12 }, signal);
+    for (const t of json?.data ?? []) {
+      const made = t.createdAt ? Date.parse(t.createdAt) : NaN;
+      const recent = Number.isNaN(made) || made >= startedAt - CLOCK_SKEW_MS;
+      if (recent && same(t.title, payload.title) && same(t.genre, payload.genre) && same(t.key, payload.key) && Number(t.bpm) === payload.bpm)
+        matches.push({ _id: t._id, title: t.title });
+    }
+    if (page >= (json?.pagination?.totalPages ?? 1)) return { matches, complete: true };
+  }
+  return { matches, complete: false }; // more tracks than we are willing to scan
 }
 
 // stems: [{ name, audioUrl, fileSize, duration }] in mixer order.

@@ -13,7 +13,7 @@ function checkFile(file) {
   const ext = "." + (file.name.split(".").pop() ?? "").toLowerCase();
   if (!UPLOAD_LIMITS.extensions.includes(ext)) return `${file.name}: use ${UPLOAD_LIMITS.extensions.join(", ")} files.`;
   if (file.size === 0) return `${file.name}: the file is empty.`;
-  if (file.size > UPLOAD_LIMITS.maxFileBytes) return `${file.name}: larger than ${Math.round(UPLOAD_LIMITS.maxFileBytes / 1024 / 1024)} MB.`;
+  if (file.size > UPLOAD_LIMITS.maxFileBytes) return `${file.name}: larger than ${Math.round(UPLOAD_LIMITS.maxFileBytes / 1024 / 1024)} MiB.`;
   return null;
 }
 

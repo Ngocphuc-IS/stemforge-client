@@ -113,7 +113,7 @@ export async function apiFetch(path, { method = "GET", body, signal, auth = "opt
     const apiError = new ApiError(res.status, json?.message ?? fallback, json);
     // Seconds to wait, when the server says so (readable cross-origin only if it exposes Retry-After).
     const wait = Number(res.headers.get("Retry-After"));
-    if (res.status === 429 && Number.isFinite(wait) && wait > 0) apiError.retryAfter = Math.ceil(wait);
+    if ((res.status === 429 || res.status === 409 || res.status === 503) && Number.isFinite(wait) && wait > 0) apiError.retryAfter = Math.ceil(wait);
     throw apiError;
   }
   // 2xx with an unreadable body is a server problem: never hand `null` to callers that expect { data }.
