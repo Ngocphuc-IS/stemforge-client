@@ -115,7 +115,7 @@ function ExpiredNotice() {
   );
 }
 
-// route: "list" | "detail" | "mixer" | "my-tracks" | "login" | "register"
+// route: "list" | "detail" | "mixer" | "my-tracks" | "upload" | "login" | "register"
 export default function AppShell({ route, children }) {
   return (
     <div className="flex min-h-screen flex-col">
@@ -146,7 +146,7 @@ export default function AppShell({ route, children }) {
           </a>
           <nav aria-label="Main" className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 sm:gap-x-7 md:pb-0">
             <NavItem label="Explore" href="#/" active={route === "list" || route === "detail"} />
-            <NavItem label="Upload" soon />
+            <NavItem label="Upload" href="#/upload" active={route === "upload"} />
             <NavItem label="My tracks" href="#/my-tracks" active={route === "my-tracks"} />
           </nav>
         </div>

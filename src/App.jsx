@@ -6,6 +6,7 @@ import MixerTestPage from "./pages/MixerTestPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import MyTracksPage from "./pages/MyTracksPage";
+import UploadPage from "./pages/UploadPage";
 import { AuthProvider } from "./auth/AuthContext";
 import { useAuth } from "./auth/useAuth";
 import { safeNext } from "./auth/next";
@@ -14,12 +15,14 @@ import { safeNext } from "./auth/next";
 //   #/                   Explore (track list)
 //   #/tracks/<trackId>   track detail + mixer
 //   #/mixer              mixer test page
+//   #/upload             upload stems + create a track
 //   #/my-tracks?page=N   the signed-in account's tracks
 //   #/login, #/register  account forms (optional ?next=<hash> to return to)
 function parseRoute(hash) {
   const [path, query = ""] = hash.split("?");
   const params = new URLSearchParams(query);
   if (path === "#/mixer") return { name: "mixer" };
+  if (path === "#/upload") return { name: "upload" };
   if (path === "#/my-tracks") {
     const n = Number(params.get("page"));
     return { name: "my-tracks", page: Number.isInteger(n) && n >= 1 ? n : 1 };
@@ -53,6 +56,7 @@ function Routes() {
       {route.name === "detail" && <TrackDetailPage key={`${route.trackId}-${who}`} trackId={route.trackId} />}
       {route.name === "list" && <TrackListPage key={who} />}
       {route.name === "my-tracks" && <MyTracksPage key={who} page={route.page} />}
+      {route.name === "upload" && <UploadPage key={who} />}
       {route.name === "login" && <LoginPage next={route.next} registered={route.registered} />}
       {route.name === "register" && <RegisterPage next={route.next} />}
     </AppShell>

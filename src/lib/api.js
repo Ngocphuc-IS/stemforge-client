@@ -59,18 +59,20 @@ function emitSessionExpired() {
 //                          request is retried as a guest, so Explore and detail keep working.
 //       "required"         needs a valid token. A 401 clears the session and throws, the user must log in again.
 //       "none"             never sends a token and a 401 is a normal answer (login with wrong password).
-export async function apiFetch(path, { method = "GET", body, signal, auth = "optional" } = {}) {
+export async function apiFetch(path, { method = "GET", body, signal, auth = "optional", headers: extra } = {}) {
   const token = auth === "none" ? null : getToken();
-  const headers = {};
+  const headers = { ...extra };
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // FormData (file upload): the browser sets the multipart Content-Type and boundary itself.
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
 
   let res;
   try {
     res = await fetch(`${API}${path}`, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       signal,
     });
   } catch (err) {
@@ -84,11 +86,11 @@ export async function apiFetch(path, { method = "GET", body, signal, auth = "opt
     if (getToken() === token) {
       clearToken();
       emitSessionExpired();
-      if (auth === "optional") return apiFetch(path, { method, body, signal, auth: "none" }); // retry as guest
+      if (auth === "optional") return apiFetch(path, { method, body, signal, auth: "none", headers: extra }); // retry as guest
       throw new ApiError(401, "Your session expired. Log in again.");
     }
     // The session changed while this request was in flight: this answer belongs to an old account.
-    if (auth === "optional") return apiFetch(path, { method, body, signal, auth: "none" });
+    if (auth === "optional") return apiFetch(path, { method, body, signal, auth: "none", headers: extra });
     throw new ApiError(401, "Your session changed. Try again.");
   }
 
@@ -108,7 +110,11 @@ export async function apiFetch(path, { method = "GET", body, signal, auth = "opt
   if (!res.ok) {
     const fallback =
       res.status === 429 ? "Too many requests. Please wait a moment." : `Request failed (${res.status})`;
-    throw new ApiError(res.status, json?.message ?? fallback, json);
+    const apiError = new ApiError(res.status, json?.message ?? fallback, json);
+    // Seconds to wait, when the server says so (readable cross-origin only if it exposes Retry-After).
+    const wait = Number(res.headers.get("Retry-After"));
+    if (res.status === 429 && Number.isFinite(wait) && wait > 0) apiError.retryAfter = Math.ceil(wait);
+    throw apiError;
   }
   // 2xx with an unreadable body is a server problem: never hand `null` to callers that expect { data }.
   if (bodyError) throw new ApiError(res.status, "The server sent an invalid response.");
