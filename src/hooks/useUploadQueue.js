@@ -65,7 +65,7 @@ export function useUploadQueue() {
         })
         .catch((err) => {
           if (err.name === "AbortError" || ctrl.signal.aborted) return;
-          if (err.status === 429) startCooldown(err.retryAfter ?? DEFAULT_COOLDOWN_SECONDS);
+          if (err.status === 429) startCooldown(err.retryAfter > 0 ? err.retryAfter : DEFAULT_COOLDOWN_SECONDS);
           patch(it.id, { status: "error", error: err.message || "Upload failed." });
         })
         .finally(() => {

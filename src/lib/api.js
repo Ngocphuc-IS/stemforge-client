@@ -55,6 +55,15 @@ function emitSessionExpired() {
   });
 }
 
+// Retry-After is either whole seconds or an HTTP date. Returns seconds (>= 0) or null when absent/unreadable.
+export function parseRetryAfter(value) {
+  if (value == null || String(value).trim() === "") return null;
+  const secs = Number(value);
+  if (Number.isFinite(secs)) return secs >= 0 ? Math.ceil(secs) : null;
+  const at = Date.parse(value);
+  return Number.isNaN(at) ? null : Math.max(0, Math.ceil((at - Date.now()) / 1000));
+}
+
 // auth: "optional" (default) public endpoint, token sent if we have one. A rejected token is dropped and the
 //                          request is retried as a guest, so Explore and detail keep working.
 //       "required"         needs a valid token. A 401 clears the session and throws, the user must log in again.
@@ -112,8 +121,11 @@ export async function apiFetch(path, { method = "GET", body, signal, auth = "opt
       res.status === 429 ? "Too many requests. Please wait a moment." : `Request failed (${res.status})`;
     const apiError = new ApiError(res.status, json?.message ?? fallback, json);
     // Seconds to wait, when the server says so (readable cross-origin only if it exposes Retry-After).
-    const wait = Number(res.headers.get("Retry-After"));
-    if ((res.status === 429 || res.status === 409 || res.status === 503) && Number.isFinite(wait) && wait > 0) apiError.retryAfter = Math.ceil(wait);
+    // Only set when the header is present and understood, so callers can tell "no header" from "0 seconds".
+    if (res.status === 429 || res.status === 409 || res.status === 503) {
+      const wait = parseRetryAfter(res.headers.get("Retry-After"));
+      if (wait != null) apiError.retryAfter = wait;
+    }
     throw apiError;
   }
   // 2xx with an unreadable body is a server problem: never hand `null` to callers that expect { data }.

@@ -74,18 +74,33 @@ export const receiptRemainingMs = (startedAt, now = Date.now()) =>
 // What a failed create means for the attempt. The ONE place that decides if the key/body may be dropped.
 //   "definite"   4xx answer: nothing was created. The attempt is over, the next one gets a new key.
 //   "unknown"    no answer / timeout / 5xx / 429: the track may exist. Keep key + body, retry the SAME request.
-//   "unreadable" 2xx whose body could not be read: the track WAS created, we just lack its id. Keep key + body.
-//   "contention" 409 saying the same key is still being processed: keep key + body, retry the SAME request later.
-//   "conflict"   any other 409 (key reused with a different body, or an answer we cannot read): stop, reconcile.
+//   "unreadable" 2xx whose body could not be read (empty, invalid or cut off): the track WAS created, we just
+//                lack its id. Keep key + body.
+//   "contention" 409 WITH a Retry-After header: the same key is still being resolved. Keep key + body and
+//                retry the SAME request only after the wait (see retryWaitSeconds).
+//   "conflict"   any other 409 (key reused with a different body, or no Retry-After): stop, reconcile.
+// The contract is read from the status and the header. The message is only a fallback for when the header
+// cannot be read (for example a proxy that hides it).
+export const CONTENTION_DEFAULT_WAIT_SECONDS = 5;
+const CONTENTION_TEXT = /still being resolved|in[ _-]?progress|still processing|being processed|concurrent|in[ _-]?flight/i;
 export function classifyCreateError(err) {
   const status = err?.status ?? 0;
   if (status >= 200 && status < 300) return "unreadable";
   if (status === 409) {
+    if (err.retryAfter != null) return "contention";
     const text = [err.details?.code, err.details?.error, err.details?.type, err.message].filter(Boolean).join(" ");
-    return /in[ _-]?progress|processing|concurrent|in[ _-]?flight|still running/i.test(text) ? "contention" : "conflict";
+    return CONTENTION_TEXT.test(text) ? "contention" : "conflict";
   }
   if (status === 0 || status === 408 || status === 429 || status >= 500) return "unknown";
   return "definite";
+}
+
+// Seconds the same request must wait before it may be sent again (0 = no wait). A repeated contention answer
+// gives a new value, so the wait always follows the latest answer from the server.
+export function retryWaitSeconds(err, kind) {
+  if (kind === "contention") return Math.max(1, err.retryAfter ?? CONTENTION_DEFAULT_WAIT_SECONDS);
+  if (kind === "unknown" && err.retryAfter > 0) return err.retryAfter; // 429 / 503 with Retry-After
+  return 0;
 }
 
 // Reconcile: does one of my tracks look like the result of this attempt? Matches on the fields we sent, and on

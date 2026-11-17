@@ -3,7 +3,7 @@ import TextField from "../components/TextField";
 import { useAuth } from "../auth/useAuth";
 import { loginHref, registerHref } from "../auth/next";
 import { useUploadQueue } from "../hooks/useUploadQueue";
-import { UPLOAD_LIMITS as L, buildTrackPayload, classifyCreateError, createTrack, findCreatedTrack, receiptExpired, receiptRemainingMs } from "../lib/uploadApi";
+import { UPLOAD_LIMITS as L, buildTrackPayload, classifyCreateError, createTrack, findCreatedTrack, receiptExpired, receiptRemainingMs, retryWaitSeconds } from "../lib/uploadApi";
 
 const btn = "rounded-sm bg-ink px-5 py-2 text-sm font-medium text-paper hover:bg-black disabled:cursor-not-allowed disabled:opacity-50";
 const ghost = "rounded-sm border border-ink px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:border-line disabled:text-graphite/60 disabled:hover:bg-transparent disabled:hover:text-graphite/60";
@@ -17,7 +17,7 @@ const size = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed
 const UNCLEAR = {
   unknown: "We couldn’t confirm whether the track was created.",
   unreadable: "The server accepted the request, but we couldn’t read its answer.",
-  contention: "The server is still processing this request.",
+  contention: "The server is still resolving this request. Retry unlocks when the timer ends.",
   conflict: "The server refused to repeat this request (409).",
   expired: "This request is older than the server’s duplicate protection, so repeating it could create a second track.",
 };
@@ -57,6 +57,8 @@ function UploadForm() {
   const [create, setCreate] = useState({ status: "idle", error: "", why: "" });
   const [check, setCheck] = useState({ state: "idle", matches: [] }); // reconcile: idle | checking | done | failed
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [waitLeft, setWaitLeft] = useState(0); // seconds until the same request may be sent again (Retry-After)
+  const retryAt = useRef(0); // the same wait as a timestamp: the handlers read this, the button only shows it
   const fileInput = useRef(null);
   const busyRef = useRef(false);
   // The ONE create intent: { key, payload, startedAt }. Once a request went out and its outcome is unclear, the
@@ -86,6 +88,17 @@ function UploadForm() {
   const valid = Object.keys(e).length === 0 && Object.keys(stems).length === 0;
   const unclear = create.status === "unclear";
   const locked = create.status === "creating" || create.status === "created" || unclear;
+
+  // Counts the wait down for the button. The handlers do not trust the button: they check retryAt themselves.
+  useEffect(() => {
+    if (!create.retryAt) return undefined;
+    const id = setInterval(() => {
+      const left = Math.max(0, Math.ceil((create.retryAt - Date.now()) / 1000));
+      setWaitLeft(left);
+      if (left <= 0) clearInterval(id);
+    }, 500);
+    return () => clearInterval(id);
+  }, [create.retryAt]);
 
   // When the server's protection for an unclear request runs out, retrying blindly is no longer safe.
   useEffect(() => {
@@ -119,6 +132,7 @@ function UploadForm() {
   async function send() {
     const it = intent.current;
     if (!it || busyRef.current) return;
+    if (Date.now() < retryAt.current) return; // the server asked us to wait: nothing goes out before that
     if (it.startedAt != null && receiptExpired(it.startedAt)) {
       setCreate({ status: "unclear", error: "", why: "expired" });
       return;
@@ -131,6 +145,8 @@ function UploadForm() {
     busyRef.current = true;
     setCheck({ state: "idle", matches: [] });
     setCreate({ status: "creating", error: "", why: "" });
+    retryAt.current = 0;
+    setWaitLeft(0);
     ctrl.current = new AbortController();
     try {
       const id = await createTrack(it.payload, it.key, ctrl.current.signal);
@@ -146,7 +162,11 @@ function UploadForm() {
         setCreate({ status: "error", error: err.message, why: "" });
       } else {
         // Keep key + body. A 2xx we could not read, a 409 or an unknown outcome never drops the intent.
-        setCreate({ status: "unclear", error: err.message, why: kind });
+        // The wait always follows the LATEST answer: a repeated contention answer replaces the old one.
+        const wait = retryWaitSeconds(err, kind);
+        retryAt.current = wait > 0 ? Date.now() + wait * 1000 : 0;
+        setWaitLeft(wait);
+        setCreate({ status: "unclear", error: err.message, why: kind, retryAt: retryAt.current });
       }
     } finally {
       busyRef.current = false;
@@ -184,7 +204,7 @@ function UploadForm() {
 
   // Explicit choices only: a new request (new key) or giving the attempt up to edit the form.
   function startNewRequest() {
-    if (!intent.current) return;
+    if (!intent.current || Date.now() < retryAt.current) return; // the first request may still be running
     intent.current = { key: crypto.randomUUID(), payload: intent.current.payload, startedAt: null };
     send();
   }
@@ -192,6 +212,8 @@ function UploadForm() {
     run.current += 1;
     ctrl.current?.abort();
     intent.current = null;
+    retryAt.current = 0;
+    setWaitLeft(0);
     setConfirmDiscard(false);
     setCheck({ state: "idle", matches: [] });
     setCreate({ status: "idle", error: "", why: "" });
@@ -293,7 +315,7 @@ function UploadForm() {
             Couldn’t create the track. {create.error} Your uploaded files are kept: fix it and try again.
           </p>
         )}
-        {unclear && <RecoveryPanel create={create} check={check} confirmDiscard={confirmDiscard} setConfirmDiscard={setConfirmDiscard} onRetry={send} onCheck={reconcile} onNew={startNewRequest} onDiscard={discardAttempt} />}
+        {unclear && <RecoveryPanel create={create} check={check} confirmDiscard={confirmDiscard} setConfirmDiscard={setConfirmDiscard} waitLeft={waitLeft} onRetry={send} onCheck={reconcile} onNew={startNewRequest} onDiscard={discardAttempt} />}
         {!unclear && (
           <div className="flex flex-wrap items-center gap-4">
             <button type="submit" disabled={locked || !allDone} className={btn}>
@@ -309,7 +331,7 @@ function UploadForm() {
 }
 
 // Shown when a create request has no clear answer. The form is locked so the request cannot silently change.
-function RecoveryPanel({ create, check, confirmDiscard, setConfirmDiscard, onRetry, onCheck, onNew, onDiscard }) {
+function RecoveryPanel({ create, check, waitLeft, confirmDiscard, setConfirmDiscard, onRetry, onCheck, onNew, onDiscard }) {
   const mustCheck = create.why === "conflict" || create.why === "expired"; // never retry blindly
   const checking = check.state === "checking";
   return (
@@ -325,7 +347,11 @@ function RecoveryPanel({ create, check, confirmDiscard, setConfirmDiscard, onRet
       </p>
 
       <div className="flex flex-wrap items-center gap-3">
-        {!mustCheck && <button type="button" className={btn} onClick={onRetry}>Retry same request</button>}
+        {!mustCheck && (
+          <button type="button" className={btn} onClick={onRetry} disabled={waitLeft > 0}>
+            {waitLeft > 0 ? `Retry in ${waitLeft}s` : "Retry same request"}
+          </button>
+        )}
         <button type="button" className={mustCheck ? btn : ghost} onClick={onCheck} disabled={checking}>{checking ? "Checking…" : "Check My tracks"}</button>
         {!confirmDiscard && <button type="button" className={ghost} onClick={() => setConfirmDiscard(true)}>Discard and edit</button>}
       </div>
@@ -356,7 +382,7 @@ function RecoveryPanel({ create, check, confirmDiscard, setConfirmDiscard, onRet
           <div>
             <p className="font-medium">{check.complete ? "No matching track found." : "No match in your latest tracks, but not all of them were checked."}</p>
             <p className="mt-1 text-graphite">If the first request is still being processed, a new request can create a duplicate.</p>
-            <button type="button" className={`mt-2 ${ghost}`} onClick={onNew}>Create as a new request</button>
+            <button type="button" className={`mt-2 ${ghost}`} onClick={onNew} disabled={waitLeft > 0}>{waitLeft > 0 ? `Create as a new request (wait ${waitLeft}s)` : "Create as a new request"}</button>
           </div>
         )}
       </div>
