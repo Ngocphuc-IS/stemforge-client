@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
-import { fetchTrack } from "../lib/api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { fetchTrack, getToken } from "../lib/api";
 import { useMixer } from "../hooks/useMixer";
 import MixerPanel from "../components/MixerPanel";
 import LikeButton from "../components/LikeButton";
 import CoverArt from "../components/CoverArt";
+import { useTrackRoom } from "../hooks/useTrackRoom";
+import TrackRoomStatus from "../components/TrackRoomStatus";
 
 function Chip({ children }) {
   return <span className="rounded-sm border border-line px-2.5 py-1 text-xs tracking-wide text-ink">{children}</span>;
@@ -24,9 +26,67 @@ export default function TrackDetailPage({ trackId }) {
   const { engine, state } = useMixer();
   const [view, setView] = useState({ status: "loading", track: null, error: null });
   const [nonce, setNonce] = useState(0);
+  const membership = useRef({ generation: 0, abort: null, timer: null, busy: false, alive: false });
+  const [membershipRevision, setMembershipRevision] = useState(0);
+  const initialRequest = useRef(null);
+
+  const cancelMembership = useCallback(() => {
+    const m = membership.current;
+    m.generation += 1;
+    m.abort?.abort();
+    clearTimeout(m.timer);
+  }, []);
+  useEffect(() => {
+    const m = membership.current;
+    m.alive = true;
+    return () => { m.alive = false; cancelMembership(); };
+  }, [cancelMembership]);
+  const unavailable = useCallback(() => {
+    initialRequest.current?.abort();
+    cancelMembership();
+    // Existing load([]) cancels pending downloads and stops playback; mixer logic is unchanged.
+    engine.load([]);
+    setView({ status: "error", track: null, error: "This track doesn’t exist, or it is private.", notFound: true });
+  }, [engine, cancelMembership]);
+  const refreshMembership = useCallback(() => {
+    const m = membership.current;
+    if (!m.alive || m.busy || !getToken()) return;
+    cancelMembership();
+    const generation = m.generation;
+    m.timer = setTimeout(() => {
+      const token = getToken();
+      if (!token) return;
+      const ctrl = new AbortController();
+      m.abort = ctrl;
+      fetchTrack(trackId, ctrl.signal).then(({ data }) => {
+        if (!m.alive || ctrl.signal.aborted || m.generation !== generation || getToken() !== token) return;
+        // No reload of stems and no REST-count overwrite of a newer realtime counter.
+        setView((v) => v.status === "success" ? { ...v, track: { ...v.track, likedByMe: Boolean(data.likedByMe) } } : v);
+        setMembershipRevision((n) => n + 1);
+      }).catch((error) => {
+        if (!m.alive || ctrl.signal.aborted || m.generation !== generation || getToken() !== token || error.name === "AbortError") return;
+        if (error.status === 404) unavailable();
+        // Network/5xx membership refresh failure leaves the existing REST/mixer view usable.
+      });
+    }, 50);
+  }, [trackId, cancelMembership, unavailable]);
+  const authExpired = useCallback(() => {
+    if (view.track && !view.track.isPublic) unavailable();
+    // REST, not a socket error, owns token rejection/session clearing.
+    refreshMembership();
+  }, [view.track, unavailable, refreshMembership]);
+  const room = useTrackRoom(trackId, { enabled: view.status === "success",
+    onSnapshot: refreshMembership, onLikes: refreshMembership, onUnavailable: unavailable, onAuthExpired: authExpired });
+  const mutationStart = useCallback(() => { cancelMembership(); membership.current.busy = true; }, [cancelMembership]);
+  const mutationSettled = () => {
+    membership.current.busy = false;
+    refreshMembership();
+    room.resync();
+  };
 
   useEffect(() => {
     const ctrl = new AbortController();
+    initialRequest.current = ctrl;
     engine.stop();
     setView({ status: "loading", track: null, error: null });
 
@@ -123,7 +183,10 @@ export default function TrackDetailPage({ trackId }) {
                 </ul>
               )}
 
-              <LikeButton trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount} />
+              <LikeButton trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount}
+                liveCount={room.status === "connected" ? room.likesCount : null}
+                membershipRevision={membershipRevision} onMutationStart={mutationStart} onMutationSettled={mutationSettled} />
+              <TrackRoomStatus room={room} />
             </div>
           </header>
 
