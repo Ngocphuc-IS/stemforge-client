@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import TrackCard from "../components/TrackCard";
+import EditTrackDialog from "../components/EditTrackDialog";
+import DeleteTrackDialog from "../components/DeleteTrackDialog";
 import Pagination from "../components/Pagination";
 import { useAuth } from "../auth/useAuth";
 import { loginHref, registerHref } from "../auth/next";
@@ -28,6 +30,7 @@ function Skeleton() {
 }
 
 const btn = "rounded-sm bg-ink px-5 py-2 text-sm font-medium text-paper hover:bg-black";
+const small = "min-h-10 flex-1 rounded-sm border px-3 py-2 text-sm font-medium";
 
 function Heading({ count }) {
   return (
@@ -55,6 +58,34 @@ function Notice({ title, children }) {
 function MyTrackList({ page }) {
   const { status, tracks, pagination, error, reload } = useMyTracks({ page, limit: LIMIT });
   const loading = status === "loading";
+  const [dialog, setDialog] = useState(null); // { kind: "edit" | "delete", track }
+  const [notice, setNotice] = useState("");
+
+  const open = (kind, track) => {
+    setNotice("");
+    setDialog({ kind, track });
+  };
+  // Saved: close, say so, and ask the server for the truth.
+  const edited = () => {
+    setDialog(null);
+    setNotice("Track updated.");
+    reload();
+  };
+  // Gone (already deleted elsewhere): close and refresh without a success message.
+  const vanished = () => {
+    setDialog(null);
+    setNotice("That track no longer exists.");
+    reload();
+  };
+  // Deleted: if that was the last track of this page, go to the last page that still exists.
+  const deleted = ({ alreadyGone }) => {
+    const left = Math.max(0, (pagination?.total ?? tracks.length) - (alreadyGone ? 0 : 1));
+    const lastPage = Math.max(1, Math.ceil(left / LIMIT));
+    setDialog(null);
+    setNotice(alreadyGone ? "That track was already deleted." : "Track deleted.");
+    if (page > lastPage) goToPage(lastPage);
+    else reload();
+  };
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (!loading) return undefined;
@@ -74,8 +105,18 @@ function MyTrackList({ page }) {
   }, [status, totalPages, page]);
 
   return (
+    <>
     <section aria-live="polite">
       <Heading count={status === "success" && pagination ? pagination.total : null} />
+
+      {notice && (
+        <p role="status" className="mb-4 flex items-start justify-between gap-3 rounded-md border border-line bg-paper px-4 py-3 text-sm">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice("")} className="shrink-0 text-xs text-graphite underline">
+            Dismiss
+          </button>
+        </p>
+      )}
 
       {loading && tracks.length === 0 && (
         <>
@@ -106,13 +147,27 @@ function MyTrackList({ page }) {
       {tracks.length > 0 && status !== "error" && (
         <div className={`grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 ${loading ? "opacity-50" : ""}`}>
           {tracks.map((t) => (
-            <TrackCard key={t._id} track={t} showVisibility />
+            <div key={t._id} className="flex flex-col gap-2">
+              <TrackCard track={t} showVisibility />
+              <div className="flex gap-2">
+                <button type="button" onClick={() => open("edit", t)} aria-label={`Edit ${t.title}`} className={`${small} border-ink text-ink hover:bg-ink hover:text-paper`}>
+                  Edit
+                </button>
+                <button type="button" onClick={() => open("delete", t)} aria-label={`Delete ${t.title}`} className={`${small} border-drums text-drums hover:bg-drums hover:text-white`}>
+                  Delete
+                </button>
+              </div>
+            </div>
           ))}
         </div>
       )}
 
       <Pagination page={page} totalPages={pagination?.totalPages} disabled={loading} onChange={goToPage} />
     </section>
+    {/* Outside the live region: a dialog is announced by the browser itself. */}
+    {dialog?.kind === "edit" && <EditTrackDialog track={dialog.track} onClose={() => setDialog(null)} onSaved={edited} onGone={vanished} />}
+    {dialog?.kind === "delete" && <DeleteTrackDialog track={dialog.track} onClose={() => setDialog(null)} onDeleted={deleted} />}
+    </>
   );
 }
 

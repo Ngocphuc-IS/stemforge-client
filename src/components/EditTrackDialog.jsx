@@ -1,0 +1,185 @@
+import { useEffect, useRef, useState } from "react";
+import Modal from "./Modal";
+import TextField from "./TextField";
+import { useOwnerRequest } from "../hooks/useOwnerRequest";
+import { fetchTrackForEdit, isDone, readTrack, updateTrack } from "../lib/manageApi";
+import { buildPatch, serverFieldErrors, toForm, validateFields } from "../lib/trackFields";
+
+const btn = "rounded-sm bg-ink px-5 py-2 text-sm font-medium text-paper hover:bg-black disabled:cursor-not-allowed disabled:opacity-50";
+const ghost = "rounded-sm border border-ink px-5 py-2 text-sm font-medium text-ink hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:border-line disabled:text-graphite/60 disabled:hover:bg-transparent";
+const NO_SERVER = { fields: {}, general: "" };
+
+// Edit the metadata of one of my tracks. Loads the full track first, saves only what changed,
+// and never sends stems, ids or the cover.
+export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
+  const begin = useOwnerRequest();
+  const formEl = useRef(null);
+  const busyRef = useRef(false);
+  const [load, setLoad] = useState({ state: "loading", error: "", gone: false });
+  const [attempt, setAttempt] = useState(0);
+  const [original, setOriginal] = useState(null);
+  const [form, setForm] = useState(null);
+  const [touched, setTouched] = useState(false); // field errors show after the first try to save
+  const [saving, setSaving] = useState(false);
+  const [server, setServer] = useState(NO_SERVER);
+  const [gone, setGone] = useState(false);
+
+  useEffect(() => {
+    const { signal, stale } = begin();
+    fetchTrackForEdit(track._id, signal)
+      .then((json) => {
+        if (stale()) return;
+        const full = readTrack(json);
+        if (!full) {
+          setLoad({ state: "error", error: "The server sent an unexpected answer.", gone: false });
+          return;
+        }
+        setOriginal(toForm(full));
+        setForm(toForm(full));
+        setLoad({ state: "ready", error: "", gone: false });
+      })
+      .catch((err) => {
+        if (err.name === "AbortError" || stale()) return;
+        const missing = err.status === 404;
+        setLoad({ state: "error", error: missing ? "This track no longer exists." : err.message, gone: missing });
+      });
+  }, [track._id, attempt, begin]);
+
+  const retryLoad = () => {
+    setLoad({ state: "loading", error: "", gone: false });
+    setAttempt((n) => n + 1);
+  };
+
+  const local = touched && form ? validateFields(form) : {};
+  const fieldError = (name) => local[name] ?? server.fields[name];
+  const patch = original && form ? buildPatch(original, form) : {};
+  const dirty = Object.keys(patch).length > 0;
+
+  const set = (name) => (ev) => {
+    const value = ev.target.type === "checkbox" ? ev.target.checked : ev.target.value;
+    setForm((f) => ({ ...f, [name]: value }));
+    setServer((s) => ({ fields: { ...s.fields, [name]: undefined }, general: "" })); // the old server message is about the old value
+  };
+
+  async function submit(ev) {
+    ev.preventDefault();
+    if (busyRef.current || load.state !== "ready" || gone) return; // a second click or Enter while saving does nothing
+    setTouched(true);
+    if (Object.keys(validateFields(form)).length > 0) {
+      requestAnimationFrame(() => formEl.current?.querySelector('[aria-invalid="true"]')?.focus());
+      return;
+    }
+    const body = buildPatch(original, form);
+    if (Object.keys(body).length === 0) return;
+
+    busyRef.current = true;
+    setSaving(true);
+    setServer(NO_SERVER);
+    const { signal, stale } = begin();
+    try {
+      await updateTrack(track._id, body, signal);
+      if (stale()) return;
+      onSaved();
+    } catch (err) {
+      if (err.name === "AbortError" || stale()) return;
+      if (isDone(err)) {
+        onSaved(); // the server did it, we only could not read the answer: the refetch shows the truth
+      } else if (err.status === 404) {
+        setGone(true);
+        setServer({ fields: {}, general: "This track no longer exists." });
+      } else if (err.status === 400 || err.status === 422) {
+        const parsed = serverFieldErrors(err);
+        setServer(parsed);
+        if (Object.keys(parsed.fields).length)
+          requestAnimationFrame(() => formEl.current?.querySelector('[aria-invalid="true"]')?.focus());
+      } else if (err.status === 403) {
+        setServer({ fields: {}, general: "You can only edit your own tracks." });
+      } else {
+        setServer({ fields: {}, general: err.message });
+      }
+    } finally {
+      busyRef.current = false;
+      if (!stale()) setSaving(false);
+    }
+  }
+
+  return (
+    <Modal title="Edit track" onClose={onClose} busy={saving}>
+      {load.state === "loading" && (
+        <div aria-busy="true" aria-label="Loading track" className="space-y-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-10 animate-pulse rounded-sm bg-chalk" />
+          ))}
+        </div>
+      )}
+
+      {load.state === "error" && (
+        <div role="alert" className="space-y-4">
+          <p className="text-sm text-drums">Couldn’t load this track. {load.error}</p>
+          <div className="flex flex-wrap justify-end gap-3">
+            {load.gone ? (
+              <button type="button" className={btn} onClick={onGone}>Close</button>
+            ) : (
+              <>
+                <button type="button" className={ghost} onClick={onClose}>Cancel</button>
+                <button type="button" className={btn} onClick={retryLoad}>Try again</button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {load.state === "ready" && (
+        <form ref={formEl} onSubmit={submit} noValidate className="space-y-4">
+          <TextField label="Title" value={form.title} onChange={set("title")} error={fieldError("title")} disabled={saving || gone} autoComplete="off" />
+          <TextField label="Genre" value={form.genre} onChange={set("genre")} error={fieldError("genre")} disabled={saving || gone} autoComplete="off" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="BPM" inputMode="numeric" value={form.bpm} onChange={set("bpm")} error={fieldError("bpm")} disabled={saving || gone} autoComplete="off" />
+            <TextField label="Key" value={form.key} onChange={set("key")} error={fieldError("key")} disabled={saving || gone} autoComplete="off" />
+          </div>
+          <TextField label="Tags" hint="Separate tags with commas." value={form.tags} onChange={set("tags")} error={fieldError("tags")} disabled={saving || gone} autoComplete="off" />
+          <div>
+            <label htmlFor="edit-desc" className="mb-1 block text-xs tracking-wide text-graphite">Description</label>
+            <textarea
+              id="edit-desc"
+              rows={3}
+              value={form.description}
+              onChange={set("description")}
+              disabled={saving || gone}
+              aria-invalid={fieldError("description") ? "true" : undefined}
+              className={`w-full rounded-sm border bg-white px-3 py-2.5 text-sm text-ink focus:border-ink disabled:opacity-60 ${fieldError("description") ? "border-drums" : "border-line"}`}
+            />
+            {fieldError("description") && <p className="mt-1 text-xs text-drums">{fieldError("description")}</p>}
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form.isPublic} onChange={set("isPublic")} disabled={saving || gone} />
+            Public (anyone can find this track)
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form.isDownloadable} onChange={set("isDownloadable")} disabled={saving || gone} />
+            Allow downloads
+          </label>
+          <p className="text-xs text-graphite">Stems and cover image stay as they are.</p>
+
+          {server.general && (
+            <p role="alert" className="rounded-md border border-drums/40 bg-white p-3 text-sm text-drums">
+              {server.general}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {gone ? (
+              <button type="button" className={btn} onClick={onGone}>Close</button>
+            ) : (
+              <>
+                {!dirty && !saving && <span className="mr-auto text-xs text-graphite">No changes yet.</span>}
+                <button type="button" className={ghost} onClick={onClose} disabled={saving}>Cancel</button>
+                <button type="submit" className={btn} disabled={saving || !dirty}>{saving ? "Saving…" : "Save changes"}</button>
+              </>
+            )}
+          </div>
+        </form>
+      )}
+    </Modal>
+  );
+}
