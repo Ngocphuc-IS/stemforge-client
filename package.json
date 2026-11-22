@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "test:realtime": "node --test --test-reporter=spec tests/track-room-client.test.js tests/track-room-socket.test.js",
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
@@ -13,6 +14,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "socket.io-client": "^4.8.4",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
@@ -20,6 +22,7 @@
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
     "oxlint": "^1.81.0",
+    "socket.io": "^4.8.4",
     "vite": "^8.3.0"
   }
 }

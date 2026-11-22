@@ -11,12 +11,14 @@ function Heart({ filled }) {
 }
 
 // compact: small heart + count for cards. Default: labelled button for the detail page.
-export default function LikeButton({ trackId, initialLiked, initialCount, compact = false }) {
+export default function LikeButton({ trackId, initialLiked, initialCount, compact = false,
+  liveCount = null, membershipRevision = 0, onMutationStart, onMutationSettled }) {
   const serverLiked = Boolean(initialLiked);
   const serverCount = Number.isFinite(initialCount) ? initialCount : 0;
   const [liked, setLiked] = useState(serverLiked);
   const [count, setCount] = useState(serverCount);
-  const [seen, setSeen] = useState({ liked: serverLiked, count: serverCount });
+  const realtimeCount = Number.isSafeInteger(liveCount) && liveCount >= 0 ? liveCount : null;
+  const [seen, setSeen] = useState({ liked: serverLiked, count: serverCount, revision: membershipRevision, live: null });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { text, withLogin }
   const timer = useRef(null);
@@ -24,10 +26,12 @@ export default function LikeButton({ trackId, initialLiked, initialCount, compac
   const alive = useRef(true);
 
   // The list or track was loaded again and the server says something new: show that.
-  if (seen.liked !== serverLiked || seen.count !== serverCount) {
-    setSeen({ liked: serverLiked, count: serverCount });
-    setLiked(serverLiked);
-    setCount(serverCount);
+  if (seen.liked !== serverLiked || seen.count !== serverCount || seen.revision !== membershipRevision || seen.live !== realtimeCount) {
+    setSeen({ liked: serverLiked, count: serverCount, revision: membershipRevision, live: realtimeCount });
+    if (seen.liked !== serverLiked || seen.revision !== membershipRevision) setLiked(serverLiked);
+    // Retain the latest counter if realtime goes offline, without changing the REST-owned heart.
+    if (realtimeCount !== null) setCount(realtimeCount);
+    else if (seen.count !== serverCount) setCount(serverCount);
   }
 
   useEffect(() => {
@@ -53,6 +57,7 @@ export default function LikeButton({ trackId, initialLiked, initialCount, compac
     busyRef.current = true;
     setBusy(true);
     setMsg(null);
+    onMutationStart?.();
     try {
       const json = await setTrackLike(trackId, !liked);
       if (!alive.current) return; // page or account changed meanwhile: this answer is not for this screen
@@ -66,13 +71,17 @@ export default function LikeButton({ trackId, initialLiked, initialCount, compac
       else say(err.message || "Couldn’t update the like. Try again.");
     } finally {
       busyRef.current = false;
-      if (alive.current) setBusy(false);
+      if (alive.current) {
+        setBusy(false);
+        onMutationSettled?.();
+      }
     }
   }
 
   const tone = liked
     ? "border-drums bg-drums text-white"
     : "border-line bg-paper text-ink hover:border-ink";
+  const displayedCount = realtimeCount ?? count;
 
   return (
     <div className={compact ? "" : "relative"}>
@@ -80,13 +89,13 @@ export default function LikeButton({ trackId, initialLiked, initialCount, compac
         onClick={toggle}
         disabled={busy}
         aria-pressed={liked}
-        aria-label={liked ? `Unlike (${count} likes)` : `Like (${count} likes)`}
+        aria-label={liked ? `Unlike (${displayedCount} likes)` : `Like (${displayedCount} likes)`}
         className={`flex items-center gap-1.5 rounded-full border transition-colors disabled:opacity-60 ${tone} ${
           compact ? "px-2.5 py-1 text-xs font-medium" : "px-4 py-1.5 text-sm font-medium"
         }`}
       >
         <Heart filled={liked} />
-        <span className="tnum">{count}</span>
+        <span className="tnum">{displayedCount}</span>
         {!compact && <span>{liked ? "Liked" : "Like"}</span>}
       </button>
       {msg && (
