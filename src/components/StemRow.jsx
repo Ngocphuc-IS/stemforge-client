@@ -1,0 +1,130 @@
+import { useEffect, useRef } from "react";
+import { STEM_COLORS, formatTime } from "../lib/visual";
+
+// Waveform of one stem. Width is proportional to the stem's length, so a shorter stem visibly ends early.
+// Left of the playhead is full colour, right of it is dimmed. After the stem ends the strip is hatched (silent).
+function Waveform({ stem, color, totalDuration, time, onSeek }) {
+  const canvasRef = useRef(null);
+  const widthPct = totalDuration > 0 ? (stem.duration / totalDuration) * 100 : 100;
+  const playedPct = totalDuration > 0 ? Math.min(100, (time / totalDuration) * 100) : 0;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !stem.peaks) return;
+
+    function draw() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (!w || !h) return;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const g = canvas.getContext("2d");
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = color;
+      const peaks = stem.peaks;
+      const barW = w / peaks.length;
+      for (let i = 0; i < peaks.length; i++) {
+        const bh = Math.max(2, peaks[i] * (h - 8));
+        g.fillRect(i * barW, (h - bh) / 2, Math.max(1, barW - 0.6), bh);
+      }
+    }
+
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(canvas);
+    return () => ro.disconnect();
+  }, [stem.peaks, color, widthPct]);
+
+  return (
+    <div
+      className="relative h-20 cursor-pointer overflow-hidden rounded-sm bg-paper"
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        onSeek(((e.clientX - r.left) / r.width) * totalDuration);
+      }}
+    >
+      <canvas ref={canvasRef} style={{ width: `${widthPct}%` }} className="absolute inset-y-0 left-0 h-full" />
+
+      {widthPct < 99.5 && (
+        <div
+          className="absolute inset-y-0 right-0 flex items-start justify-start p-1.5 text-[11px] text-graphite"
+          style={{
+            left: `${widthPct}%`,
+            backgroundImage: "repeating-linear-gradient(135deg, transparent 0 6px, rgba(27,29,42,0.07) 6px 7px)",
+          }}
+        >
+          silent after {formatTime(stem.duration)}
+        </div>
+      )}
+
+      {/* dim the part that has not played yet */}
+      <div className="pointer-events-none absolute inset-y-0 right-0 bg-paper/60" style={{ left: `${playedPct}%` }} />
+      {/* playhead */}
+      <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-ink" style={{ left: `calc(${playedPct}% - 1px)` }} />
+    </div>
+  );
+}
+
+export default function StemRow({ stem, index, totalDuration, time, engine }) {
+  const color = STEM_COLORS[index % STEM_COLORS.length];
+  const toggle =
+    "flex h-8 w-8 items-center justify-center rounded-md border text-sm font-bold transition-colors";
+
+  return (
+    <div
+      className="grid gap-3 rounded-md border border-line bg-paper p-3 md:grid-cols-[15rem_1fr] md:items-center"
+      style={{ borderLeft: `6px solid ${color}` }}
+    >
+      <div>
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 data-testid="stem-name" className="truncate text-base font-bold" title={stem.name}>
+            {stem.name}
+          </h3>
+          <span className="tnum shrink-0 text-xs text-graphite">{stem.error ? "error" : formatTime(stem.duration)}</span>
+        </div>
+        <div className="mt-2 flex items-center gap-2">
+          <button
+            aria-pressed={stem.muted}
+            aria-label={`Mute ${stem.name}`}
+            title="Mute"
+            onClick={() => engine.toggleMute(stem.id)}
+            className={`${toggle} ${stem.muted ? "border-ink bg-ink text-paper" : "border-line bg-white text-ink hover:border-ink"}`}
+          >
+            M
+          </button>
+          <button
+            aria-pressed={stem.solo}
+            aria-label={`Solo ${stem.name}`}
+            title="Solo"
+            onClick={() => engine.toggleSolo(stem.id)}
+            className={`${toggle} ${stem.solo ? "text-white" : "border-line bg-white text-ink hover:border-ink"}`}
+            style={stem.solo ? { background: color, borderColor: color } : undefined}
+          >
+            S
+          </button>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value={stem.volume}
+            onChange={(e) => engine.setVolume(stem.id, Number(e.target.value))}
+            aria-label={`${stem.name} volume`}
+            className="min-w-0 flex-1"
+            style={{ accentColor: color }}
+          />
+        </div>
+      </div>
+
+      {stem.error ? (
+        <p role="alert" className="rounded-sm border border-drums/40 bg-white p-3 text-sm text-drums">
+          {stem.error}
+        </p>
+      ) : (
+        <Waveform stem={stem} color={color} totalDuration={totalDuration} time={time} onSeek={(t) => engine.seek(t)} />
+      )}
+    </div>
+  );
+}
