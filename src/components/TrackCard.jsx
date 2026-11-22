@@ -5,7 +5,8 @@ function Chip({ children }) {
   return <span className="rounded-sm border border-line px-2 py-0.5 text-xs text-graphite">{children}</span>;
 }
 
-export default function TrackCard({ track, showVisibility = false }) {
+// onLikeSettled: optional, called after a Like/Unlike on this card finished (lists that depend on likes refetch).
+export default function TrackCard({ track, showVisibility = false, onLikeSettled }) {
   const authorName = track.artist?.username ?? "Unknown author";
   const avatar = track.artist?.avatarUrl ?? null;
 
@@ -59,7 +60,7 @@ export default function TrackCard({ track, showVisibility = false }) {
         <div className="mt-auto flex items-center justify-between pt-1 text-xs text-graphite">
           <span>{track.stems.length} {track.stems.length === 1 ? "stem" : "stems"}</span>
           <span className="z-20">
-            <LikeButton compact trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount} />
+            <LikeButton compact trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount} onMutationSettled={onLikeSettled} />
           </span>
         </div>
       </div>
