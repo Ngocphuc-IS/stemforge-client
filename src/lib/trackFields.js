@@ -1,7 +1,14 @@
 // Metadata of a track as the edit form sees it, and the rules for the PATCH body.
 // The server stays the judge of the real limits. These are the local checks for what we can know.
-// ASSUMED limits, same as the upload form: confirm against the backend handover.
-export const META_LIMITS = { titleMax: 100, bpmMin: 20, bpmMax: 300, tagsMax: 10, descriptionMax: 1000 };
+// ASSUMED limits, confirm against the backend handover. BPM has no range here on purpose: the backend
+// accepts any finite positive number (96.5 is a valid BPM), so the form must not be stricter than the backend.
+export const META_LIMITS = { titleMax: 100, tagsMax: 10, descriptionMax: 1000 };
+
+// A plain decimal like 96 or 96.5 that is finite and above 0. No hex, no exponent, no sign.
+export const isPositiveNumber = (text) => {
+  const s = String(text ?? "").trim();
+  return /^(\d+\.?\d*|\.\d+)$/.test(s) && Number.isFinite(Number(s)) && Number(s) > 0;
+};
 
 export const FIELDS = ["title", "genre", "bpm", "key", "tags", "description", "isPublic", "isDownloadable"];
 
@@ -47,19 +54,24 @@ export function buildPatch(original, form) {
 }
 
 // { field: message } for what is wrong. Empty object = valid.
-export function validateFields(form) {
+// With `original`, only the fields the person changed are checked: a field they did not touch is never
+// a reason to block the save (an older track may hold values the form would not accept for a new one).
+export function validateFields(form, original) {
+  const check = original ? new Set(Object.keys(buildPatch(original, form))) : new Set(FIELDS);
   const e = {};
-  const title = form.title.trim();
-  if (!title) e.title = "Enter a title.";
-  else if (title.length > META_LIMITS.titleMax) e.title = `Use at most ${META_LIMITS.titleMax} characters.`;
-  if (!form.genre.trim()) e.genre = "Enter a genre.";
-  const bpm = Number(form.bpm);
-  if (!String(form.bpm).trim()) e.bpm = "Enter the BPM.";
-  else if (!Number.isInteger(bpm) || bpm < META_LIMITS.bpmMin || bpm > META_LIMITS.bpmMax)
-    e.bpm = `Use a whole number from ${META_LIMITS.bpmMin} to ${META_LIMITS.bpmMax}.`;
-  if (!form.key.trim()) e.key = "Enter the key, like Am.";
-  if (parseTags(form.tags).length > META_LIMITS.tagsMax) e.tags = `Use at most ${META_LIMITS.tagsMax} tags.`;
-  if (form.description.trim().length > META_LIMITS.descriptionMax) e.description = `Use at most ${META_LIMITS.descriptionMax} characters.`;
+  if (check.has("title")) {
+    const title = form.title.trim();
+    if (!title) e.title = "Enter a title.";
+    else if (title.length > META_LIMITS.titleMax) e.title = `Use at most ${META_LIMITS.titleMax} characters.`;
+  }
+  if (check.has("genre") && !form.genre.trim()) e.genre = "Enter a genre.";
+  if (check.has("bpm")) {
+    if (!String(form.bpm).trim()) e.bpm = "Enter the BPM.";
+    else if (!isPositiveNumber(form.bpm)) e.bpm = "Enter a number above 0, like 96.5.";
+  }
+  if (check.has("key") && !form.key.trim()) e.key = "Enter the key, like Am.";
+  if (check.has("tags") && parseTags(form.tags).length > META_LIMITS.tagsMax) e.tags = `Use at most ${META_LIMITS.tagsMax} tags.`;
+  if (check.has("description") && form.description.trim().length > META_LIMITS.descriptionMax) e.description = `Use at most ${META_LIMITS.descriptionMax} characters.`;
   return e;
 }
 

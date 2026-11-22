@@ -50,7 +50,7 @@ export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
     setAttempt((n) => n + 1);
   };
 
-  const local = touched && form ? validateFields(form) : {};
+  const local = touched && form ? validateFields(form, original) : {};
   const fieldError = (name) => local[name] ?? server.fields[name];
   const patch = original && form ? buildPatch(original, form) : {};
   const dirty = Object.keys(patch).length > 0;
@@ -65,7 +65,7 @@ export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
     ev.preventDefault();
     if (busyRef.current || load.state !== "ready" || gone) return; // a second click or Enter while saving does nothing
     setTouched(true);
-    if (Object.keys(validateFields(form)).length > 0) {
+    if (Object.keys(validateFields(form, original)).length > 0) {
       requestAnimationFrame(() => formEl.current?.querySelector('[aria-invalid="true"]')?.focus());
       return;
     }
@@ -134,7 +134,7 @@ export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
           <TextField label="Title" value={form.title} onChange={set("title")} error={fieldError("title")} disabled={saving || gone} autoComplete="off" />
           <TextField label="Genre" value={form.genre} onChange={set("genre")} error={fieldError("genre")} disabled={saving || gone} autoComplete="off" />
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="BPM" inputMode="numeric" value={form.bpm} onChange={set("bpm")} error={fieldError("bpm")} disabled={saving || gone} autoComplete="off" />
+            <TextField label="BPM" inputMode="decimal" value={form.bpm} onChange={set("bpm")} error={fieldError("bpm")} disabled={saving || gone} autoComplete="off" />
             <TextField label="Key" value={form.key} onChange={set("key")} error={fieldError("key")} disabled={saving || gone} autoComplete="off" />
           </div>
           <TextField label="Tags" hint="Separate tags with commas." value={form.tags} onChange={set("tags")} error={fieldError("tags")} disabled={saving || gone} autoComplete="off" />

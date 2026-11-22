@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import TrackCard from "../components/TrackCard";
 import EditTrackDialog from "../components/EditTrackDialog";
 import DeleteTrackDialog from "../components/DeleteTrackDialog";
@@ -58,12 +58,19 @@ function Notice({ title, children }) {
 function MyTrackList({ page }) {
   const { status, tracks, pagination, error, reload } = useMyTracks({ page, limit: LIMIT });
   const loading = status === "loading";
-  const [dialog, setDialog] = useState(null); // { kind: "edit" | "delete", track }
+  const [dialog, setDialog] = useState(null); // { kind: "edit" | "delete", track, page }
   const [notice, setNotice] = useState("");
+
+  // What is on screen RIGHT NOW. A dialog callback can run long after it was created (the answer of a slow
+  // request), so it reads this instead of the page and total it saw when the button was clicked.
+  const live = useRef({ page, total: 0 });
+  useEffect(() => {
+    live.current = { page, total: pagination?.total ?? tracks.length };
+  });
 
   const open = (kind, track) => {
     setNotice("");
-    setDialog({ kind, track });
+    setDialog({ kind, track, page }); // `page` = the page this dialog was opened on
   };
   // Saved: close, say so, and ask the server for the truth.
   const edited = () => {
@@ -77,13 +84,16 @@ function MyTrackList({ page }) {
     setNotice("That track no longer exists.");
     reload();
   };
-  // Deleted: if that was the last track of this page, go to the last page that still exists.
-  const deleted = ({ alreadyGone }) => {
-    const left = Math.max(0, (pagination?.total ?? tracks.length) - (alreadyGone ? 0 : 1));
+  // Deleted. `openedOn` is the page the Delete was started on. Moving to an earlier page is only right while
+  // the person is still on that page and it no longer exists. If they went elsewhere meanwhile (Back, a page
+  // link), the old answer must not move them: it only refreshes whatever page they are on.
+  const deleted = ({ alreadyGone }, openedOn) => {
+    const now = live.current;
+    const left = Math.max(0, now.total - (alreadyGone ? 0 : 1));
     const lastPage = Math.max(1, Math.ceil(left / LIMIT));
     setDialog(null);
     setNotice(alreadyGone ? "That track was already deleted." : "Track deleted.");
-    if (page > lastPage) goToPage(lastPage);
+    if (now.page === openedOn && now.page > lastPage) goToPage(lastPage);
     else reload();
   };
   const [slow, setSlow] = useState(false);
@@ -166,7 +176,7 @@ function MyTrackList({ page }) {
     </section>
     {/* Outside the live region: a dialog is announced by the browser itself. */}
     {dialog?.kind === "edit" && <EditTrackDialog track={dialog.track} onClose={() => setDialog(null)} onSaved={edited} onGone={vanished} />}
-    {dialog?.kind === "delete" && <DeleteTrackDialog track={dialog.track} onClose={() => setDialog(null)} onDeleted={deleted} />}
+    {dialog?.kind === "delete" && <DeleteTrackDialog track={dialog.track} onClose={() => setDialog(null)} onDeleted={(result) => deleted(result, dialog.page)} />}
     </>
   );
 }
