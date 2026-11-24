@@ -15,7 +15,7 @@ export default function TrackCard({ track, showVisibility = false }) {
       <a
         href={`#/tracks/${track._id}`}
         aria-label={`Open ${track.title}`}
-        className="absolute inset-0 z-10 rounded-md"
+        className="absolute inset-0 z-10 rounded-sm focus-visible:outline-offset-[-3px]!"
       />
 
       <div className="relative">
