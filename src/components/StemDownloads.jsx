@@ -4,7 +4,7 @@ import { loginHref } from "../auth/next";
 import { fetchStemDownload, isSafeDownloadUrl } from "../lib/downloadApi";
 
 const SAFETY_MS = 10_000; // a link counts as expired this long before the server's time, so nobody clicks a dying link
-const FALLBACK_MS = 290_000; // if the device clock disagrees with the server, trust a local 4m50s deadline instead
+const TTL_MS = 300_000; // the server signs links for 5 minutes; a link can never outlive this, whatever this device's clock says
 const btn = "rounded-sm bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-black disabled:cursor-not-allowed disabled:opacity-50";
 const link = "inline-block rounded-sm border border-ink px-4 py-2 text-sm font-medium text-ink hover:bg-ink hover:text-paper";
 
@@ -31,9 +31,10 @@ function explain(err) {
   }
 }
 
-function Row({ stem, item, now, onPrepare }) {
+function Row({ stem, item, now, onPrepare, onUsed }) {
   const expired = item?.phase === "ready" && now >= item.deadline;
   const ready = item?.phase === "ready" && !expired;
+  const used = item?.phase === "used";
   const preparing = item?.phase === "preparing";
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md border border-line bg-paper p-3">
@@ -42,20 +43,25 @@ function Row({ stem, item, now, onPrepare }) {
         {ready && (
           <>
             <span className="tnum text-xs text-graphite">Link expires in {mmss(item.deadline - now)}</span>
-            <a href={item.url} target="_blank" rel="noreferrer noopener" aria-label={`Download ${stem.name}`} className={link}>
+            <a href={item.url} target="_blank" rel="noreferrer noopener" aria-label={`Download ${stem.name}`} className={link} onClick={() => onUsed(stem)} onAuxClick={() => onUsed(stem)}>
               Download
             </a>
           </>
         )}
         {!ready && (
-          <button type="button" className={btn} disabled={preparing} onClick={() => onPrepare(stem)} aria-label={`${expired ? "Prepare again" : item?.phase === "error" && item.retry ? "Try again" : "Prepare download"}: ${stem.name}`}>
-            {preparing ? "Preparing…" : expired ? "Prepare again" : item?.phase === "error" && item.retry ? "Try again" : "Prepare download"}
+          <button type="button" className={btn} disabled={preparing} onClick={() => onPrepare(stem)} aria-label={`${expired || used ? "Prepare again" : item?.phase === "error" && item.retry ? "Try again" : "Prepare download"}: ${stem.name}`}>
+            {preparing ? "Preparing…" : expired || used ? "Prepare again" : item?.phase === "error" && item.retry ? "Try again" : "Prepare download"}
           </button>
         )}
       </div>
       {expired && (
         <p role="status" className="basis-full text-xs text-graphite">
           This link expired. Prepare a new one.
+        </p>
+      )}
+      {used && (
+        <p role="status" className="basis-full text-xs text-graphite">
+          Download started. Prepare again to download another copy.
         </p>
       )}
       {item?.phase === "error" && (
@@ -86,7 +92,6 @@ function Downloads({ track }) {
   const anyReady = Object.values(items).some((i) => i.phase === "ready");
   useEffect(() => {
     if (!anyReady) return undefined;
-    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [anyReady]);
@@ -110,9 +115,10 @@ function Downloads({ track }) {
           put(id, { phase: "error", message: "The server sent an unexpected answer.", retry: true });
           return;
         }
+        // Trust the server's expiresAt, never more: an answer that arrives late (or after the link died) is already expired,
+        // and a far-future time (device clock behind) is capped at the 5-minute TTL counted from now.
         const received = Date.now();
-        const left = expires - received;
-        const deadline = left > 0 && left <= 600_000 ? expires - SAFETY_MS : received + FALLBACK_MS;
+        const deadline = Math.min(expires, received + TTL_MS) - SAFETY_MS;
         put(id, { phase: "ready", url: d.downloadUrl, deadline });
         setNow(received);
       } catch (err) {
@@ -125,10 +131,23 @@ function Downloads({ track }) {
     [track._id, put],
   );
 
+  // Once a download has been started the signed link is dropped: the next copy needs a fresh descriptor.
+  // Deferred a tick so the browser still follows the link that was just clicked.
+  const used = useCallback(
+    (stem) => {
+      const id = stem.stemId;
+      setTimeout(() => {
+        if (!alive.current) return;
+        setItems((m) => (m[id]?.phase === "ready" ? { ...m, [id]: { phase: "used" } } : m));
+      }, 0);
+    },
+    [],
+  );
+
   return (
     <ul className="space-y-2">
       {track.stems.map((s) => (
-        <Row key={s.stemId} stem={s} item={items[s.stemId]} now={now} onPrepare={prepare} />
+        <Row key={s.stemId} stem={s} item={items[s.stemId]} now={now} onPrepare={prepare} onUsed={used} />
       ))}
     </ul>
   );
