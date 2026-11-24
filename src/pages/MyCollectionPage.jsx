@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import TrackCard from "../components/TrackCard";
 import Pagination from "../components/Pagination";
 import { useAuth } from "../auth/useAuth";
@@ -58,6 +58,25 @@ function CollectionList({ page }) {
   const loading = status === "loading";
   const [slow, setSlow] = useState(false);
 
+  // Is this list still on screen for this account? (An account change or leaving the page unmounts it.)
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  // A Like/Unlike request finished OK after its card was already gone (the person moved to another page):
+  // the server changed, so the list they are looking at NOW must be fetched again. It only refreshes, it never
+  // navigates with the page the request started on, and it does nothing for a list that is no longer mounted
+  // (another account, Sign out), so an old answer cannot touch a new session.
+  const refreshAfterGone = useCallback(
+    (_data, gone) => {
+      if (gone && mounted.current) reload();
+    },
+    [reload],
+  );
+
   useEffect(() => {
     if (!loading) return undefined;
     const t = setTimeout(() => setSlow(true), 5000);
@@ -113,7 +132,7 @@ function CollectionList({ page }) {
         <div className={`grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 ${loading ? "opacity-50" : ""}`}>
           {tracks.map((t) => (
             // After a Like or Unlike the server decides what the list holds: ask it again.
-            <TrackCard key={t._id} track={t} onLikeSettled={reload} />
+            <TrackCard key={t._id} track={t} onLikeSettled={reload} onLikeSuccess={refreshAfterGone} />
           ))}
         </div>
       )}
