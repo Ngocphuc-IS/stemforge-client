@@ -6,6 +6,7 @@ import LikeButton from "../components/LikeButton";
 import CoverArt from "../components/CoverArt";
 import { useTrackRoom } from "../hooks/useTrackRoom";
 import TrackRoomStatus from "../components/TrackRoomStatus";
+import StemDownloads from "../components/StemDownloads";
 
 function Chip({ children }) {
   return <span className="rounded-sm border border-line px-2.5 py-1 text-xs tracking-wide text-ink">{children}</span>;
@@ -193,6 +194,8 @@ export default function TrackDetailPage({ trackId }) {
           {track.description && <p className="max-w-prose whitespace-pre-line text-graphite">{track.description}</p>}
 
           <MixerPanel engine={engine} state={state} />
+
+          <StemDownloads track={track} />
         </div>
       )}
     </div>

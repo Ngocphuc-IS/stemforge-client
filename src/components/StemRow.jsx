@@ -79,9 +79,9 @@ export default function StemRow({ stem, index, totalDuration, time, engine }) {
     >
       <div>
         <div className="flex items-baseline justify-between gap-2">
-          <h3 data-testid="stem-name" className="truncate text-base font-bold" title={stem.name}>
+          <h2 data-testid="stem-name" className="truncate text-base font-bold" title={stem.name}>
             {stem.name}
-          </h3>
+          </h2>
           <span className="tnum shrink-0 text-xs text-graphite">{stem.error ? "error" : formatTime(stem.duration)}</span>
         </div>
         <div className="mt-2 flex items-center gap-2">

@@ -7,6 +7,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import MyTracksPage from "./pages/MyTracksPage";
 import UploadPage from "./pages/UploadPage";
+import MyCollectionPage from "./pages/MyCollectionPage";
 import { AuthProvider } from "./auth/AuthContext";
 import { useAuth } from "./auth/useAuth";
 import { safeNext } from "./auth/next";
@@ -17,6 +18,7 @@ import { safeNext } from "./auth/next";
 //   #/mixer              mixer test page
 //   #/upload             upload stems + create a track
 //   #/my-tracks?page=N   the signed-in account's tracks
+//   #/my-collection?page=N   the tracks the signed-in account liked
 //   #/login, #/register  account forms (optional ?next=<hash> to return to)
 function parseRoute(hash) {
   const [path, query = ""] = hash.split("?");
@@ -26,6 +28,10 @@ function parseRoute(hash) {
   if (path === "#/my-tracks") {
     const n = Number(params.get("page"));
     return { name: "my-tracks", page: Number.isInteger(n) && n >= 1 ? n : 1 };
+  }
+  if (path === "#/my-collection") {
+    const n = Number(params.get("page"));
+    return { name: "my-collection", page: Number.isSafeInteger(n) && n >= 1 ? n : 1 };
   }
   if (path === "#/login") return { name: "login", next: safeNext(params.get("next")), registered: params.get("registered") === "1" };
   if (path === "#/register") return { name: "register", next: safeNext(params.get("next")) };
@@ -56,6 +62,7 @@ function Routes() {
       {route.name === "detail" && <TrackDetailPage key={`${route.trackId}-${who}`} trackId={route.trackId} />}
       {route.name === "list" && <TrackListPage key={who} />}
       {route.name === "my-tracks" && <MyTracksPage key={who} page={route.page} />}
+      {route.name === "my-collection" && <MyCollectionPage key={who} page={route.page} />}
       {route.name === "upload" && <UploadPage key={who} />}
       {route.name === "login" && <LoginPage next={route.next} registered={route.registered} />}
       {route.name === "register" && <RegisterPage next={route.next} />}

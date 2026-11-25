@@ -12,7 +12,7 @@ function Heart({ filled }) {
 
 // compact: small heart + count for cards. Default: labelled button for the detail page.
 export default function LikeButton({ trackId, initialLiked, initialCount, compact = false,
-  liveCount = null, membershipRevision = 0, onMutationStart, onMutationSettled }) {
+  liveCount = null, membershipRevision = 0, onMutationStart, onMutationSettled, onMutationSuccess }) {
   const serverLiked = Boolean(initialLiked);
   const serverCount = Number.isFinite(initialCount) ? initialCount : 0;
   const [liked, setLiked] = useState(serverLiked);
@@ -60,6 +60,9 @@ export default function LikeButton({ trackId, initialLiked, initialCount, compac
     onMutationStart?.();
     try {
       const json = await setTrackLike(trackId, !liked);
+      // The server DID change. Tell the owner of this button even when the button is gone (its card was
+      // unmounted by a page change): a list that depends on likes must refetch. `gone` says which case it is.
+      onMutationSuccess?.(json.data, !alive.current);
       if (!alive.current) return; // page or account changed meanwhile: this answer is not for this screen
       // like/unlike responses use `isLiked` (not `likedByMe`); the server's answer is the truth.
       setLiked(Boolean(json.data.isLiked));
