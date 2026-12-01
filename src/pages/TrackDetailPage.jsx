@@ -119,8 +119,8 @@ export default function TrackDetailPage({ trackId }) {
       <BackLink />
 
       {status === "loading" && (
-        <div className="flex animate-pulse flex-col gap-4 sm:flex-row" aria-busy="true" aria-label="Loading track">
-          <div className="aspect-square w-40 shrink-0 rounded-md bg-paper sm:w-52" />
+        <div className="flex animate-pulse items-center gap-4" aria-busy="true" aria-label="Loading track">
+          <div className="aspect-square w-16 shrink-0 rounded-md bg-paper sm:w-24" />
           <div className="flex-1 space-y-3 pt-2">
             <div className="h-8 w-2/3 rounded bg-paper" />
             <div className="h-4 w-1/3 rounded bg-paper" />
@@ -147,53 +147,56 @@ export default function TrackDetailPage({ trackId }) {
       )}
 
       {status === "success" && (
-        <div className="space-y-8">
-          <header className="flex flex-col gap-5 sm:flex-row sm:items-end">
-            <CoverArt track={track} className="aspect-square w-40 shrink-0 rounded-sm sm:w-52" />
-            <div className="min-w-0 space-y-3">
-              <h1 className="caps text-2xl leading-tight md:text-4xl">{track.title}</h1>
+        <div className="space-y-5 pb-8">
+          <header className="flex items-start gap-3 sm:items-center sm:gap-4">
+            <CoverArt track={track} className="aspect-square w-16 shrink-0 rounded-md sm:w-24" />
+            <div className="min-w-0 space-y-2">
+              <h1 className="text-xl leading-tight font-semibold wrap-anywhere sm:text-3xl">{track.title}</h1>
 
-              <p className="flex items-center gap-2 text-graphite">
+              <p className="flex min-w-0 items-center gap-2 text-sm text-graphite">
                 {track.artist?.avatarUrl ? (
-                  <img src={track.artist.avatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" />
+                  <img src={track.artist.avatarUrl} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover" />
                 ) : (
-                  <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-graphite text-xs font-bold text-paper">
+                  <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-graphite text-[10px] font-bold text-paper">
                     {(track.artist?.username ?? "?")[0].toUpperCase()}
                   </span>
                 )}
-                <span className="font-medium text-ink">{track.artist?.username ?? "Unknown author"}</span>
+                <span className="truncate font-medium text-ink">{track.artist?.username ?? "Unknown author"}</span>
               </p>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 <Chip>{track.genre}</Chip>
                 <Chip>{track.bpm} BPM</Chip>
                 <Chip>Key {track.key}</Chip>
                 <Chip>{track.stems.length} {track.stems.length === 1 ? "stem" : "stems"}</Chip>
                 {!track.isPublic && <Chip>Private</Chip>}
               </div>
+            </div>
+          </header>
 
-              {track.tags.length > 0 && (
-                <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-                  {track.tags.map((t) => (
-                    <li key={t}>
-                      <a href={`?tag=${encodeURIComponent(t)}#/`} className="text-bass hover:underline">
-                        #{t}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
+          <MixerPanel engine={engine} state={state} />
 
+          <div className="space-y-3 border-t border-line pt-4">
+            <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
               <LikeButton trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount}
                 liveCount={room.status === "connected" ? room.likesCount : null}
                 membershipRevision={membershipRevision} onMutationStart={mutationStart} onMutationSettled={mutationSettled} />
               <TrackRoomStatus room={room} />
             </div>
-          </header>
 
-          {track.description && <p className="max-w-prose whitespace-pre-line text-graphite">{track.description}</p>}
-
-          <MixerPanel engine={engine} state={state} />
+            {track.description && <p className="max-w-prose whitespace-pre-line wrap-anywhere text-graphite">{track.description}</p>}
+            {track.tags.length > 0 && (
+              <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm wrap-anywhere">
+                {track.tags.map((t) => (
+                  <li key={t}>
+                    <a href={`?tag=${encodeURIComponent(t)}#/`} className="text-bass hover:underline">
+                      #{t}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
           <StemDownloads track={track} />
         </div>

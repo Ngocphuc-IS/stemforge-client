@@ -6,6 +6,7 @@
 const MAX_STEMS = 4;
 const PEAK_BUCKETS = 800;
 const MISMATCH_TOLERANCE_S = 0.05;
+const EMPTY_LOOP = Object.freeze({ start: null, end: null, enabled: false });
 
 function computePeaks(buffer, buckets = PEAK_BUCKETS) {
   const data = buffer.getChannelData(0);
@@ -34,6 +35,9 @@ export class MixerEngine {
     this.playing = false;
     this.baseOffset = 0; // seconds into the timeline when the current run started
     this.startCtxTime = 0; // ctx time when the current run started
+    this.loop = EMPTY_LOOP;
+    this.loopBuffers = new Map();
+    this.playRequest = 0;
     this.status = "idle"; // idle | loading | ready
     this.loadId = 0; // bumped by every load()/destroy(): lets us ignore stale results
     this.loadAbort = null;
@@ -59,6 +63,7 @@ export class MixerEngine {
       status: this.status,
       playing: this.playing,
       duration: this.duration,
+      loop: this.loop,
       masterVolume: this.masterVolume,
       warnings: this.warnings,
       sampleRate: this.ctx?.sampleRate ?? null,
@@ -82,12 +87,14 @@ export class MixerEngine {
   get currentTime() {
     if (!this.playing || !this.ctx) return this.baseOffset;
     const t = this.baseOffset + Math.max(0, this.ctx.currentTime - this.startCtxTime);
+    const { enabled, start, end } = this.loop;
+    if (enabled && t >= end) return start + (t - end) % (end - start);
     return Math.min(t, this.duration);
   }
 
   // Call from the animation loop: stops at the end of the longest stem.
   tick() {
-    if (this.playing && this.currentTime >= this.duration) {
+    if (this.playing && !this.loop.enabled && this.currentTime >= this.duration) {
       this.#stopSources();
       this.playing = false;
       this.baseOffset = 0;
@@ -130,6 +137,7 @@ export class MixerEngine {
   // Invalidate any load in flight: its downloads are aborted and its result is ignored.
   #cancelLoad() {
     this.loadId += 1;
+    this.playRequest += 1;
     this.loadAbort?.abort();
     this.loadAbort = null;
   }
@@ -147,6 +155,8 @@ export class MixerEngine {
     this.#stopSources();
     this.playing = false;
     this.baseOffset = 0;
+    this.loop = EMPTY_LOOP;
+    this.loopBuffers.clear();
     this.stems.forEach((s) => s.gainNode?.disconnect());
     this.stems = [];
     this.warnings = [];
@@ -233,17 +243,44 @@ export class MixerEngine {
     this.sources = [];
   }
 
+  // A stem that ends mid-loop plays silence until B, then comes back in at A.
+  #getLoopBuffer(stem, region) {
+    let padded = this.loopBuffers.get(stem);
+    if (padded) return padded;
+    const { sampleRate, numberOfChannels } = stem.buffer;
+    const startFrame = Math.round(region.start * sampleRate);
+    const endFrame = Math.round(region.end * sampleRate);
+    padded = this.ctx.createBuffer(numberOfChannels, endFrame - startFrame, sampleRate);
+    for (let channel = 0; channel < numberOfChannels; channel += 1) {
+      padded.copyToChannel(stem.buffer.getChannelData(channel).subarray(startFrame), channel);
+    }
+    this.loopBuffers.set(stem, padded);
+    return padded;
+  }
+
   // Start every stem at the SAME ctx time from `offset` seconds.
   #startAt(offset) {
     const ctx = this.ctx;
-    const t0 = ctx.currentTime + 0.05; // small lead time so all starts are scheduled together
-    this.#stopSources();
+    const region = this.loop.enabled ? this.loop : null;
+    const channels = [];
     for (const s of this.stems) {
-      if (!s.buffer || offset >= s.duration) continue; // shorter stem already ended: silent
+      if (!s.buffer || (region ? region.start : offset) >= s.duration) continue;
       const src = ctx.createBufferSource();
-      src.buffer = s.buffer;
-      src.connect(s.gainNode);
-      src.start(t0, offset);
+      const endsDuringLoop = region && s.duration < region.end;
+      src.buffer = endsDuringLoop ? this.#getLoopBuffer(s, region) : s.buffer;
+      if (region) {
+        src.loop = true;
+        src.loopStart = endsDuringLoop ? 0 : region.start;
+        src.loopEnd = endsDuringLoop ? src.buffer.duration : region.end;
+      }
+      channels.push({ src, gain: s.gainNode, offset: endsDuringLoop ? offset - region.start : offset });
+    }
+
+    this.#stopSources();
+    const t0 = ctx.currentTime + 0.05; // schedule after preparing every source
+    for (const { src, gain, offset: channelOffset } of channels) {
+      src.connect(gain);
+      src.start(t0, channelOffset);
       this.sources.push(src);
     }
     this.baseOffset = offset;
@@ -253,14 +290,17 @@ export class MixerEngine {
 
   async play() {
     if (this.status !== "ready" || this.duration === 0) return;
+    const request = ++this.playRequest;
     const ctx = this.#ensureCtx();
     if (ctx.state === "suspended") await ctx.resume(); // must follow a user gesture
+    if (request !== this.playRequest) return;
     const offset = this.baseOffset >= this.duration ? 0 : this.baseOffset;
-    this.#startAt(offset);
+    this.#startAt(this.loop.enabled && !this.#insideLoop(offset) ? this.loop.start : offset);
     this.#emit();
   }
 
   pause() {
+    this.playRequest += 1;
     if (!this.playing) return;
     const t = this.currentTime;
     this.#stopSources();
@@ -270,17 +310,70 @@ export class MixerEngine {
   }
 
   stop() {
+    this.playRequest += 1;
     this.#stopSources();
     this.playing = false;
-    this.baseOffset = 0;
+    this.baseOffset = this.loop.enabled ? this.loop.start : 0;
     this.#emit();
   }
 
   seek(seconds) {
     const t = Math.min(Math.max(0, seconds), this.duration);
+    if (this.loop.enabled && !this.#insideLoop(t)) {
+      this.loop = { ...this.loop, enabled: false };
+    }
     if (this.playing) this.#startAt(t);
     else this.baseOffset = t;
     this.#emit();
+  }
+
+  #insideLoop(position) {
+    return position >= this.loop.start && position < this.loop.end;
+  }
+
+  #markerTime(seconds) {
+    if (this.status !== "ready" || this.duration === 0 || !Number.isFinite(seconds)) return null;
+    const rate = this.ctx.sampleRate;
+    const clamped = Math.min(Math.max(0, seconds), this.duration);
+    return Math.round(clamped * rate) / rate;
+  }
+
+  #updateLoop(next) {
+    const previous = this.loop;
+    const position = this.currentTime;
+    if (previous.start !== next.start || previous.end !== next.end) this.loopBuffers.clear();
+    this.loop = next;
+    if (previous.enabled !== next.enabled) {
+      const offset = next.enabled && !this.#insideLoop(position) ? next.start : position;
+      if (this.playing) this.#startAt(offset);
+      else this.baseOffset = offset;
+    }
+    this.#emit();
+  }
+
+  setLoopStart(seconds) {
+    const start = this.#markerTime(seconds);
+    if (start === null || start >= this.duration) return false;
+    const lastEnd = this.loop.end;
+    const end = lastEnd !== null && lastEnd > start ? lastEnd : null;
+    this.#updateLoop({ start, end, enabled: false });
+    return true;
+  }
+
+  setLoopEnd(seconds) {
+    const end = this.#markerTime(seconds);
+    if (this.loop.start === null || end === null || end <= this.loop.start) return false;
+    this.#updateLoop({ ...this.loop, end, enabled: false });
+    return true;
+  }
+
+  setLoopEnabled(enabled) {
+    if (enabled === this.loop.enabled || (enabled && this.loop.end === null)) return;
+    this.#updateLoop({ ...this.loop, enabled });
+  }
+
+  clearLoop() {
+    this.#updateLoop(EMPTY_LOOP);
   }
 
   setVolume(id, v) {
@@ -317,6 +410,7 @@ export class MixerEngine {
     this.#cancelLoad(); // abort downloads, ignore any result that arrives later
     this.#stopSources();
     this.playing = false;
+    this.loopBuffers.clear();
     if (this.ctx && this.ctx.state !== "closed") this.ctx.close();
     this.ctx = null;
     this.master = null;
