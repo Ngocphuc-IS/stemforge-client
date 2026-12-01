@@ -3,7 +3,7 @@ import { STEM_COLORS, formatTime } from "../lib/visual";
 
 // Waveform of one stem. Width is proportional to the stem's length, so a shorter stem visibly ends early.
 // Left of the playhead is full colour, right of it is dimmed. After the stem ends the strip is hatched (silent).
-function Waveform({ stem, color, totalDuration, time, onSeek }) {
+function Waveform({ stem, color, totalDuration, time, loop, onSeek }) {
   const canvasRef = useRef(null);
   const widthPct = totalDuration > 0 ? (stem.duration / totalDuration) * 100 : 100;
   const playedPct = totalDuration > 0 ? Math.min(100, (time / totalDuration) * 100) : 0;
@@ -39,7 +39,7 @@ function Waveform({ stem, color, totalDuration, time, onSeek }) {
 
   return (
     <div
-      className="relative h-20 cursor-pointer overflow-hidden rounded-sm bg-paper"
+      className="relative h-16 cursor-pointer overflow-hidden rounded-sm border border-line bg-chalk/50"
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         onSeek(((e.clientX - r.left) / r.width) * totalDuration);
@@ -61,23 +61,33 @@ function Waveform({ stem, color, totalDuration, time, onSeek }) {
 
       {/* dim the part that has not played yet */}
       <div className="pointer-events-none absolute inset-y-0 right-0 bg-paper/60" style={{ left: `${playedPct}%` }} />
+      {loop.end !== null && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-y-0 border-x-2 ${loop.enabled ? "border-ochre/80 bg-amber-200/30" : "border-graphite/35 bg-graphite/5"}`}
+          style={{
+            left: `${loop.start / totalDuration * 100}%`,
+            width: `${(loop.end - loop.start) / totalDuration * 100}%`,
+          }}
+        />
+      )}
       {/* playhead */}
       <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-ink" style={{ left: `calc(${playedPct}% - 1px)` }} />
     </div>
   );
 }
 
-export default function StemRow({ stem, index, totalDuration, time, engine }) {
+export default function StemRow({ stem, index, totalDuration, time, loop, engine, onSeek }) {
   const color = STEM_COLORS[index % STEM_COLORS.length];
   const toggle =
     "inline-flex h-9 shrink-0 items-center gap-1 rounded-md border border-line bg-white px-2.5 text-xs font-semibold text-ink transition-colors hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper";
 
   return (
     <div
-      className="grid gap-3 rounded-md border border-line bg-paper p-3 md:grid-cols-[15rem_1fr] md:items-center"
-      style={{ borderLeft: `6px solid ${color}` }}
+      className="grid gap-3 p-3 md:grid-cols-[18rem_minmax(0,1fr)] md:items-center"
+      style={{ boxShadow: `inset 4px 0 ${color}` }}
     >
-      <div>
+      <div className="min-w-0">
         <div className="flex items-baseline justify-between gap-2">
           <h2 data-testid="stem-name" className="truncate text-base font-bold" title={stem.name}>
             {stem.name}
@@ -124,7 +134,7 @@ export default function StemRow({ stem, index, totalDuration, time, engine }) {
           {stem.error}
         </p>
       ) : (
-        <Waveform stem={stem} color={color} totalDuration={totalDuration} time={time} onSeek={(t) => engine.seek(t)} />
+        <Waveform stem={stem} color={color} totalDuration={totalDuration} time={time} loop={loop} onSeek={onSeek} />
       )}
     </div>
   );

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePlaybackTime } from "../hooks/useMixer";
 import { formatTime } from "../lib/visual";
+import LoopControls from "./LoopControls";
 import StemRow from "./StemRow";
 
 function PlayIcon() {
@@ -26,12 +27,9 @@ function StopIcon() {
   );
 }
 
-// Transport bar + one channel strip per stem. `engine` and `state` come from useMixer().
-export default function MixerPanel({ engine, state }) {
+function MixerWorkspace({ engine, state }) {
   const time = usePlaybackTime(engine, state);
-  const ready = state.status === "ready";
-  const playable = ready && state.duration > 0;
-
+  const { loop, duration } = state;
   // While the user drags the slider we show their value, and only seek once they pause (no restart storm).
   const [scrub, setScrub] = useState(null);
   useEffect(() => {
@@ -43,20 +41,141 @@ export default function MixerPanel({ engine, state }) {
     return () => clearTimeout(id);
   }, [scrub, engine]);
 
+  const seekTo = useCallback((position) => {
+    setScrub(null);
+    engine.seek(position);
+  }, [engine]);
+
+  const commitSeek = useCallback(() => {
+    if (scrub === null) return engine.currentTime;
+    seekTo(scrub);
+    return scrub;
+  }, [engine, scrub, seekTo]);
+
+  const togglePlayback = useCallback(() => {
+    commitSeek();
+    if (engine.playing) engine.pause();
+    else engine.play();
+  }, [engine, commitSeek]);
+
   // Space = play / pause, unless the user is typing or pressing a control.
   useEffect(() => {
-    if (!playable) return;
     function onKey(e) {
       if (e.code !== "Space" || e.repeat) return;
       const tag = e.target?.tagName;
       if (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(tag)) return;
       e.preventDefault();
-      if (engine.playing) engine.pause();
-      else engine.play();
+      togglePlayback();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [engine, playable]);
+  }, [togglePlayback]);
+
+  const startPercent = (loop.start ?? 0) / duration * 100;
+  const endPercent = (loop.end ?? 0) / duration * 100;
+
+  return (
+    <div className="rounded-lg border border-line bg-paper shadow-sm">
+      <div className="relative z-20 space-y-3 rounded-t-lg bg-ink p-3 text-paper md:sticky md:top-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label={state.playing ? "Pause" : "Play"}
+              title={state.playing ? "Pause (Space)" : "Play (Space)"}
+              onClick={togglePlayback}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-paper text-ink hover:bg-white"
+            >
+              {state.playing ? <PauseIcon /> : <PlayIcon />}
+            </button>
+            <button
+              type="button"
+              aria-label="Stop"
+              title="Stop"
+              onClick={() => {
+                setScrub(null);
+                engine.stop();
+              }}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 text-paper hover:bg-white/10"
+            >
+              <StopIcon />
+            </button>
+            <span data-testid="time" className="tnum whitespace-nowrap text-sm">
+              {formatTime(scrub ?? time)} / {formatTime(duration)}
+            </span>
+          </div>
+          <label className="flex items-center gap-2 text-xs text-paper/85">
+            Master
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value={state.masterVolume}
+              onChange={(e) => engine.setMasterVolume(Number(e.target.value))}
+              aria-label="Master volume"
+              className="w-20 sm:w-24"
+              style={{ accentColor: "#fafbfc" }}
+            />
+          </label>
+        </div>
+        <div className="grid items-center gap-3 border-t border-white/20 pt-3 md:grid-cols-[18rem_minmax(0,1fr)]">
+          <LoopControls engine={engine} loop={loop} commitSeek={commitSeek} />
+          <div className="min-w-0">
+            <div aria-hidden="true" className="relative mx-2 h-3 rounded-sm bg-white/15">
+              {loop.end !== null && (
+                <span
+                  className={`absolute inset-y-0 rounded-sm ${loop.enabled ? "bg-amber-200" : "bg-white/50"}`}
+                  style={{ left: `${startPercent}%`, width: `${endPercent - startPercent}%` }}
+                />
+              )}
+              {loop.start !== null && (
+                <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white" style={{ left: `${startPercent}%` }} />
+              )}
+              {loop.end !== null && (
+                <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white" style={{ left: `${endPercent}%` }} />
+              )}
+            </div>
+            <input
+              type="range"
+              min="0"
+              max={duration}
+              step="0.01"
+              value={scrub ?? time}
+              onChange={(e) => setScrub(Number(e.target.value))}
+              aria-label="Seek"
+              className="block h-7 w-full min-w-0"
+              style={{ accentColor: "#fafbfc" }}
+            />
+            <div className="tnum flex justify-between px-2 text-xs text-paper/85" aria-hidden="true">
+              <span>0:00</span>
+              <span>{formatTime(duration)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="divide-y divide-line">
+        {state.stems.map((stem, index) => (
+          <StemRow
+            key={stem.id}
+            stem={stem}
+            index={index}
+            totalDuration={duration}
+            time={scrub ?? time}
+            loop={loop}
+            engine={engine}
+            onSeek={seekTo}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Transport bar + one channel strip per stem. `engine` and `state` come from useMixer().
+export default function MixerPanel({ engine, state }) {
+  const ready = state.status === "ready";
 
   return (
     <section aria-label="Mixer" className="space-y-3">
@@ -77,62 +196,7 @@ export default function MixerPanel({ engine, state }) {
         </ul>
       )}
 
-      {playable && (
-        <>
-          <div className="sticky top-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-md bg-ink p-3 text-paper shadow-[0_8px_20px_-10px_rgba(27,29,42,0.6)] sm:flex-nowrap">
-            <button
-              aria-label={state.playing ? "Pause" : "Play"}
-              title={state.playing ? "Pause (Space)" : "Play (Space)"}
-              onClick={() => (state.playing ? engine.pause() : engine.play())}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-paper text-ink hover:bg-white"
-            >
-              {state.playing ? <PauseIcon /> : <PlayIcon />}
-            </button>
-            <button
-              aria-label="Stop"
-              title="Stop"
-              onClick={() => engine.stop()}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/30 text-paper hover:bg-white/10"
-            >
-              <StopIcon />
-            </button>
-            <span data-testid="time" className="tnum shrink-0 text-sm">
-              {formatTime(time)} / {formatTime(state.duration)}
-            </span>
-            <input
-              type="range"
-              min="0"
-              max={state.duration}
-              step="0.01"
-              value={scrub ?? time}
-              onChange={(e) => setScrub(Number(e.target.value))}
-              aria-label="Seek"
-              className="order-last min-w-0 basis-full sm:order-none sm:basis-auto sm:flex-1"
-              style={{ accentColor: "#fafbfc" }}
-            />
-            <label className="ml-auto flex items-center gap-2 text-xs text-paper/80 sm:ml-0">
-              Master
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.01"
-                value={state.masterVolume}
-                onChange={(e) => engine.setMasterVolume(Number(e.target.value))}
-                aria-label="Master volume"
-                className="w-24"
-                style={{ accentColor: "#fafbfc" }}
-              />
-            </label>
-          </div>
-
-          <div className="space-y-3">
-            {state.stems.map((s, i) => (
-              <StemRow key={s.id} stem={s} index={i} totalDuration={state.duration} time={time} engine={engine} />
-            ))}
-          </div>
-        </>
-      )}
+      {ready && state.duration > 0 && <MixerWorkspace engine={engine} state={state} />}
 
       {ready && state.duration === 0 && (
         <p role="alert" className="rounded-md border border-drums/40 bg-white p-4 text-sm text-drums">
