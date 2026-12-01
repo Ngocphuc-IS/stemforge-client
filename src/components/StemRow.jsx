@@ -70,7 +70,7 @@ function Waveform({ stem, color, totalDuration, time, onSeek }) {
 export default function StemRow({ stem, index, totalDuration, time, engine }) {
   const color = STEM_COLORS[index % STEM_COLORS.length];
   const toggle =
-    "flex h-8 w-8 items-center justify-center rounded-md border text-sm font-bold transition-colors";
+    "inline-flex h-9 shrink-0 items-center gap-1 rounded-md border border-line bg-white px-2.5 text-xs font-semibold text-ink transition-colors hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper";
 
   return (
     <div
@@ -86,23 +86,24 @@ export default function StemRow({ stem, index, totalDuration, time, engine }) {
         </div>
         <div className="mt-2 flex items-center gap-2">
           <button
+            type="button"
             aria-pressed={stem.muted}
             aria-label={`Mute ${stem.name}`}
-            title="Mute"
             onClick={() => engine.toggleMute(stem.id)}
-            className={`${toggle} ${stem.muted ? "border-ink bg-ink text-paper" : "border-line bg-white text-ink hover:border-ink"}`}
+            className={toggle}
           >
-            M
+            <span aria-hidden="true" className={stem.muted ? "" : "invisible"}>✓</span>
+            Mute
           </button>
           <button
+            type="button"
             aria-pressed={stem.solo}
             aria-label={`Solo ${stem.name}`}
-            title="Solo"
             onClick={() => engine.toggleSolo(stem.id)}
-            className={`${toggle} ${stem.solo ? "text-white" : "border-line bg-white text-ink hover:border-ink"}`}
-            style={stem.solo ? { background: color, borderColor: color } : undefined}
+            className={toggle}
           >
-            S
+            <span aria-hidden="true" className={stem.solo ? "" : "invisible"}>✓</span>
+            Solo
           </button>
           <input
             type="range"

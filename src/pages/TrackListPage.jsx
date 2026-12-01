@@ -7,7 +7,7 @@ import FilterBar from "../components/FilterBar";
 import { STEM_COLORS } from "../lib/visual";
 
 const LIMIT = 12;
-const MIXER_DEMO_TRACK_ID = "6adce3bb3952132ce5a50f15";
+const MIXER_DEMO_TRACK_ID = "6b0705deb3ca3fedabe175e1";
 const FILTER_KEYS = ["q", "genre", "key", "bpmMin", "bpmMax", "tag", "sort"];
 const EMPTY = { q: "", genre: "", key: "", bpmMin: "", bpmMax: "", tag: "", sort: "" };
 
@@ -179,15 +179,15 @@ export default function TrackListPage() {
             Every track, taken apart
           </h1>
           <p className="mt-5 max-w-md text-base leading-relaxed text-graphite">
-            StemForge shares music as separate stems. Open a track, solo the bass, mute the drums, and hear how each part fits.
+            StemForge shares music as separate stems. Open a track, solo the vocals, mute the drums, and hear how each part fits.
           </p>
           <a
             href={`#/tracks/${MIXER_DEMO_TRACK_ID}`}
             className="group mt-6 block max-w-md rounded-sm border border-line bg-paper p-4 hover:border-ink"
           >
             <span className="block text-xs font-semibold text-graphite">Featured track</span>
-            <span className="mt-1 block text-base font-semibold text-ink">StemForge Technical Demo</span>
-            <span className="mt-1 block text-sm text-graphite">4 stems &middot; 20 seconds &middot; No sign-in required</span>
+            <span className="mt-1 block text-base font-semibold text-ink">Em muon nghe khong</span>
+            <span className="mt-1 block text-sm text-graphite">4 stems &middot; 2:27 &middot; No sign-in required</span>
             <span className="mt-3 inline-block rounded-sm bg-ink px-4 py-2 text-sm font-semibold text-paper group-hover:bg-black">
               Try the mixer
             </span>
