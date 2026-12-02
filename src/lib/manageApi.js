@@ -6,7 +6,7 @@ import { apiFetch } from "./api";
 // so the form starts from the full track and never overwrites a field it has not seen.
 export const fetchTrackForEdit = (trackId, signal) => apiFetch(`/api/tracks/${trackId}`, { auth: "required", signal });
 
-// PATCH /api/tracks/:id with ONLY the metadata that changed. Never stems, artistId, ids or cover.
+// PATCH /api/tracks/:id with only the metadata that changed.
 export const updateTrack = (trackId, patch, signal) =>
   apiFetch(`/api/tracks/${trackId}`, { method: "PATCH", body: patch, auth: "required", signal });
 

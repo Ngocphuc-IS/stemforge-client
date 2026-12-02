@@ -10,7 +10,7 @@ const ghost = "rounded-sm border border-ink px-5 py-2 text-sm font-medium text-i
 const NO_SERVER = { fields: {}, general: "" };
 
 // Edit the metadata of one of my tracks. Loads the full track first, saves only what changed,
-// and never sends stems, ids or the cover.
+// and leaves the audio stem records intact.
 export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
   const begin = useOwnerRequest();
   const formEl = useRef(null);
@@ -132,6 +132,7 @@ export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
       {load.state === "ready" && (
         <form ref={formEl} onSubmit={submit} noValidate className="space-y-4">
           <TextField label="Title" value={form.title} onChange={set("title")} error={fieldError("title")} disabled={saving || gone} autoComplete="off" />
+          <TextField label="Cover image URL" type="url" value={form.coverImageUrl} onChange={set("coverImageUrl")} error={fieldError("coverImageUrl")} disabled={saving || gone} hint="Use an HTTPS image link, or leave blank for a generated cover." autoComplete="off" />
           <TextField label="Genre" value={form.genre} onChange={set("genre")} error={fieldError("genre")} disabled={saving || gone} autoComplete="off" />
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="BPM" inputMode="decimal" value={form.bpm} onChange={set("bpm")} error={fieldError("bpm")} disabled={saving || gone} autoComplete="off" />
@@ -159,7 +160,6 @@ export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
             <input type="checkbox" checked={form.isDownloadable} onChange={set("isDownloadable")} disabled={saving || gone} />
             Allow downloads
           </label>
-          <p className="text-xs text-graphite">Stems and cover image stay as they are.</p>
 
           {server.general && (
             <p role="alert" className="rounded-md border border-drums/40 bg-white p-3 text-sm text-drums">

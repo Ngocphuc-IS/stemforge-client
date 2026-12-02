@@ -143,6 +143,7 @@ function MixerWorkspace({ engine, state }) {
               step="0.01"
               value={scrub ?? time}
               onChange={(e) => setScrub(Number(e.target.value))}
+              onBlur={commitSeek}
               aria-label="Seek"
               className="block h-7 w-full min-w-0"
               style={{ accentColor: "#fafbfc" }}
