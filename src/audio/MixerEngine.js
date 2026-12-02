@@ -36,6 +36,7 @@ export class MixerEngine {
     this.baseOffset = 0; // seconds into the timeline when the current run started
     this.startCtxTime = 0; // ctx time when the current run started
     this.loop = EMPTY_LOOP;
+    this.mixRestored = false;
     this.loopBuffers = new Map();
     this.playRequest = 0;
     this.status = "idle"; // idle | loading | ready
@@ -64,6 +65,7 @@ export class MixerEngine {
       playing: this.playing,
       duration: this.duration,
       loop: this.loop,
+      mixRestored: this.mixRestored,
       masterVolume: this.masterVolume,
       warnings: this.warnings,
       sampleRate: this.ctx?.sampleRate ?? null,
@@ -145,7 +147,7 @@ export class MixerEngine {
   // sources: [{ id, name, url?, file? }]  (max 4, order is kept)
   // Only the LATEST call may update the engine/UI. It never rejects.
   // Resolves true if this call's result was applied, false if it was superseded or cancelled.
-  async load(sources) {
+  async load(sources, mix = null) {
     this.#cancelLoad();
     const loadId = this.loadId;
     const abort = new AbortController();
@@ -156,6 +158,7 @@ export class MixerEngine {
     this.playing = false;
     this.baseOffset = 0;
     this.loop = EMPTY_LOOP;
+    this.mixRestored = false;
     this.loopBuffers.clear();
     this.stems.forEach((s) => s.gainNode?.disconnect());
     this.stems = [];
@@ -206,6 +209,7 @@ export class MixerEngine {
       if (isStale()) return false;
 
       this.stems = stems;
+      if (mix) this.#restoreMix(mix, warnings);
       for (const s of this.stems) this.#attachGain(s);
 
       // Alignment checks
@@ -331,8 +335,33 @@ export class MixerEngine {
     return position >= this.loop.start && position < this.loop.end;
   }
 
+  #restoreMix(mix, warnings) {
+    if (mix.stems.size !== this.stems.length || this.stems.some((stem) => !mix.stems.has(stem.id))) {
+      warnings.push("This track’s stems have changed. The shared mix could not be applied.");
+      return;
+    }
+
+    for (const stem of this.stems) Object.assign(stem, mix.stems.get(stem.id));
+    this.masterVolume = mix.masterVolume;
+    this.master.gain.value = mix.masterVolume;
+    this.mixRestored = true;
+    if (!mix.loop) return;
+
+    const { start, end, enabled } = mix.loop;
+    const snappedStart = this.#markerTime(start);
+    const snappedEnd = end === null ? null : this.#markerTime(end);
+    // Allow a sample of rounding when a different device decodes the same stems.
+    if (snappedStart === null || snappedStart >= this.duration ||
+      (end !== null && (end > this.duration + 1 / this.ctx.sampleRate || snappedEnd <= snappedStart))) {
+      warnings.push("The shared loop falls outside the audio available on this device.");
+      return;
+    }
+    this.loop = { start: snappedStart, end: snappedEnd, enabled };
+    if (enabled) this.baseOffset = snappedStart;
+  }
+
   #markerTime(seconds) {
-    if (this.status !== "ready" || this.duration === 0 || !Number.isFinite(seconds)) return null;
+    if (this.duration === 0 || !Number.isFinite(seconds)) return null;
     const rate = this.ctx.sampleRate;
     const clamped = Math.min(Math.max(0, seconds), this.duration);
     return Math.round(clamped * rate) / rate;
