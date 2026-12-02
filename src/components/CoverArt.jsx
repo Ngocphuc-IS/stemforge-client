@@ -1,13 +1,17 @@
+import { useState } from "react";
 import { STEM_COLORS, hashString, seededRandom } from "../lib/visual";
 
 // Real cover if the track has one. Otherwise a generated cover that draws the track's own stems
 // as coloured bars (one bar per stem, in the channel colours). Bar lengths are decorative and
 // come from the track id, so the same track always gets the same cover.
 export default function CoverArt({ track, className = "" }) {
-  if (track.coverImageUrl) {
+  const [brokenUrl, setBrokenUrl] = useState(null);
+  if (track.coverImageUrl && track.coverImageUrl !== brokenUrl) {
     return (
       <img
         src={track.coverImageUrl}
+        onError={() => setBrokenUrl(track.coverImageUrl)}
+        referrerPolicy="no-referrer"
         alt={`Cover of ${track.title}`}
         loading="lazy"
         className={`${className} object-cover`}
