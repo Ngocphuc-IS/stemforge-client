@@ -196,3 +196,43 @@ test("a delayed AudioContext resume cannot restart playback after Stop", async (
   assert.equal(engine.playing, false);
   assert.equal(engine.ctx.scheduled.length, 0);
 });
+
+test("shared settings restore by stem ID and Play begins at A with the saved gains", async (t) => {
+  const engine = await mixer(t, 10, 10);
+  const settings = {
+    masterVolume: 0.7,
+    stems: new Map([
+      ["1", { volume: 0.6, muted: false, solo: true }],
+      ["0", { volume: 0.2, muted: true, solo: false }],
+    ]),
+    loop: { start: 2, end: 4, enabled: true },
+  };
+  await engine.load(fixtures(10, 10), settings);
+  assert.equal(engine.getSnapshot().mixRestored, true);
+  assert.equal(engine.playing, false);
+  assert.equal(engine.currentTime, 2);
+  assert.equal(engine.master.gain.value, 0.7);
+  assert.deepEqual(engine.getSnapshot().stems.map(({ volume, muted, solo }) => ({ volume, muted, solo })),
+    [settings.stems.get("0"), settings.stems.get("1")]);
+  await engine.play();
+  assert.deepEqual(engine.ctx.scheduled.map(({ source, offset }) => [source.gain.value, offset]), [[0, 2], [0.6, 2]]);
+});
+
+test("a shared link cannot apply settings to a changed stem list or an out-of-range loop", async (t) => {
+  const engine = await mixer(t, 10);
+  const settings = {
+    masterVolume: 0.5,
+    stems: new Map([["missing", { volume: 0.2, muted: true, solo: false }]]),
+    loop: { start: 2, end: 12, enabled: true },
+  };
+  await engine.load(fixtures(10), settings);
+  assert.equal(engine.getSnapshot().mixRestored, false);
+  assert.equal(engine.getSnapshot().masterVolume, 1);
+  assert.match(engine.getSnapshot().warnings[0], /stems have changed/);
+
+  settings.stems = new Map([["0", { volume: 0.2, muted: true, solo: false }]]);
+  await engine.load(fixtures(10), settings);
+  assert.equal(engine.getSnapshot().mixRestored, true);
+  assert.equal(engine.getSnapshot().loop.enabled, false);
+  assert.match(engine.getSnapshot().warnings[0], /outside the audio/);
+});

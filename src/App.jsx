@@ -11,6 +11,7 @@ import MyCollectionPage from "./pages/MyCollectionPage";
 import { AuthProvider } from "./auth/AuthContext";
 import { useAuth } from "./auth/useAuth";
 import { safeNext } from "./auth/next";
+import { MAX_MIX_TOKEN_LENGTH } from "./lib/sharedMix";
 
 // Minimal hash router (no extra dependency yet):
 //   #/                   Explore (track list)
@@ -36,7 +37,11 @@ function parseRoute(hash) {
   if (path === "#/login") return { name: "login", next: safeNext(params.get("next")), registered: params.get("registered") === "1" };
   if (path === "#/register") return { name: "register", next: safeNext(params.get("next")) };
   const m = /^#\/tracks\/([0-9a-fA-F]{24})$/.exec(path);
-  if (m) return { name: "detail", trackId: m[1].toLowerCase() };
+  if (m) {
+    const mixes = params.getAll("mix");
+    const mixToken = mixes.length === 1 && mixes[0].length <= MAX_MIX_TOKEN_LENGTH ? mixes[0] : "";
+    return { name: "detail", trackId: m[1].toLowerCase(), mixToken: mixes.length ? mixToken : null };
+  }
   return { name: "list" };
 }
 
@@ -59,7 +64,9 @@ function Routes() {
   return (
     <AppShell route={route.name}>
       {route.name === "mixer" && <MixerTestPage />}
-      {route.name === "detail" && <TrackDetailPage key={`${route.trackId}-${who}`} trackId={route.trackId} />}
+      {route.name === "detail" && (
+        <TrackDetailPage key={`${route.trackId}-${who}-${route.mixToken ?? ""}`} trackId={route.trackId} mixToken={route.mixToken} />
+      )}
       {route.name === "list" && <TrackListPage key={who} />}
       {route.name === "my-tracks" && <MyTracksPage key={who} page={route.page} />}
       {route.name === "my-collection" && <MyCollectionPage key={who} page={route.page} />}
