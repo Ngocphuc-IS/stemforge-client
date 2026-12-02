@@ -7,8 +7,10 @@ import CoverArt from "../components/CoverArt";
 import { useTrackRoom } from "../hooks/useTrackRoom";
 import TrackRoomStatus from "../components/TrackRoomStatus";
 import StemDownloads from "../components/StemDownloads";
+import TrackComments from "../components/TrackComments";
 import ShareMixButton from "../components/ShareMixButton";
 import { decodeSharedMix } from "../lib/sharedMix";
+import { withDemoStemLabels } from "../lib/demoTrack";
 
 function Chip({ children }) {
   return <span className="rounded-sm border border-line px-2.5 py-1 text-xs tracking-wide text-ink">{children}</span>;
@@ -97,7 +99,7 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
     fetchTrack(trackId, ctrl.signal)
       .then((json) => {
         if (ctrl.signal.aborted) return; // page was left before the response was handled
-        const track = json.data;
+        const track = withDemoStemLabels(json.data);
         setView({ status: "success", track, error: null });
         // stemId = channel key; keep the API order.
         engine.load(
@@ -192,6 +194,9 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
             <p role="status" className="text-sm text-graphite">Shared mix loaded. Press Play to listen.</p>
           )}
           <MixerPanel engine={engine} state={state} />
+          {track.isPublic && (
+            <TrackComments trackId={track._id} engine={engine} canSeek={state.status === "ready" && state.duration > 0} />
+          )}
 
           <div className="space-y-3 border-t border-line pt-4">
             <div className="flex flex-wrap items-start gap-x-4 gap-y-2">

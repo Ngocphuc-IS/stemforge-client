@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTracks } from "../hooks/useTracks";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import TrackCard from "../components/TrackCard";
+import CoverArt from "../components/CoverArt";
 import Pagination from "../components/Pagination";
 import FilterBar from "../components/FilterBar";
-import { STEM_COLORS } from "../lib/visual";
+import { STEM_COLORS, formatTime } from "../lib/visual";
+import { fetchTrack } from "../lib/api";
+import { MIXER_DEMO_TRACK_ID } from "../lib/demoTrack";
 
 const LIMIT = 12;
-const MIXER_DEMO_TRACK_ID = "6b0705deb3ca3fedabe175e1";
 const FILTER_KEYS = ["q", "genre", "key", "bpmMin", "bpmMax", "tag", "sort"];
 const EMPTY = { q: "", genre: "", key: "", bpmMin: "", bpmMax: "", tag: "", sort: "" };
 
@@ -98,6 +100,47 @@ function Skeleton() {
   );
 }
 
+function FeaturedTrack() {
+  const [track, setTrack] = useState(null);
+
+  useEffect(() => {
+    const request = new AbortController();
+    fetchTrack(MIXER_DEMO_TRACK_ID, request.signal)
+      .then(({ data }) => {
+        if (!request.signal.aborted && data.isPublic) setTrack(data);
+      })
+      .catch(() => {
+        // Explore stays usable when the featured Track cannot be opened.
+      });
+    return () => request.abort();
+  }, []);
+
+  if (!track) return null;
+  const count = track.stems.length;
+  const duration = Math.max(...track.stems.map((stem) => stem.duration));
+
+  return (
+    <a
+      href={`#/tracks/${track._id}`}
+      className="group mt-6 block max-w-md rounded-sm border border-line bg-paper p-4 hover:border-ink"
+    >
+      <div className="flex items-center gap-3">
+        <CoverArt track={track} className="h-14 w-14 shrink-0 rounded-sm" />
+        <div className="min-w-0">
+          <span className="block text-xs font-semibold text-graphite">Featured track</span>
+          <span className="mt-1 block text-base font-semibold text-ink wrap-anywhere">{track.title}</span>
+          <span className="mt-1 block text-sm text-graphite">
+            {count} {count === 1 ? "stem" : "stems"} &middot; {formatTime(duration)} &middot; No sign-in required
+          </span>
+        </div>
+      </div>
+      <span className="mt-3 inline-block rounded-sm bg-ink px-4 py-2 text-sm font-semibold text-paper group-hover:bg-black">
+        Try the mixer
+      </span>
+    </a>
+  );
+}
+
 export default function TrackListPage() {
   const initial = useMemo(readUrl, []);
   const [draft, setDraft] = useState(initial.filters);
@@ -181,17 +224,7 @@ export default function TrackListPage() {
           <p className="mt-5 max-w-md text-base leading-relaxed text-graphite">
             StemForge shares music as separate stems. Open a track, solo the vocals, mute the drums, and hear how each part fits.
           </p>
-          <a
-            href={`#/tracks/${MIXER_DEMO_TRACK_ID}`}
-            className="group mt-6 block max-w-md rounded-sm border border-line bg-paper p-4 hover:border-ink"
-          >
-            <span className="block text-xs font-semibold text-graphite">Featured track</span>
-            <span className="mt-1 block text-base font-semibold text-ink">Em muon nghe khong</span>
-            <span className="mt-1 block text-sm text-graphite">4 stems &middot; 2:27 &middot; No sign-in required</span>
-            <span className="mt-3 inline-block rounded-sm bg-ink px-4 py-2 text-sm font-semibold text-paper group-hover:bg-black">
-              Try the mixer
-            </span>
-          </a>
+          <FeaturedTrack />
           <button
             onClick={() => document.getElementById("tracks")?.scrollIntoView({ behavior: "smooth" })}
             className="mt-4 w-fit border border-ink bg-white px-5 py-2.5 text-xs tracking-[0.15em] text-ink uppercase hover:bg-ink hover:text-paper"

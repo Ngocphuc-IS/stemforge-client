@@ -10,7 +10,7 @@ export const isPositiveNumber = (text) => {
   return /^(\d+\.?\d*|\.\d+)$/.test(s) && Number.isFinite(Number(s)) && Number(s) > 0;
 };
 
-export const FIELDS = ["title", "genre", "bpm", "key", "tags", "description", "isPublic", "isDownloadable"];
+export const FIELDS = ["title", "genre", "bpm", "key", "tags", "description", "coverImageUrl", "isPublic", "isDownloadable"];
 
 export const parseTags = (text) => String(text ?? "").split(",").map((t) => t.trim()).filter(Boolean);
 
@@ -23,6 +23,7 @@ export function toForm(track) {
     key: track.key ?? "",
     tags: Array.isArray(track.tags) ? track.tags.join(", ") : "",
     description: track.description ?? "",
+    coverImageUrl: track.coverImageUrl ?? "",
     isPublic: Boolean(track.isPublic),
     isDownloadable: Boolean(track.isDownloadable),
   };
@@ -37,6 +38,7 @@ export function toJson(form) {
     key: form.key.trim(),
     tags: parseTags(form.tags),
     description: form.description.trim(),
+    coverImageUrl: (form.coverImageUrl ?? "").trim() || null,
     isPublic: Boolean(form.isPublic),
     isDownloadable: Boolean(form.isDownloadable),
   };
@@ -72,6 +74,16 @@ export function validateFields(form, original) {
   if (check.has("key") && !form.key.trim()) e.key = "Enter the key, like Am.";
   if (check.has("tags") && parseTags(form.tags).length > META_LIMITS.tagsMax) e.tags = `Use at most ${META_LIMITS.tagsMax} tags.`;
   if (check.has("description") && form.description.trim().length > META_LIMITS.descriptionMax) e.description = `Use at most ${META_LIMITS.descriptionMax} characters.`;
+  if (check.has("coverImageUrl")) {
+    const cover = (form.coverImageUrl ?? "").trim();
+    if (cover) {
+      try {
+        if (new URL(cover).protocol !== "https:") e.coverImageUrl = "Enter an HTTPS image URL.";
+      } catch {
+        e.coverImageUrl = "Enter an HTTPS image URL.";
+      }
+    }
+  }
   return e;
 }
 
