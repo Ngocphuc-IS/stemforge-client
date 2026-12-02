@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchTrack, getToken } from "../lib/api";
 import { useMixer } from "../hooks/useMixer";
 import MixerPanel from "../components/MixerPanel";
@@ -7,6 +7,8 @@ import CoverArt from "../components/CoverArt";
 import { useTrackRoom } from "../hooks/useTrackRoom";
 import TrackRoomStatus from "../components/TrackRoomStatus";
 import StemDownloads from "../components/StemDownloads";
+import ShareMixButton from "../components/ShareMixButton";
+import { decodeSharedMix } from "../lib/sharedMix";
 
 function Chip({ children }) {
   return <span className="rounded-sm border border-line px-2.5 py-1 text-xs tracking-wide text-ink">{children}</span>;
@@ -23,8 +25,9 @@ function BackLink() {
   );
 }
 
-export default function TrackDetailPage({ trackId }) {
+export default function TrackDetailPage({ trackId, mixToken = null }) {
   const { engine, state } = useMixer();
+  const sharedMix = useMemo(() => decodeSharedMix(mixToken), [mixToken]);
   const [view, setView] = useState({ status: "loading", track: null, error: null });
   const [nonce, setNonce] = useState(0);
   const membership = useRef({ generation: 0, abort: null, timer: null, busy: false, alive: false });
@@ -97,7 +100,10 @@ export default function TrackDetailPage({ trackId }) {
         const track = json.data;
         setView({ status: "success", track, error: null });
         // stemId = channel key; keep the API order.
-        engine.load(track.stems.map((s) => ({ id: s.stemId, name: s.name, url: s.audioUrl })));
+        engine.load(
+          track.stems.map((s) => ({ id: s.stemId, name: s.name, url: s.audioUrl })),
+          track.isPublic ? sharedMix : null,
+        );
       })
       .catch((err) => {
         if (err.name === "AbortError" || ctrl.signal.aborted) return;
@@ -110,7 +116,7 @@ export default function TrackDetailPage({ trackId }) {
       });
 
     return () => ctrl.abort();
-  }, [trackId, nonce, engine]);
+  }, [trackId, nonce, engine, sharedMix]);
 
   const { status, track, error, notFound } = view;
 
@@ -148,32 +154,43 @@ export default function TrackDetailPage({ trackId }) {
 
       {status === "success" && (
         <div className="space-y-5 pb-8">
-          <header className="flex items-start gap-3 sm:items-center sm:gap-4">
-            <CoverArt track={track} className="aspect-square w-16 shrink-0 rounded-md sm:w-24" />
-            <div className="min-w-0 space-y-2">
-              <h1 className="text-xl leading-tight font-semibold wrap-anywhere sm:text-3xl">{track.title}</h1>
+          <header className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+            <div className="flex min-w-0 gap-3 sm:flex-1 sm:items-center sm:gap-4">
+              <CoverArt track={track} className="aspect-square w-16 shrink-0 rounded-md sm:w-24" />
+              <div className="min-w-0 space-y-2">
+                <h1 className="text-xl leading-tight font-semibold wrap-anywhere sm:text-3xl">{track.title}</h1>
 
-              <p className="flex min-w-0 items-center gap-2 text-sm text-graphite">
-                {track.artist?.avatarUrl ? (
-                  <img src={track.artist.avatarUrl} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover" />
-                ) : (
-                  <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-graphite text-[10px] font-bold text-paper">
-                    {(track.artist?.username ?? "?")[0].toUpperCase()}
-                  </span>
-                )}
-                <span className="truncate font-medium text-ink">{track.artist?.username ?? "Unknown author"}</span>
-              </p>
+                <p className="flex min-w-0 items-center gap-2 text-sm text-graphite">
+                  {track.artist?.avatarUrl ? (
+                    <img src={track.artist.avatarUrl} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover" />
+                  ) : (
+                    <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-graphite text-[10px] font-bold text-paper">
+                      {(track.artist?.username ?? "?")[0].toUpperCase()}
+                    </span>
+                  )}
+                  <span className="truncate font-medium text-ink">{track.artist?.username ?? "Unknown author"}</span>
+                </p>
 
-              <div className="flex flex-wrap gap-1.5">
-                <Chip>{track.genre}</Chip>
-                <Chip>{track.bpm} BPM</Chip>
-                <Chip>Key {track.key}</Chip>
-                <Chip>{track.stems.length} {track.stems.length === 1 ? "stem" : "stems"}</Chip>
-                {!track.isPublic && <Chip>Private</Chip>}
+                <div className="flex flex-wrap gap-1.5">
+                  <Chip>{track.genre}</Chip>
+                  <Chip>{track.bpm} BPM</Chip>
+                  <Chip>Key {track.key}</Chip>
+                  <Chip>{track.stems.length} {track.stems.length === 1 ? "stem" : "stems"}</Chip>
+                  {!track.isPublic && <Chip>Private</Chip>}
+                </div>
               </div>
             </div>
+            {track.isPublic && (
+              <ShareMixButton trackId={track._id} engine={engine} ready={state.status === "ready" && state.duration > 0} />
+            )}
           </header>
 
+          {mixToken !== null && (!sharedMix || !track.isPublic) && (
+            <p role="status" className="text-sm text-graphite">This mix link is unavailable. The track opened with its default settings.</p>
+          )}
+          {state.mixRestored && (
+            <p role="status" className="text-sm text-graphite">Shared mix loaded. Press Play to listen.</p>
+          )}
           <MixerPanel engine={engine} state={state} />
 
           <div className="space-y-3 border-t border-line pt-4">
