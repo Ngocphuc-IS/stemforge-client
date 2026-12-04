@@ -124,9 +124,9 @@ export class MixerEngine {
   }
 
   #effectiveGain(stem) {
+    if (stem.muted) return 0;
     const anySolo = this.stems.some((s) => s.solo);
-    if (anySolo) return stem.solo ? stem.volume : 0;
-    return stem.muted ? 0 : stem.volume;
+    return anySolo && !stem.solo ? 0 : stem.volume;
   }
 
   #applyGains() {
