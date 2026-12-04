@@ -218,6 +218,38 @@ test("shared settings restore by stem ID and Play begins at A with the saved gai
   assert.deepEqual(engine.ctx.scheduled.map(({ source, offset }) => [source.gain.value, offset]), [[0, 2], [0.6, 2]]);
 });
 
+test("Mute silences an active Solo stem and unmuting restores only that stem", async (t) => {
+  const engine = await mixer(t, 10, 10);
+  const gains = () => engine.ctx.scheduled.map(({ source }) => source.gain.value);
+  await engine.play();
+
+  engine.setVolume("1", 0.6);
+  engine.toggleSolo("1");
+  assert.deepEqual(gains(), [0, 0.6]);
+  engine.toggleMute("1");
+  assert.deepEqual(gains(), [0, 0]);
+  assert.equal(engine.getSnapshot().stems[1].solo, true);
+
+  engine.toggleMute("1");
+  assert.deepEqual(gains(), [0, 0.6]);
+  assert.equal(engine.playing, true);
+});
+
+test("a shared mix stays silent when its only Solo stem is muted", async (t) => {
+  const engine = await mixer(t, 10, 10);
+  await engine.load(fixtures(10, 10), {
+    masterVolume: 1,
+    stems: new Map([
+      ["0", { volume: 0.8, muted: false, solo: false }],
+      ["1", { volume: 0.6, muted: true, solo: true }],
+    ]),
+    loop: null,
+  });
+  assert.equal(engine.getSnapshot().mixRestored, true);
+  await engine.play();
+  assert.deepEqual(engine.ctx.scheduled.map(({ source }) => source.gain.value), [0, 0]);
+});
+
 test("a shared link cannot apply settings to a changed stem list or an out-of-range loop", async (t) => {
   const engine = await mixer(t, 10);
   const settings = {
