@@ -1,5 +1,14 @@
 # StemForge client
 
+## Brand mark
+
+The header and favicon share `public/stemforge-mark.svg`: a high-contrast S
+monogram with four channel-color accents. The compact StemForge wordmark keeps
+the full product name readable on mobile. The decorative header image has empty
+alt text because the home link supplies its accessible name; standalone
+`LogoMark` retains an accessible image label. No raster assets, fonts or
+dependencies are added. December's hat is positioned above the mark.
+
 ## Christmas sessions (December)
 
 December uses a forest-green, cream, cranberry and gold music-room theme:
