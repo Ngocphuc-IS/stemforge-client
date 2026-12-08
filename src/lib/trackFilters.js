@@ -1,5 +1,24 @@
 export const EMPTY_TRACK_FILTERS = Object.freeze({ q: "", genre: "", key: "", bpmMin: "", bpmMax: "", tag: "", sort: "" });
 
+export function getActiveTrackFilterChips(filters) {
+  const chips = [];
+  for (const [id, name] of [["q", "title"], ["genre", "genre"], ["key", "key"]]) {
+    if (filters[id]) chips.push({ id, name, fields: [id], label: `${name[0].toUpperCase() + name.slice(1)}: ${filters[id]}` });
+  }
+  if (filters.bpmMin || filters.bpmMax) {
+    const range = filters.bpmMin && filters.bpmMax ? `${filters.bpmMin}–${filters.bpmMax}`
+      : filters.bpmMin ? `≥ ${filters.bpmMin}` : `≤ ${filters.bpmMax}`;
+    chips.push({ id: "bpm", name: "BPM", fields: ["bpmMin", "bpmMax"], label: `BPM: ${range}` });
+  }
+  if (filters.tag) chips.push({ id: "tag", name: "tag", fields: ["tag"], label: `Tag: ${filters.tag}` });
+  if (filters.sort === "mostLiked") chips.push({ id: "sort", name: "sort", fields: ["sort"], label: "Sort: Most liked" });
+  return chips;
+}
+
+export function removeTrackFilterFields(draft, fields) {
+  return { ...draft, ...Object.fromEntries(fields.filter(name => Object.hasOwn(EMPTY_TRACK_FILTERS, name)).map(name => [name, ""])) };
+}
+
 export function getFilterSuggestions(options, value) {
   const text = input => input.toLowerCase().replace(/\s+/g, "").replace(/\u266f/g, "#").replace(/\u266d/g, "b");
   const query = text(value);
