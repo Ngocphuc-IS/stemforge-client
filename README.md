@@ -1,5 +1,21 @@
 # StemForge client
 
+## Compact Explore and applied filters
+
+Explore uses a compact introduction and dynamic featured Track card so the
+search/list start earlier on mobile. Browse tracks still scrolls to the list;
+reduced-motion preference is respected. A small decorative holiday badge and
+color strip appear in December only, without animation, assets or dependencies.
+
+Applied-filter chips show title, genre, key, BPM range, tag and most-liked sort.
+Each chip removes only its own condition; removing BPM clears both bounds.
+Chips reflect the last **applied** filters while invalid BPM input is held back.
+Removal moves keyboard focus to the relevant field; Clear filters moves it to
+title search. Detailed help is available under the keyboard-operable Filter tips
+disclosure; validation and suggestion errors remain visible when tips are closed.
+Existing API, debounce, pagination, permissions, upload and mixer behavior are
+unchanged. Use `npm run test:filters` for filter-state/chip regressions.
+
 ## Explore genre/key filters and BPM validation
 
 Explore loads keyboard-accessible genre/key combobox suggestions from
