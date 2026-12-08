@@ -19,9 +19,14 @@ audio controls retain their normal behavior and readable surfaces.
 
 Artwork is inline SVG and static CSS: no external seasonal assets, extra
 dependencies, falling-snow layers or continuous animation. Decorative elements
-are hidden from assistive technology and cannot intercept pointer events. The
-theme is selected on page mount in December; the ordinary compact layout returns
-outside that month. Reduced-motion handling and keyboard focus are preserved.
+are hidden from assistive technology and cannot intercept pointer events.
+The theme selector in the top account strip offers **Standard**, which shows the
+ordinary compact layout, **Christmas** always shows the festive layout, and
+**Seasonal (auto)** (the default) uses Christmas in December. The choice is saved
+locally under `stemforge.appearance`, persists across routes/reloads and syncs
+between tabs. With storage blocked it still works for the current page. Changing
+theme updates both the header and Explore hero without reloading or remounting
+the mixer. Reduced-motion handling and keyboard focus are preserved.
 
 ## Compact Explore and applied filters
 
