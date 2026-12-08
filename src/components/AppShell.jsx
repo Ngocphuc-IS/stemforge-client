@@ -1,6 +1,8 @@
 import Logo from "./Logo";
 import { useAuth } from "../auth/useAuth";
 import { loginHref, registerHref } from "../auth/next";
+import { useChristmasSeason } from "../hooks/useChristmasSeason";
+import { ChristmasLights, SantaHat, HollySprig } from "./ChristmasDecor";
 
 function NavItem({ label, href, active, soon }) {
   const base = "py-2 text-[11px] tracking-[0.1em] whitespace-nowrap uppercase sm:text-xs sm:tracking-[0.2em]";
@@ -117,8 +119,9 @@ function ExpiredNotice() {
 
 // route: "list" | "detail" | "mixer" | "my-tracks" | "my-collection" | "upload" | "login" | "register"
 export default function AppShell({ route, children }) {
+  const christmas = useChristmasSeason();
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={`flex min-h-screen flex-col ${christmas ? "christmas-theme" : ""}`}>
       <a
         href="#main"
         onClick={(e) => {
@@ -130,7 +133,7 @@ export default function AppShell({ route, children }) {
         Skip to content
       </a>
 
-      <div className="bg-ink text-paper">
+      <div className="account-strip bg-ink text-paper">
         <div className="mx-auto flex max-w-6xl items-center justify-end gap-3 px-4 py-1.5 sm:justify-between">
           <p className="hidden text-xs tracking-wide text-paper/70 sm:block">Multi-track stem sharing</p>
           <Account />
@@ -139,10 +142,11 @@ export default function AppShell({ route, children }) {
 
       <ExpiredNotice />
 
-      <header className="border-b border-line bg-chalk">
+      <header className="site-header relative border-b border-line bg-chalk">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-1 px-4 pt-4 pb-1 md:py-5">
-          <a href="#/" aria-label="StemForge home" className="rounded-sm">
+          <a href="#/" aria-label="StemForge home" className="relative rounded-sm">
             <Logo />
+            {christmas && <SantaHat />}
           </a>
           <nav aria-label="Main" className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 sm:gap-x-7 md:pb-0">
             <NavItem label="Explore" href="#/" active={route === "list" || route === "detail"} />
@@ -151,6 +155,7 @@ export default function AppShell({ route, children }) {
             <NavItem label="My collection" href="#/my-collection" active={route === "my-collection"} />
           </nav>
         </div>
+        {christmas && <ChristmasLights className="christmas-header-lights" />}
       </header>
 
       <main
@@ -160,6 +165,7 @@ export default function AppShell({ route, children }) {
       >
         {children}
       </main>
+      {christmas && <footer className="christmas-footer"><div><HollySprig className="h-6 w-11 shrink-0" /><p>A season for sharing music.<span> Christmas at StemForge.</span></p><span aria-hidden="true">✦</span></div></footer>}
     </div>
   );
 }

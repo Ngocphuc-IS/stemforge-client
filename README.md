@@ -1,11 +1,25 @@
 # StemForge client
 
+## Christmas sessions (December)
+
+December uses a forest-green, cream, cranberry and gold music-room theme:
+header fairy lights, a decorative Santa hat, an illustrated tree/vinyl/gifts
+scene, a seasonal Explore headline and a small holly footer. The featured Track
+still uses live metadata and the same mixer route. Search, filters, chips and
+audio controls retain their normal behavior and readable surfaces.
+
+Artwork is inline SVG and static CSS: no external seasonal assets, extra
+dependencies, falling-snow layers or continuous animation. Decorative elements
+are hidden from assistive technology and cannot intercept pointer events. The
+theme is selected on page mount in December; the ordinary compact layout returns
+outside that month. Reduced-motion handling and keyboard focus are preserved.
+
 ## Compact Explore and applied filters
 
 Explore uses a compact introduction and dynamic featured Track card so the
 search/list start earlier on mobile. Browse tracks still scrolls to the list;
-reduced-motion preference is respected. A small decorative holiday badge and
-color strip appear in December only, without animation, assets or dependencies.
+reduced-motion preference is respected. December uses the Christmas sessions
+theme described above in place of the neutral hero.
 
 Applied-filter chips show title, genre, key, BPM range, tag and most-liked sort.
 Each chip removes only its own condition; removing BPM clears both bounds.
