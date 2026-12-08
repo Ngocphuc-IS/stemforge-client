@@ -1,5 +1,34 @@
 # StemForge client
 
+## Explore genre/key filters and BPM validation
+
+Explore loads keyboard-accessible genre/key combobox suggestions from
+`GET /api/tracks/filters` across all public Tracks. Choose a suggestion or type a
+full genre/key; suggestions failing to load do not block the list, and a retry
+button is available. Genre components such as `Pop` include `Pop, R&B`. Key
+spellings such as `Am`, `A min` and `A minor` are equivalent on the backend.
+Suggestions are public-only; no owner/private metadata is requested.
+
+BPM inputs accept positive plain decimals, including fractional bounds. Invalid
+numbers, zero, negative values and inverted ranges show an error immediately and
+keep the last valid applied range and URL until corrected or explicitly cleared.
+Changing other filters still works while a BPM draft is invalid. A 350 ms
+debounce applies filters and resets to page 1 atomically. Request cancellation
+and keyed responses prevent an old result from overriding the current choice.
+
+Deploy the matching backend discovery update first. No upload, mixer, Auth or
+Track payload changes are needed. The overall contract remains Draft.
+
+```powershell
+npm.cmd run test:filters
+npm.cmd run lint
+npm.cmd run build
+```
+
+The filter suite exercises draft validation, last-valid-range preservation,
+clearing and atomic pagination. Separate real-Mongo/local browser probes are not
+included in its automated-test count.
+
 ## Track realtime MVP
 
 Track Detail now consumes the existing backend Socket.IO protocol. Room counts
