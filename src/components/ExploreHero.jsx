@@ -3,17 +3,8 @@ import CoverArt from "./CoverArt";
 import { fetchTrack } from "../lib/api";
 import { MIXER_DEMO_TRACK_ID } from "../lib/demoTrack";
 import { formatTime } from "../lib/visual";
-
-function HolidayMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" focusable="false">
-      <path d="m12 4-5 6h3l-5 6h6v4h2v-4h6l-5-6h3Z" fill="#0f6b50" />
-      <path d="m12 1 .8 1.7 1.9.3-1.4 1.3.3 1.9-1.6-.9-1.6.9.3-1.9L9.3 3l1.9-.3Z" fill="#a2672b" />
-      <circle cx="10" cy="11" r="1" fill="#d9482a" />
-      <circle cx="14" cy="14" r="1" fill="#faf9f6" />
-    </svg>
-  );
-}
+import { useChristmasSeason } from "../hooks/useChristmasSeason";
+import { ChristmasMusicArt, HollySprig } from "./ChristmasDecor";
 
 function FeaturedTrack() {
   const [view, setView] = useState({ status: "loading", track: null });
@@ -35,33 +26,47 @@ function FeaturedTrack() {
   const count = track.stems.length;
   const duration = Math.max(...track.stems.map(stem => stem.duration));
   return (
-    <a href={`#/tracks/${track._id}`} className="group flex min-w-0 items-center gap-3 rounded-md border border-line bg-paper p-3 transition-colors hover:border-ink sm:gap-4 sm:p-4">
+    <a href={`#/tracks/${track._id}`} className="featured-track-card group flex min-w-0 items-center gap-3 rounded-md border border-line bg-paper p-3 transition-colors hover:border-ink sm:gap-4 sm:p-4">
       <CoverArt track={track} className="h-12 w-12 shrink-0 rounded-sm sm:h-16 sm:w-16" />
       <div className="min-w-0 flex-1">
         <span className="block text-[11px] font-medium text-graphite sm:text-xs">Featured track</span>
         <span className="mt-0.5 line-clamp-2 text-sm font-semibold text-ink wrap-anywhere sm:text-base">{track.title}</span>
         <span className="mt-1 block text-xs text-graphite">{count} {count === 1 ? "stem" : "stems"} &middot; {formatTime(duration)}</span>
       </div>
-      <span className="w-20 shrink-0 rounded-sm bg-ink px-2 py-2.5 text-center text-xs font-semibold text-paper group-hover:bg-black sm:w-auto sm:px-4">Try the mixer</span>
+      <span className="featured-mixer-button w-20 shrink-0 rounded-sm bg-ink px-2 py-2.5 text-center text-xs font-semibold text-paper group-hover:bg-black sm:w-auto sm:px-4">Try the mixer</span>
     </a>
   );
 }
 
 export default function ExploreHero() {
-  // Seasonal decoration expires automatically; no assets, motion or network requests.
-  const [holiday] = useState(() => new Date().getMonth() === 11);
+  const holiday = useChristmasSeason();
   function browse() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const tracks = document.getElementById("tracks");
     document.getElementById("tracks-heading")?.focus({ preventScroll: true });
     tracks?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   }
+  if (holiday) return (
+    <section aria-label="Explore StemForge" className="christmas-hero">
+      <div className="christmas-hero-inner">
+        <div className="christmas-hero-copy">
+          <p className="christmas-eyebrow"><span aria-hidden="true">✦</span> StemForge · Christmas sessions</p>
+          <h1 className="christmas-title">Unwrap a<br /><em>new mix.</em></h1>
+          <p className="christmas-description">Find a track. Unwrap its stems. Make it yours.</p>
+          <button type="button" onClick={browse} className="christmas-browse">Browse tracks <span aria-hidden="true">↗</span></button>
+        </div>
+        <div className="christmas-hero-scene">
+          <ChristmasMusicArt />
+          <FeaturedTrack />
+        </div>
+        <HollySprig className="christmas-hero-holly" />
+      </div>
+    </section>
+  );
   return (
     <section aria-label="Explore StemForge" className="relative overflow-hidden border-b border-line bg-stone">
-      {holiday && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 flex h-0.5"><span className="flex-1 bg-drums/70" /><span className="flex-1 bg-ochre/70" /><span className="flex-1 bg-chords/70" /></div>}
       <div className="mx-auto grid max-w-6xl gap-4 px-4 py-5 sm:gap-6 sm:py-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
         <div>
-          {holiday && <p className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-chords/25 bg-paper px-2.5 py-0.5 text-[11px] font-medium text-ink"><HolidayMark />Holiday sessions</p>}
           <h1 className="caps max-w-xl text-2xl leading-tight sm:text-3xl lg:text-4xl">Every track, taken apart</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             <p className="max-w-sm text-sm text-graphite">Explore stems. Solo a part. Make it yours.</p>

@@ -65,6 +65,107 @@ input[type="range"] {
   accent-color: var(--color-ink);
 }
 
+/* December's music-room palette. Decorations are static, inline SVG and never
+   intercept controls; the normal theme remains unchanged outside December. */
+.christmas-theme {
+  background-color: #f5f1e8;
+  background-image: radial-gradient(#bca77818 0.7px, transparent 0.7px);
+  background-size: 26px 26px;
+}
+.christmas-theme .account-strip { background: #102f29; }
+.christmas-theme .site-header { background: #faf5eb; border-color: #d3c7ae; z-index: 20; }
+.christmas-theme .site-header nav a[aria-current="page"] { color: #1a4637; border-color: #b63d43; }
+.christmas-header-lights { position: absolute; left: 0; bottom: -14px; width: 100%; height: 28px; pointer-events: none; z-index: 2; }
+.christmas-bulb { filter: drop-shadow(0 0 4px #f9d88c80); }
+.christmas-logo-hat { position: absolute; left: -4px; top: -13px; width: 35px; height: 26px; transform: rotate(-12deg); pointer-events: none; }
+.christmas-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff5de;
+  background: radial-gradient(ellipse at 85% 35%, #6b8e5138, transparent 62%), linear-gradient(115deg, #10382f, #194b3d);
+  border-bottom: 4px solid #bd5147;
+}
+.christmas-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .45;
+  background-image: radial-gradient(#f8dda86b 1px, transparent 1.5px), radial-gradient(#fff5de40 .7px, transparent 1.2px);
+  background-size: 83px 69px, 57px 91px;
+  background-position: 26px 8px, 0 32px;
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+.christmas-hero-inner { position: relative; max-width: 72rem; margin: 0 auto; padding: 28px 16px 22px; }
+.christmas-hero-copy { position: relative; z-index: 1; }
+.christmas-eyebrow { margin: 0; color: #f0d69e; font-size: 9px; font-weight: 600; line-height: 1.6; letter-spacing: .17em; text-transform: uppercase; }
+.christmas-eyebrow span { margin-right: 5px; }
+.christmas-title {
+  max-width: 56%;
+  min-height: 126px;
+  margin: 14px 0 10px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.25rem, 10vw, 3.25rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -.035em;
+}
+.christmas-title em { color: #f1d198; font-weight: 400; }
+.christmas-description { max-width: 23rem; margin: 0; color: #e4e8d8; font-size: 13px; line-height: 1.65; }
+.christmas-browse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 40px;
+  margin-top: 15px;
+  padding: 9px 18px;
+  border: 1px solid #f5dfb4;
+  border-radius: 5px;
+  background: #fff3d9;
+  color: #174436;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 150ms;
+}
+.christmas-browse:hover { background: #f3d69d; }
+.christmas-hero :focus-visible { outline-color: #ffe0a0; outline-offset: 4px; }
+.christmas-music-art { position: absolute; top: 43px; right: 6px; width: 46%; height: 155px; pointer-events: none; }
+.christmas-hero .featured-track-card { position: relative; z-index: 1; margin-top: 21px; background: #fff7e8; border-color: #ebd9b2; border-radius: 9px; box-shadow: 0 10px 28px #031e1a24; }
+.christmas-hero .featured-mixer-button { background: #b1373f; color: #fff7e8; }
+.christmas-hero .featured-track-card:hover .featured-mixer-button { background: #8f2932; }
+.christmas-hero .featured-track-card:focus-visible { outline-color: #fff3c6; }
+.christmas-hero-holly { position: absolute; bottom: -7px; right: -9px; width: 98px; height: 55px; opacity: .9; pointer-events: none; }
+.christmas-theme section[aria-label="Filters"] { border-color: #d3c7b2; box-shadow: 0 4px 16px #254d3510; }
+.christmas-theme input[type="search"] { border-color: #cbbfa9; }
+.christmas-theme #tracks-heading { color: #234b3b; }
+.christmas-footer { margin-top: 16px; border-top: 1px solid #9a855b; padding: 16px; background: #153b31; color: #fff2d6; }
+.christmas-footer > div { display: flex; max-width: 72rem; align-items: center; justify-content: center; gap: 12px; margin: 0 auto; font-size: 11px; letter-spacing: .02em; }
+.christmas-footer p { min-width: 0; margin: 0; }
+.christmas-footer p span { color: #c7d3bc; }
+.christmas-footer > div > span { color: #f0cd88; }
+
+@media (min-width: 640px) and (max-width: 899px) {
+  .christmas-hero-inner { padding-top: 32px; }
+  .christmas-title { min-height: 145px; max-width: 58%; font-size: 52px; }
+  .christmas-music-art { top: 25px; height: 215px; }
+  .christmas-description { max-width: 50%; font-size: 14px; }
+}
+@media (min-width: 900px) {
+  .christmas-hero-inner { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 40px; padding: 32px 16px 28px; }
+  .christmas-eyebrow { font-size: 11px; }
+  .christmas-title { max-width: none; min-height: 0; margin-top: 18px; margin-bottom: 16px; font-size: 68px; line-height: 1; }
+  .christmas-description { max-width: 21rem; font-size: 15px; }
+  .christmas-browse { margin-top: 22px; min-height: 44px; padding-inline: 22px; font-size: 13px; }
+  .christmas-music-art { position: static; width: 100%; height: 225px; }
+  .christmas-hero .featured-track-card { margin-top: 5px; }
+  .christmas-hero-holly { left: -28px; right: auto; bottom: -7px; width: 110px; height: 62px; }
+}
+@media (max-width: 420px) {
+  .christmas-footer p span { display: block; }
+}
+
 /* Time read-outs should not jitter while playing. */
 .tnum {
   font-variant-numeric: tabular-nums;
