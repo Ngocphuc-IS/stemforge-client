@@ -3,6 +3,7 @@ import { useAuth } from "../auth/useAuth";
 import { loginHref, registerHref } from "../auth/next";
 import { useChristmasSeason } from "../hooks/useChristmasSeason";
 import { ChristmasLights, SantaHat, HollySprig } from "./ChristmasDecor";
+import ThemeSwitcher from "./ThemeSwitcher";
 
 function NavItem({ label, href, active, soon }) {
   const base = "py-2 text-[11px] tracking-[0.1em] whitespace-nowrap uppercase sm:text-xs sm:tracking-[0.2em]";
@@ -134,9 +135,12 @@ export default function AppShell({ route, children }) {
       </a>
 
       <div className="account-strip bg-ink text-paper">
-        <div className="mx-auto flex max-w-6xl items-center justify-end gap-3 px-4 py-1.5 sm:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-3 px-4 py-1.5 sm:justify-between">
           <p className="hidden text-xs tracking-wide text-paper/70 sm:block">Multi-track stem sharing</p>
-          <Account />
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1">
+            <ThemeSwitcher />
+            <Account />
+          </div>
         </div>
       </div>
 
