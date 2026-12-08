@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTracks } from "../hooks/useTracks";
-import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { useTrackSearch } from "../hooks/useTrackSearch";
+import { useTrackFilterOptions } from "../hooks/useTrackFilterOptions";
+import { EMPTY_TRACK_FILTERS } from "../lib/trackFilters";
 import TrackCard from "../components/TrackCard";
 import CoverArt from "../components/CoverArt";
 import Pagination from "../components/Pagination";
@@ -11,7 +13,7 @@ import { MIXER_DEMO_TRACK_ID } from "../lib/demoTrack";
 
 const LIMIT = 12;
 const FILTER_KEYS = ["q", "genre", "key", "bpmMin", "bpmMax", "tag", "sort"];
-const EMPTY = { q: "", genre: "", key: "", bpmMin: "", bpmMax: "", tag: "", sort: "" };
+const EMPTY = EMPTY_TRACK_FILTERS;
 
 // Filters and page live in the query string (?q=…&genre=…&page=2) so a reload or a shared link keeps them.
 function readUrl() {
@@ -30,8 +32,6 @@ function writeUrl(filters, page) {
   const qs = sp.toString();
   window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
 }
-
-const positive = (v) => (Number(v) > 0 ? String(v) : "");
 
 // Overlapping diamonds: two colour blocks, one "cover" drawn with the four stem bars, one small waveform.
 // The bars are the one load animation on the page.
@@ -143,43 +143,10 @@ function FeaturedTrack() {
 
 export default function TrackListPage() {
   const initial = useMemo(readUrl, []);
-  const [draft, setDraft] = useState(initial.filters);
-  const [page, setPage] = useState(initial.page);
-
-  // Inputs update `draft` at once; the request follows 350 ms after the user stops typing.
-  const debounced = useDebouncedValue(draft, 350);
-
-  const bpmMin = positive(debounced.bpmMin);
-  const bpmMax = positive(debounced.bpmMax);
-  const bpmInvalid = Boolean(bpmMin && bpmMax && Number(bpmMin) > Number(bpmMax));
-  const bpmError = bpmInvalid
-    ? "BPM from must not be higher than BPM to. The list still uses the last valid range."
-    : "";
-
-  // Only a valid range is applied. While the typed range is wrong, keep the last valid one
-  // (same request, same URL) and just show the error.
-  const lastValidBpm = useRef(
-    positive(initial.filters.bpmMin) && positive(initial.filters.bpmMax) &&
-      Number(initial.filters.bpmMin) > Number(initial.filters.bpmMax)
-      ? { bpmMin: "", bpmMax: "" }
-      : { bpmMin: positive(initial.filters.bpmMin), bpmMax: positive(initial.filters.bpmMax) },
-  );
-  const appliedBpm = bpmInvalid ? lastValidBpm.current : { bpmMin, bpmMax };
-  useEffect(() => {
-    if (!bpmInvalid) lastValidBpm.current = { bpmMin, bpmMax };
-  }, [bpmInvalid, bpmMin, bpmMax]);
-
-  const applied = { ...debounced, ...appliedBpm };
-
-  // Any change of filters goes back to page 1.
+  const { draft, setDraft, page, setPage, applied, bpm } = useTrackSearch(initial);
+  const options = useTrackFilterOptions();
+  const bpmError = Object.values(bpm.errors).join(" ");
   const filtersKey = JSON.stringify(applied);
-  const lastKey = useRef(filtersKey);
-  useEffect(() => {
-    if (lastKey.current !== filtersKey) {
-      lastKey.current = filtersKey;
-      setPage(1);
-    }
-  }, [filtersKey]);
 
   useEffect(() => {
     writeUrl(applied, page);
@@ -205,7 +172,7 @@ export default function TrackListPage() {
     if (status === "success" && pagination && pagination.totalPages > 0 && page > pagination.totalPages) {
       setPage(pagination.totalPages);
     }
-  }, [status, pagination, page]);
+  }, [status, pagination, page, setPage]);
 
   const activeCount = ["q", "genre", "key", "bpmMin", "bpmMax", "tag", "sort"].filter((k) => applied[k]).length;
   const clearAll = () => setDraft(EMPTY);
@@ -245,12 +212,13 @@ export default function TrackListPage() {
             type="search"
             aria-label="Search tracks by title"
             placeholder="Search by title"
+            maxLength={100}
             value={draft.q}
             onChange={(e) => setDraft({ ...draft, q: e.target.value })}
             className="w-full rounded-sm border border-line bg-white py-3.5 pl-12 pr-4 text-sm text-ink placeholder:text-graphite/70 focus:border-ink"
           />
         </div>
-        <FilterBar values={draft} onChange={setDraft} bpmError={bpmError} activeCount={activeCount} onClear={clearAll} />
+        <FilterBar values={draft} onChange={setDraft} bpmError={bpmError} bpmErrors={bpm.errors} activeCount={activeCount} onClear={clearAll} options={options} />
       </div>
 
       <section id="tracks" className="mt-12 scroll-mt-4" aria-live="polite">

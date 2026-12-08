@@ -150,6 +150,8 @@ export function buildTracksQuery(params = {}) {
 export const fetchTracks = (params, signal) =>
   apiFetch(`/api/tracks${buildTracksQuery(params)}`, { signal });
 
+export const fetchTrackFilterOptions = (signal) => apiFetch("/api/tracks/filters", { signal });
+
 // GET /api/tracks/mine (Bearer token). Only page and limit are accepted, so this is NOT built with
 // buildTracksQuery and never carries Explore filters.
 export function fetchMyTracks({ page = 1, limit = 12 } = {}, signal) {
