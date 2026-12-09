@@ -187,9 +187,9 @@
 
 
 /* Studio navigation and album-view separators. */
-.stemforge-app.studio-theme :is(.account-strip,.site-header) {
+.stemforge-app.studio-theme :is(.account-strip,.site-header) { border-bottom: 1px dotted var(--color-line); }
+.stemforge-app.studio-theme:not(.christmas-theme) :is(.account-strip,.site-header) {
   background: transparent;
-  border-bottom: 1px dotted var(--color-line);
 }
 .reel-heading { border-bottom-style:dotted; }
 .reel-returning .reel-slides {
@@ -270,4 +270,122 @@
   .listening-mixer .stem-channel .mt-2 { margin-top: 3px; }
   .listening-mixer .stem-channel button { height: 30px; }
   .listening-mixer .stem-waveform { height: 42px; }
+}
+
+.studio-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+  flex: none;
+}
+.theme-picker {
+  position: relative;
+  flex: none;
+  --picker-bg: var(--studio-control);
+  --picker-ink: var(--color-ink);
+  --picker-line: var(--studio-input-border);
+  --picker-selected: var(--studio-nav);
+}
+.studio-theme .account-strip:has(.theme-trigger[aria-expanded="true"]) {
+  position: relative;
+  z-index: 30;
+}
+.theme-trigger,.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid var(--picker-line);
+  border-radius: 11px;
+  background: var(--picker-bg);
+  color: var(--picker-ink);
+  font-size: .8rem;
+  font-weight: 740;
+}
+.theme-trigger .theme-chevron {
+  width: .875rem;
+  height: .875rem;
+  transition: transform 200ms var(--studio-ease);
+}
+.theme-trigger[aria-expanded="true"] .theme-chevron { transform: rotate(180deg); }
+.theme-options:not([hidden]) {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  width: 152px;
+  padding: 5px;
+  border: 1px solid var(--picker-line);
+  border-radius: 14px;
+  background: var(--picker-bg);
+  box-shadow: 0 12px 30px var(--studio-shadow);
+  animation: theme-menu-in 200ms var(--studio-ease) both;
+}
+.theme-option { width: 100%; border-color: transparent; }
+.theme-trigger:hover,.theme-option:hover { border-color: var(--picker-ink); }
+.studio-theme .theme-picker .theme-option[aria-pressed="true"] {
+  background: var(--picker-selected);
+  color: var(--picker-ink);
+  border-color: var(--picker-line);
+}
+.christmas-theme .theme-picker {
+  --picker-bg: #1b3d31;
+  --picker-ink: #fff3d6;
+  --picker-line: #93ac91;
+  --picker-selected: #345f4d;
+}
+@media (max-width:420px) {
+  .theme-trigger { gap: 6px; padding-inline: 7px; }
+}
+@keyframes theme-menu-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.studio-theme .stem-channel {
+  --stem-wash: 0%;
+  --wave-opacity: 1;
+  box-shadow: inset 4px 0 var(--stem-color);
+  background-color: color-mix(in srgb, var(--stem-color) var(--stem-wash), var(--color-paper));
+  transition: background-color 300ms var(--studio-ease);
+  animation: stem-arrive 470ms var(--studio-ease) both;
+  animation-delay: calc(var(--stem-index) * 56ms);
+}
+.studio-theme .mixer-panel[data-playing="true"] .stem-channel { --stem-wash: 7%; }
+.studio-theme .mixer-panel .stem-channel[data-solo="true"] { --stem-wash: 14%; }
+.studio-theme .mixer-panel[data-has-solo="true"] .stem-channel[data-solo="false"],
+.studio-theme .mixer-panel[data-master-muted="true"] .stem-channel,
+.studio-theme .mixer-panel .stem-channel:is([data-muted="true"],[data-silent="true"]) {
+  --stem-wash: 0%;
+  --wave-opacity: .42;
+}
+.stem-name-icon { width: 1rem; height: 1rem; color: var(--stem-color); }
+.stem-unplayed { transform: translateX(var(--stem-progress, 0%)); }
+.stem-playhead { transform: translateX(calc(var(--stem-progress, 0%) - 1px)); }
+.stem-playhead::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--studio-signal);
+}
+.studio-theme .stem-waveform {
+  opacity: var(--wave-opacity);
+  transition: opacity 300ms var(--studio-ease);
+  animation: waveform-arrive 580ms var(--studio-ease) both;
+  animation-delay: calc(60ms + var(--stem-index) * 56ms);
+}
+@keyframes stem-arrive {
+  from { opacity: .25; transform: translateY(9px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes waveform-arrive {
+  from { clip-path: inset(0 72% 0 0 round 4px); }
+  to { clip-path: inset(0 round 4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-options:not([hidden]),.studio-theme .stem-channel,.studio-theme .stem-waveform { animation: none; }
+  .theme-trigger .theme-chevron,.studio-theme .stem-channel,.studio-theme .stem-waveform { transition: none; }
 }

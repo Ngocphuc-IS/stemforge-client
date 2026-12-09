@@ -1,5 +1,13 @@
 import { useEffect, useRef } from "react";
 import { STEM_COLORS, formatTime } from "../lib/visual";
+import StudioIcon from "./StudioIcon";
+
+function instrumentIcon(name) {
+  if (/drum|perc|beat/i.test(name)) return "drums";
+  if (/bass/i.test(name)) return "bass";
+  if (/chord|key|piano|synth/i.test(name)) return "keys";
+  return "note";
+}
 
 // Waveform of one stem. Width is proportional to the stem's length, so a shorter stem visibly ends early.
 // Left of the playhead is full colour, right of it is dimmed. After the stem ends the strip is hatched (silent).
@@ -40,6 +48,7 @@ function Waveform({ stem, color, totalDuration, time, loop, onSeek }) {
   return (
     <div
       className="stem-waveform relative h-16 cursor-pointer overflow-hidden rounded-sm border border-line bg-chalk/50"
+      style={{ "--stem-progress": playedPct + "%" }}
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         onSeek(((e.clientX - r.left) / r.width) * totalDuration);
@@ -60,7 +69,7 @@ function Waveform({ stem, color, totalDuration, time, loop, onSeek }) {
       )}
 
       {/* dim the part that has not played yet */}
-      <div className="pointer-events-none absolute inset-y-0 right-0 bg-paper/60" style={{ left: `${playedPct}%` }} />
+      <div className="stem-unplayed pointer-events-none absolute inset-0 bg-paper/60" aria-hidden="true" />
       {loop.end !== null && (
         <div
           aria-hidden="true"
@@ -72,7 +81,7 @@ function Waveform({ stem, color, totalDuration, time, loop, onSeek }) {
         />
       )}
       {/* playhead */}
-      <div className="stem-playhead pointer-events-none absolute inset-y-0 w-0.5 bg-ink" style={{ left: `calc(${playedPct}% - 1px)` }} />
+      <div className="stem-playhead pointer-events-none absolute inset-0" aria-hidden="true" />
     </div>
   );
 }
@@ -87,12 +96,14 @@ export default function StemRow({ stem, index, channelColor, totalDuration, time
       className="stem-channel grid gap-3 p-3 md:grid-cols-[18rem_minmax(0,1fr)] md:items-center"
       data-muted={stem.muted}
       data-solo={stem.solo}
-      style={{ boxShadow: `inset 4px 0 ${color}` }}
+      data-silent={Boolean(stem.error) || stem.volume === 0}
+      style={{ "--stem-color": color, "--stem-index": index }}
     >
       <div className="min-w-0">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 data-testid="stem-name" className="truncate text-base font-bold" title={stem.name}>
-            {stem.name}
+          <h2 data-testid="stem-name" className="flex min-w-0 items-center gap-1.5 text-base font-bold" title={stem.name}>
+            <StudioIcon name={instrumentIcon(stem.name)} className="stem-name-icon" />
+            <span className="truncate">{stem.name}</span>
           </h2>
           <span className="tnum shrink-0 text-xs text-graphite">{stem.error ? "error" : formatTime(stem.duration)}</span>
         </div>

@@ -94,7 +94,6 @@
 .studio-light [class~="bg-drums"] { color: white; }
 .studio-theme .account-strip { border-bottom: 1px solid var(--color-line); background: var(--studio-transport); }
 .studio-theme .account-strip :is(p, a, label, span, button) { color: var(--color-ink); }
-.studio-theme .account-strip select { color: var(--color-ink); background: var(--studio-control); }
 .studio-theme .account-strip [class~="border-white/40"] { border-color: var(--studio-input-border); }
 .studio-theme .site-header { background: var(--color-paper); }
 .studio-theme .site-nav a { color: var(--color-graphite); }
@@ -245,11 +244,6 @@ a.night-featured-track:hover, a.night-featured-track:focus-visible { border-colo
 .studio-theme .mixer-transport [class~="border-white/20"] { border-color: var(--color-line); }
 .studio-theme .mixer-transport [class~="bg-white/15"] { background: var(--color-stone); }
 .studio-theme .mixer-transport [class~="bg-white"] { background: var(--studio-signal); }
-.studio-theme .stem-channel canvas { transition: opacity 180ms ease-out; }
-.studio-theme .stem-channel[data-muted="true"] canvas,
-.studio-theme .mixer-panel[data-has-solo="true"] .stem-channel[data-solo="false"] canvas { opacity: .35; }
-.studio-theme .stem-channel[data-solo="true"] { background: var(--studio-nav); }
-.studio-theme .stem-playhead { background-color: var(--studio-signal); }
 .night-footer {
   display: flex; max-width: 72rem; width: 100%; margin: 12px auto 0; padding: 20px 16px;
   justify-content: space-between; gap: 16px; border-top: 1px solid var(--color-line); color: var(--color-graphite); font-size: 11px;
