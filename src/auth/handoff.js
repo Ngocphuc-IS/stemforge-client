@@ -1,10 +1,8 @@
-// Lets the register page hand the e-mail to the login page without putting it in the URL.
-let pendingEmail = "";
-export const rememberEmail = (e) => {
-  pendingEmail = e;
-};
-export const takeEmail = () => {
-  const e = pendingEmail;
-  pendingEmail = "";
-  return e;
+// Pass the chosen username to Login in memory without adding it to the URL.
+let pendingUsername = "";
+export const rememberUsername = value => { pendingUsername = value; };
+export const takeUsername = () => {
+  const value = pendingUsername;
+  pendingUsername = "";
+  return value;
 };

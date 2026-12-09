@@ -1,7 +1,16 @@
-// One vector source for the header mark and browser favicon.
-export function LogoMark({ className = "h-10 w-10", decorative = false }) {
+// The supplied transparent artwork is shared by the header and browser icon.
+export function LogoMark({ className = "h-12 w-16 sm:h-14 sm:w-20", decorative = false }) {
   return (
-    <img src="/stemforge-mark.svg" width="40" height="40" className={`${className} shrink-0`} alt={decorative ? "" : "StemForge logo"} aria-hidden={decorative ? true : undefined} />
+    <span className={"brand-mark relative inline-block overflow-hidden shrink-0 " + className}>
+      <img
+        src="/stemforge-logo.png"
+        width="1536"
+        height="1024"
+        className="brand-symbol absolute left-1/2 top-1/2 h-auto max-w-none w-[140%] -translate-x-1/2 -translate-y-1/2"
+        alt={decorative ? "" : "StemForge logo"}
+        aria-hidden={decorative ? true : undefined}
+      />
+    </span>
   );
 }
 

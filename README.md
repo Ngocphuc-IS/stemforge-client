@@ -193,3 +193,7 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Expanding the Oxlint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+
+## Google sign-in and password recovery
+
+Ordinary Register and Log in use only username/password and do not require an email. The Auth forms validate username/password limits, map backend errors to fields, retain username when switching to Log in, and honor Retry-After. Set VITE_GOOGLE_CLIENT_ID to enable the Google popup button after deploying the matching backend endpoints. Selecting the signed-in name opens Account settings for explicit Google linking. Username-only accounts confirm their password before adding Google as a sign-in/recovery method. Recovery by mail requires a linked email. The matching backend requires the reviewed partial-email/username index migration before enabling new registration. Forgot/reset-password routes require the backend SMTP configuration. Google-only accounts use Continue with Google. Real Google and email delivery acceptance is pending. Run npm run test:auth for form rules. See the backend docs/AUTH_GOOGLE_RECOVERY.md for setup, index requirements, API behavior and release order.

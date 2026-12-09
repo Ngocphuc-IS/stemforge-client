@@ -5,6 +5,8 @@ import {
   fetchMe,
   getToken,
   loginUser,
+  googleLogin as googleLoginRequest,
+  linkGoogle as linkGoogleRequest,
   onSessionExpired,
   readAuth,
   registerUser,
@@ -151,9 +153,12 @@ export function AuthProvider({ children }) {
   // Errors are thrown to the form, which shows them. A superseded operation throws an AbortError,
   // which the forms ignore.
   const login = useCallback(
-    async ({ email, password }) => {
+    async ({ username, password }) => {
       const op = begin("form");
-      const { token, user } = readAuth(await loginUser({ email, password }, op.signal));
+      let result;
+      try { result = await loginUser({ username, password }, op.signal); }
+      catch (error) { if (op.id !== gen.current) throw abortError(); throw error; }
+      const { token, user } = readAuth(result);
       if (op.id !== gen.current) throw abortError();
       if (!token) throw new ApiError(200, "The server did not send a login token.");
       await finish(op, token, user);
@@ -163,9 +168,12 @@ export function AuthProvider({ children }) {
 
   // Resolves { signedIn }. If the server returns a token on register we are signed in; if not, the user logs in next.
   const register = useCallback(
-    async ({ username, email, password }) => {
+    async ({ username, password }) => {
       const op = begin("form");
-      const { token, user } = readAuth(await registerUser({ username, email, password }, op.signal));
+      let result;
+      try { result = await registerUser({ username, password }, op.signal); }
+      catch (error) { if (op.id !== gen.current) throw abortError(); throw error; }
+      const { token, user } = readAuth(result);
       if (op.id !== gen.current) throw abortError();
       if (token) {
         await finish(op, token, user);
@@ -176,6 +184,28 @@ export function AuthProvider({ children }) {
     [begin, finish],
   );
 
+  const googleLogin = useCallback(async credential => {
+    const op = begin("form");
+    let result;
+    try { result = await googleLoginRequest(credential, op.signal); }
+    catch (error) { if (op.id !== gen.current) throw abortError(); throw error; }
+    if (op.id !== gen.current) throw abortError();
+    const { token, user } = readAuth(result);
+    if (!token || !user) throw new ApiError(200, "Google sign-in returned an invalid response.");
+    await finish(op, token, user);
+  }, [begin, finish]);
+
+  const linkGoogle = useCallback(async (credential, password) => {
+    const op = begin("form");
+    let result;
+    try { result = await linkGoogleRequest(credential, password, op.signal); }
+    catch (error) { if (op.id !== gen.current) throw abortError(); throw error; }
+    if (op.id !== gen.current) throw abortError();
+    const { token, user } = readAuth(result);
+    if (!token || !user) throw new ApiError(200, "Google linking returned an invalid response.");
+    await finish(op, token, user);
+  }, [begin, finish]);
+
   // A form that is closed (user went to another page) must not sign anyone in afterwards.
   const cancelForm = useCallback(() => {
     if (kind.current === "form") cancel();
@@ -183,6 +213,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     clearToken();
+    window.google?.accounts?.id?.disableAutoSelect();
     cancel();
     sessionToken.current = null;
     setNotice(null);
@@ -198,8 +229,8 @@ export function AuthProvider({ children }) {
   const dismissNotice = useCallback(() => setNotice(null), []);
 
   const value = useMemo(
-    () => ({ ...state, notice, dismissNotice, login, register, cancelForm, logout, retry }),
-    [state, notice, dismissNotice, login, register, cancelForm, logout, retry],
+    () => ({ ...state, notice, dismissNotice, login, register, googleLogin, linkGoogle, cancelForm, logout, retry }),
+    [state, notice, dismissNotice, login, register, googleLogin, linkGoogle, cancelForm, logout, retry],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
