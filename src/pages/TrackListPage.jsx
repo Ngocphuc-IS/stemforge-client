@@ -4,7 +4,7 @@ import { useTrackSearch } from "../hooks/useTrackSearch";
 import { useTrackFilterOptions } from "../hooks/useTrackFilterOptions";
 import { EMPTY_TRACK_FILTERS, removeTrackFilterFields } from "../lib/trackFilters";
 import TrackCard from "../components/TrackCard";
-import ExploreHero from "../components/ExploreHero";
+
 import Pagination from "../components/Pagination";
 import FilterBar from "../components/FilterBar";
 
@@ -89,7 +89,7 @@ export default function TrackListPage() {
 
   return (
     <div>
-      <ExploreHero />
+      <h1 className="mx-auto max-w-6xl px-4 pt-6 text-3xl font-bold">All tracks</h1>
 
       <div className="mx-auto max-w-6xl px-4 pb-16">
       <div className="browse-workspace space-y-3 pt-5 sm:pt-6">

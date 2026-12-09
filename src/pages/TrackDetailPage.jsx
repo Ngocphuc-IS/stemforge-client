@@ -9,6 +9,7 @@ import TrackRoomStatus from "../components/TrackRoomStatus";
 import StemDownloads from "../components/StemDownloads";
 import TrackComments from "../components/TrackComments";
 import ShareMixButton from "../components/ShareMixButton";
+import { ListeningColumns, RelatedTracks } from "../components/ListeningColumns";
 import { decodeSharedMix } from "../lib/sharedMix";
 import { withDemoStemLabels } from "../lib/demoTrack";
 
@@ -18,7 +19,7 @@ function Chip({ children }) {
 
 function BackLink() {
   return (
-    <a href="#/" className="inline-flex items-center gap-1.5 py-4 text-sm font-medium text-graphite hover:text-ink">
+    <a href="#/explore" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-medium text-graphite hover:text-ink">
       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="m15 18-6-6 6-6" />
       </svg>
@@ -124,7 +125,7 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
 
   return (
     <div className="track-detail-page">
-      <BackLink />
+      {status !== "success" && <BackLink />}
 
       {status === "loading" && (
         <div className="studio-skeleton flex items-center gap-4 rounded-2xl border border-line bg-paper p-4" aria-busy="true" aria-label="Loading track">
@@ -147,16 +148,14 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
                 Try again
               </button>
             )}
-            <a href="#/" className="rounded-sm border border-ink px-5 py-2 text-sm font-medium text-ink hover:bg-ink hover:text-paper">
-              Back to Explore
-            </a>
           </div>
         </div>
       )}
 
       {status === "success" && (
-        <div className="space-y-5 pb-8">
-          <header className="studio-detail-header studio-reveal flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+        <ListeningColumns mixer={<>
+          <BackLink />
+          <header className="studio-detail-header listening-title studio-reveal flex flex-wrap items-start justify-between gap-3 sm:gap-4">
             <div className="flex min-w-0 gap-3 sm:flex-1 sm:items-center sm:gap-4">
               <PlaybackArtwork track={track} state={state} />
               <div className="min-w-0 space-y-2">
@@ -186,7 +185,12 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
               <ShareMixButton trackId={track._id} engine={engine} ready={state.status === "ready" && state.duration > 0} />
             )}
           </header>
-
+            <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+              <LikeButton trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount}
+                liveCount={room.status === "connected" ? room.likesCount : null}
+                membershipRevision={membershipRevision} onMutationStart={mutationStart} onMutationSettled={mutationSettled} />
+              <TrackRoomStatus room={room} />
+            </div>
           {mixToken !== null && (!sharedMix || !track.isPublic) && (
             <p role="status" className="text-sm text-graphite">This mix link is unavailable. The track opened with its default settings.</p>
           )}
@@ -194,34 +198,28 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
             <p role="status" className="text-sm text-graphite">Shared mix loaded. Press Play to listen.</p>
           )}
           <MixerPanel engine={engine} state={state} stemCount={track.stems.length} />
-          {track.isPublic && (
-            <TrackComments trackId={track._id} engine={engine} canSeek={state.status === "ready" && state.duration > 0} />
-          )}
-
-          <div className="space-y-3 border-t border-line pt-4">
-            <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-              <LikeButton trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount}
-                liveCount={room.status === "connected" ? room.likesCount : null}
-                membershipRevision={membershipRevision} onMutationStart={mutationStart} onMutationSettled={mutationSettled} />
-              <TrackRoomStatus room={room} />
-            </div>
-
+        </>}>
+          <section className="listening-about" aria-labelledby="listening-about-heading">
+            <h2 id="listening-about-heading">About the track</h2>
             {track.description && <p className="max-w-prose whitespace-pre-line wrap-anywhere text-graphite">{track.description}</p>}
             {track.tags.length > 0 && (
               <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm wrap-anywhere">
                 {track.tags.map((t) => (
                   <li key={t}>
-                    <a href={`?tag=${encodeURIComponent(t)}#/`} className="text-bass hover:underline">
+                    <a href={`?tag=${encodeURIComponent(t)}#/catalog`} className="text-bass hover:underline">
                       #{t}
                     </a>
                   </li>
                 ))}
               </ul>
             )}
-          </div>
-
+          </section>
+          {track.isPublic && (
+            <TrackComments trackId={track._id} engine={engine} canSeek={state.status === "ready" && state.duration > 0} />
+          )}
           <StemDownloads track={track} />
-        </div>
+          <RelatedTracks key={trackId} trackId={trackId} />
+        </ListeningColumns>
       )}
     </div>
   );
