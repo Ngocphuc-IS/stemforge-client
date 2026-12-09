@@ -184,7 +184,7 @@ export default function MixerPanel({ engine, state, stemCount = state.stems.leng
   const ready = state.status === "ready";
 
   return (
-    <section aria-label="Mixer" className="mixer-panel space-y-3" data-playing={state.playing} data-has-solo={state.stems.some(stem => stem.solo)}>
+    <section aria-label="Mixer" className="mixer-panel space-y-3" data-playing={state.playing} data-master-muted={state.masterVolume === 0} data-has-solo={state.stems.some(stem => stem.solo)}>
       {state.status === "loading" && (
         <div className="studio-skeleton rounded-xl border border-line bg-paper p-4" aria-busy="true">
           <p role="status" className="text-sm text-graphite">Loading and decoding stems…</p>
