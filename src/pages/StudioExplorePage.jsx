@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
 import StudioHome from "../components/StudioHome";
+import StudioSeasonalDecor from "../components/StudioSeasonalDecor";
+import { useAppearance } from "../hooks/useChristmasSeason";
 
 const limit = 6;
 let cachedTracks;
@@ -47,6 +49,7 @@ function RecordSlide({ track, index, active, onOpen }) {
 }
 
 export default function StudioExplorePage({ explore }) {
+  const seasonal = useAppearance() === "christmas";
   const zone = useRef(null);
   const stage = useRef(null);
   const position = useRef(0);
@@ -166,6 +169,7 @@ export default function StudioExplorePage({ explore }) {
       <StudioHome />
       <section className="record-reel" aria-labelledby="record-reel-heading" ref={zone}>
         <div className="record-reel-frame" ref={stage} onKeyDown={onKeyDown}>
+          {seasonal && <StudioSeasonalDecor place="explore" />}
           <header className="reel-heading">
             <h2 id="record-reel-heading">Explore</h2>
             <a href="#/catalog">All tracks <span aria-hidden="true">↗</span></a>

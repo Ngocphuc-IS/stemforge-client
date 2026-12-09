@@ -1,0 +1,119 @@
+/* One studio surface runs behind the catalogue, listening room and account pages. */
+.stemforge-app {
+  --studio-grid-ink: #7893bb24;
+  --studio-grid-glow: #1c325078;
+  --studio-frost-bar: #111923e0;
+  --studio-frost-nav: #131d29df;
+  position: relative;
+  isolation: isolate;
+}
+.stemforge-app.studio-light {
+  --studio-grid-ink: #536d961b;
+  --studio-grid-glow: #b5d3e69c;
+  --studio-frost-bar: #f3f9f9e8;
+  --studio-frost-nav: #f7fbfbe2;
+}
+.stemforge-app.christmas-theme {
+  --studio-grid-ink: #a4574627;
+  --studio-grid-glow: #e5ad854b;
+  --studio-frost-bar: #112f26ee;
+  --studio-frost-nav: #fff6e4ec;
+}
+.stemforge-app::before,
+.record-reel-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--studio-grid-ink) 1px, transparent 1px),
+    linear-gradient(90deg, var(--studio-grid-ink) 1px, transparent 1px),
+    radial-gradient(ellipse at 73% 32%, var(--studio-grid-glow), transparent 62%);
+  background-size: 48px 48px, 48px 48px, 100% 100%;
+  animation: studio-grid-drift 28s linear infinite;
+}
+.stemforge-app::before {
+  position: fixed;
+  mask-image: linear-gradient(black, #000b 44%, #0005);
+}
+.record-reel-frame::before { mask-image: radial-gradient(ellipse at 60% 40%, black 12%, #0009 55%, transparent 92%); }
+.studio-dark .records-preview { --reel-paper: #0e1018; --reel-haze: #192742; }
+.studio-light .records-preview { --reel-paper: #f2f6fb; --reel-haze: #d9ebf5; }
+.christmas-theme .records-preview { --reel-paper: #421b1b; --reel-haze: #792d23; }
+.studio-theme .reel-ruler { animation: reel-ruler-drift 20s linear infinite; }
+.studio-theme .studio-home .opening::before { inset: -48px; animation: studio-grid-drift 28s linear infinite; }
+@keyframes studio-grid-drift {
+  to { translate: 48px 48px; }
+}
+@keyframes reel-ruler-drift { to { background-position: 64px 0, 0 0; } }
+
+.stemforge-app.studio-theme .account-strip {
+  background: var(--studio-frost-bar);
+  backdrop-filter: blur(15px) saturate(130%);
+}
+.stemforge-app.studio-theme .site-header {
+  background: var(--studio-frost-nav);
+  backdrop-filter: blur(15px) saturate(130%);
+}
+.stemforge-app.studio-theme .site-nav a { font-weight: 750; }
+.studio-dark .site-header .site-nav a { color: #eef3ff; }
+.studio-light:not(.christmas-theme) .site-header .site-nav a { color: #1a3247; }
+
+.christmas-theme .site-header { padding-bottom: 22px; }
+.studio-seasonal-decor {
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% - 25px) 0 auto;
+  height: min(69vh, 570px);
+  overflow: clip;
+  pointer-events: none;
+}
+.studio-seasonal-decor .garland {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 0;
+  width: max(100%, 700px);
+  height: 53px;
+  overflow: visible;
+  filter: drop-shadow(0 5px 9px #38202055);
+}
+.studio-seasonal-decor .wire { fill: none; stroke: #492719; stroke-width: 2; }
+.studio-seasonal-decor .leaf { fill: #326653; }
+.studio-seasonal-decor .leaf.alt { fill: #6f9d61; }
+.studio-seasonal-decor .berry { fill: #e94d3e; }
+.studio-seasonal-decor :is(.bulb, .light-halo) { animation: home-twinkle var(--tempo) var(--lag) ease-in-out infinite alternate; }
+.studio-seasonal-decor .light-halo { opacity: .4; }
+.studio-seasonal-decor .snow {
+  position: absolute;
+  inset: 48px 0 0;
+  mask-image: linear-gradient(black, #0009 44%, transparent 98%);
+}
+.studio-seasonal-decor .snow span {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  color: #fff3dc;
+  font-size: var(--size);
+  text-shadow: 0 0 6px #6c3e3985;
+  opacity: 0;
+  animation: home-fall var(--speed) var(--delay) linear infinite;
+}
+.studio-seasonal-decor[data-place="explore"] { inset: 0 0 auto; height: 100%; }
+.studio-seasonal-decor[data-place="explore"] .garland { top: -14px; }
+.christmas-theme .reel-heading { min-height: clamp(74px, 12svh, 121px); padding-top: 15px; }
+.christmas-theme .reel-heading :is(h2,a) { text-shadow: 0 2px 10px #3c1418; }
+.christmas-theme .night-footer {
+  background: linear-gradient(105deg, #1a3b2fdf, #4b231fdf);
+  color: #fff3d6;
+  border-top: 1px dotted #dfba83;
+}
+.christmas-theme .night-footer :is(span,p) { color: inherit; }
+@media (min-width: 900px) {
+  .listening-columns:has(> .listening-mixer[data-pinned="true"]) { min-block-size: calc(100svh - 28px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stemforge-app::before,.record-reel-frame::before,.studio-theme .reel-ruler,
+  .studio-theme .studio-home .opening::before,.studio-seasonal-decor * { animation: none !important; }
+}

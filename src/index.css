@@ -2,6 +2,7 @@
 @import "./night-studio.css";
 @import "./christmas.css";
 @import "./listening-room.css";
+@import "./studio-winter.css";
 
 /* StemForge design tokens.
    Every stem gets a channel colour (drums / bass / chords / lead) that is reused for
