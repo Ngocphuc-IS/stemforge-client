@@ -16,6 +16,12 @@ export function fieldErrorsFrom(err) {
   } else if (list && typeof list === "object") {
     for (const [k, v] of Object.entries(list)) out[k] = Array.isArray(v) ? String(v[0]) : String(v);
   }
+  if (!Object.keys(out).length && err?.status === 400) {
+    const message = err.message || "";
+    if (/^Password must /.test(message)) out.password = message;
+    else if (/^Username must /.test(message)) out.username = message;
+    else if (message === "Provide a valid email address.") out.email = message;
+  }
   return out;
 }
 

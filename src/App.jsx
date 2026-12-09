@@ -10,6 +10,8 @@ import { MAX_MIX_TOKEN_LENGTH } from "./lib/sharedMix";
 
 const TrackDetailPage = lazy(() => import("./pages/TrackDetailPage"));
 const MixerTestPage = lazy(() => import("./pages/MixerTestPage"));
+const PasswordRecoveryPage = lazy(() => import("./pages/PasswordRecoveryPage"));
+const AccountPage = lazy(() => import("./pages/AccountPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const MyTracksPage = lazy(() => import("./pages/MyTracksPage"));
@@ -53,7 +55,10 @@ function parseRoute(hash) {
     const n = Number(params.get("page"));
     return { name: "my-collection", page: Number.isSafeInteger(n) && n >= 1 ? n : 1 };
   }
-  if (path === "#/login") return { name: "login", next: safeNext(params.get("next")), registered: params.get("registered") === "1" };
+  if (path === "#/account") return { name: "account" };
+  if (path === "#/forgot-password") return { name: "forgot-password" };
+  if (path === "#/reset-password") return { name: "reset-password", token: params.get("token") || "" };
+  if (path === "#/login") return { name: "login", next: safeNext(params.get("next")), registered: params.get("registered") === "1", reset: params.get("reset") === "1" };
   if (path === "#/register") return { name: "register", next: safeNext(params.get("next")) };
   const m = /^#\/tracks\/([0-9a-fA-F]{24})$/.exec(path);
   if (m) {
@@ -99,7 +104,10 @@ function Routes() {
             {route.name === "my-tracks" && <MyTracksPage key={who} page={route.page} />}
             {route.name === "my-collection" && <MyCollectionPage key={who} page={route.page} />}
             {route.name === "upload" && <UploadPage key={who} />}
-            {route.name === "login" && <LoginPage next={route.next} registered={route.registered} />}
+            {route.name === "account" && <AccountPage key={who} />}
+            {route.name === "forgot-password" && <PasswordRecoveryPage key={who} />}
+            {route.name === "reset-password" && <PasswordRecoveryPage key={who + "-" + route.token} token={route.token} />}
+            {route.name === "login" && <LoginPage next={route.next} registered={route.registered} reset={route.reset} />}
             {route.name === "register" && <RegisterPage next={route.next} />}
           </div>
         </Suspense>

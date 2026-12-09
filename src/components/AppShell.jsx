@@ -77,9 +77,9 @@ function Account() {
     return (
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <Avatar>{name[0]?.toUpperCase()}</Avatar>
-        <span className="max-w-[8rem] truncate text-xs tracking-wide text-paper/90 sm:max-w-[14rem]" title={name}>
+        <a href="#/account" className="max-w-[8rem] truncate text-xs tracking-wide text-paper/90 sm:max-w-[14rem]" title={name}>
           {name}
-        </span>
+        </a>
         <button onClick={logout} className={smallBtn}>
           Sign out
         </button>
