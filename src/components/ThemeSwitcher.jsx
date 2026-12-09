@@ -1,19 +1,75 @@
+import { useEffect, useId, useRef, useState } from "react";
 import { setThemePreference, useThemePreference } from "../hooks/useChristmasSeason";
+import StudioIcon from "./StudioIcon";
+
+const themes = [
+  { value: "dark", label: "Dark" },
+  { value: "light", label: "Light" },
+  { value: "seasonal", label: "Seasonal" },
+];
 
 export default function ThemeSwitcher() {
   const preference = useThemePreference();
+  const current = themes.find(theme => theme.value === preference) ?? themes[0];
+  const id = useId();
+  const picker = useRef(null);
+  const trigger = useRef(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const root = picker.current;
+    root.querySelector('.theme-option[aria-pressed="true"]')?.focus();
+    function onPointerDown(event) {
+      if (!root.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  function closeAndFocus() {
+    setOpen(false);
+    trigger.current?.focus();
+  }
+
+  function onKeyDown(event) {
+    if (event.key === "Escape" && open) {
+      event.preventDefault();
+      closeAndFocus();
+      return;
+    }
+    const delta = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    const isBoundary = event.key === "Home" || event.key === "End";
+    if (!delta && !isBoundary) return;
+    if (!open && isBoundary) return;
+    event.preventDefault();
+    if (!open) { setOpen(true); return; }
+    const options = [...picker.current.querySelectorAll(".theme-option")];
+    const active = options.indexOf(document.activeElement);
+    const index = isBoundary
+      ? event.key === "Home" ? 0 : options.length - 1
+      : (active + delta + options.length) % options.length;
+    options[index]?.focus();
+  }
+
   return (
-    <label className="inline-flex shrink-0 items-center gap-2 text-xs text-paper/80">
-      <span className="sr-only sm:not-sr-only">Theme</span>
-      <select
-        value={preference}
-        onChange={(event) => setThemePreference(event.target.value)}
-        className="theme-select min-h-8 max-w-36 rounded-sm border border-paper/40 bg-ink px-2 text-xs text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
-      >
-        <option value="dark">☾ Dark</option>
-        <option value="light">☀ Light</option>
-        <option value="seasonal">❄ Seasonal</option>
-      </select>
-    </label>
+    <div className="theme-picker" ref={picker} onKeyDown={onKeyDown}
+      onBlur={event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
+      <button type="button" ref={trigger} className="theme-trigger" aria-label={'Theme: ' + current.label}
+        aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
+        <StudioIcon name={current.value} />
+        <span>{current.label}</span>
+        <StudioIcon name="chevron" className="theme-chevron" />
+      </button>
+      <div className="theme-options" id={id} role="group" aria-label="Choose theme" hidden={!open}>
+        {themes.map(({ value, label }) => (
+          <button type="button" key={value} className="theme-option" aria-pressed={preference === value}
+            onClick={() => { setThemePreference(value); closeAndFocus(); }}>
+            <StudioIcon name={value} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

@@ -25,13 +25,18 @@ html[data-appearance="christmas"] body { background-color: #f6eddf; }
   background-image: radial-gradient(#93754518 1px, transparent 1.5px);
   background-size: 24px 24px;
 }
-.christmas-theme .account-strip { background: #112f26; }
+.christmas-theme .account-strip { background: #112f26; border-color: #567261; }
 .christmas-theme .account-strip :is(p,a,label,span,button) { color: #fff3d6; }
 .christmas-theme .account-strip span[class~="bg-paper"] { color: #19382c; }
-.christmas-theme .account-strip .theme-select { color: #fff3d6; background: #244738; border-color: #b5a477; }
 .christmas-theme .account-strip :focus-visible { outline-color: #f4ce80; }
-.christmas-theme .site-header { background: linear-gradient(100deg,#fff8e7,#f7ead6); z-index: 21; }
+.christmas-theme .site-header { background: linear-gradient(100deg,#fff8e7,#f7ead6); border-color: #c9b292; z-index: 21; }
 .christmas-theme .site-header .brand-lockup { color: #163b2c; }
+.christmas-theme .site-header .site-nav a { color: #284738; }
+.christmas-theme .site-header .site-nav a:hover,
+.christmas-theme .site-header .site-nav a[aria-current="page"] { background: #e1eadb; color: #163b2c; }
+.christmas-theme :is(.account-strip a,.site-header .site-nav a,.theme-picker button) {
+  transition-property: background-color, border-color, box-shadow;
+}
 .christmas-header-lights {
   position: absolute; left: 0; bottom: -14px; width: 100%; height: 28px;
   pointer-events: none; z-index: 2;
