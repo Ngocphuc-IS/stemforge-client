@@ -122,6 +122,7 @@ test("native loop sources share a start time and keep running through multiple w
 
 test("shorter stems go silent through B and rejoin on the shared loop", async (t) => {
   const engine = await mixer(t, 10, 4, 1);
+  assert.deepEqual(engine.getSnapshot().warnings, []);
   engine.setLoopStart(2);
   engine.setLoopEnd(6);
   engine.setLoopEnabled(true);

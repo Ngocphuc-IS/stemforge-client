@@ -5,7 +5,6 @@ import MixerPanel from "../components/MixerPanel";
 import LikeButton from "../components/LikeButton";
 import PlaybackArtwork from "../components/PlaybackArtwork";
 import { useTrackRoom } from "../hooks/useTrackRoom";
-import TrackRoomStatus from "../components/TrackRoomStatus";
 import StemDownloads from "../components/StemDownloads";
 import TrackComments from "../components/TrackComments";
 import ShareMixButton from "../components/ShareMixButton";
@@ -153,7 +152,7 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
       )}
 
       {status === "success" && (
-        <ListeningColumns mixer={<>
+        <ListeningColumns stemCount={track.stems.length} mixer={<>
           <BackLink />
           <header className="studio-detail-header listening-title studio-reveal flex flex-wrap items-start justify-between gap-3 sm:gap-4">
             <div className="flex min-w-0 gap-3 sm:flex-1 sm:items-center sm:gap-4">
@@ -189,7 +188,6 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
               <LikeButton trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount}
                 liveCount={room.status === "connected" ? room.likesCount : null}
                 membershipRevision={membershipRevision} onMutationStart={mutationStart} onMutationSettled={mutationSettled} />
-              <TrackRoomStatus room={room} />
             </div>
           {mixToken !== null && (!sharedMix || !track.isPublic) && (
             <p role="status" className="text-sm text-graphite">This mix link is unavailable. The track opened with its default settings.</p>

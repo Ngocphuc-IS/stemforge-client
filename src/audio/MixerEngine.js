@@ -5,7 +5,6 @@
 
 const MAX_STEMS = 4;
 const PEAK_BUCKETS = 800;
-const MISMATCH_TOLERANCE_S = 0.05;
 const EMPTY_LOOP = Object.freeze({ start: null, end: null, enabled: false });
 
 function computePeaks(buffer, buckets = PEAK_BUCKETS) {
@@ -212,16 +211,6 @@ export class MixerEngine {
       if (mix) this.#restoreMix(mix, warnings);
       for (const s of this.stems) this.#attachGain(s);
 
-      // Alignment checks
-      const ok = stems.filter((s) => s.buffer);
-      const longest = ok.reduce((m, s) => Math.max(m, s.duration), 0);
-      for (const s of ok) {
-        if (longest - s.duration > MISMATCH_TOLERANCE_S) {
-          warnings.push(
-            `"${s.name}" is ${s.duration.toFixed(2)}s but the longest stem is ${longest.toFixed(2)}s: it goes silent after ${s.duration.toFixed(2)}s.`,
-          );
-        }
-      }
       for (const s of stems.filter((x) => x.error)) {
         warnings.push(`"${s.name}": ${s.error}`);
       }
