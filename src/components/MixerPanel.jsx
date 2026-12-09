@@ -10,6 +10,7 @@ import { useAppearance } from "../hooks/useChristmasSeason";
 const studioColors = {
   dark: ["#ffa293", "#b5c5ff", "#46dfb1", "#f4cd88"],
   light: ["#ad3f32", "#425bb7", "#087058", "#845900"],
+  christmas: ["#aa3046", "#215c75", "#23634b", "#8b5a0d"],
 };
 
 function PlayIcon() {
@@ -89,11 +90,11 @@ function MixerWorkspace({ engine, state }) {
     { key: "play", icon: state.playing ? <PauseIcon /> : <PlayIcon />, label: playingLabel, onClick: togglePlayback },
     { key: "stop", icon: <StopIcon />, label: "Stop", onClick: () => { setScrub(null); engine.stop(); } },
   ];
-  if (appearance !== "christmas" && first) {
+  if (first) {
     controls.push({ key: "mute", label: "Mute", target: first.name, help: `Quick mute ${first.name}`,
       pressed: first.muted, onClick: () => engine.toggleMute(first.id) });
   }
-  if (appearance !== "christmas" && second) {
+  if (second) {
     controls.push({ key: "solo", label: "Solo", target: second.name, help: `Quick solo ${second.name}`,
       pressed: second.solo, onClick: () => engine.toggleSolo(second.id) });
   }
