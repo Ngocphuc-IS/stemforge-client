@@ -70,21 +70,6 @@
 .studio-seasonal-decor .berry { fill: #e94d3e; }
 .studio-seasonal-decor :is(.bulb, .light-halo) { animation: home-twinkle var(--tempo) var(--lag) ease-in-out infinite alternate; }
 .studio-seasonal-decor .light-halo { opacity: .4; }
-.studio-seasonal-decor .snow {
-  position: absolute;
-  inset: 48px 0 0;
-  mask-image: linear-gradient(black, #0009 44%, transparent 98%);
-}
-.studio-seasonal-decor .snow span {
-  position: absolute;
-  top: 0;
-  left: var(--x);
-  color: #fff3dc;
-  font-size: var(--size);
-  text-shadow: 0 0 6px #6c3e3985;
-  opacity: 0;
-  animation: home-fall var(--speed) var(--delay) linear infinite;
-}
 .studio-seasonal-decor[data-place="explore"] { inset: 0 0 auto; height: 100%; }
 .studio-seasonal-decor[data-place="explore"] .garland { top: -14px; }
 .christmas-theme .reel-heading { min-height: clamp(74px, 12svh, 121px); padding-top: 15px; }
@@ -326,4 +311,83 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .brand-holiday-note { animation: none; }
+}
+
+/* Selected navigation lifts above the shared scene in every appearance. */
+.stemforge-app.studio-theme .studio-masthead .site-header .site-nav a {
+  position: relative;
+  border: 1px solid transparent;
+  transition: transform 230ms var(--studio-ease), box-shadow 230ms ease,
+    background-color 170ms ease, border-color 170ms ease, color 170ms ease;
+}
+.stemforge-app.studio-theme .studio-masthead .site-header .site-nav a[aria-current="page"] {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--studio-signal) 52%, transparent);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--studio-signal) 30%, transparent),
+    0 9px 16px var(--studio-shadow), inset 0 1px 0 #ffffff45;
+}
+@media (hover: hover) {
+  .stemforge-app.studio-theme .studio-masthead .site-header .site-nav a:not([aria-current="page"]):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 12px var(--studio-shadow);
+  }
+}
+.stemforge-app.studio-theme .studio-masthead .site-header .site-nav a:active {
+  transform: translateY(0);
+  box-shadow: inset 0 1px 4px var(--studio-shadow);
+}
+
+/* A single noninteractive snowfall covers the Seasonal site, including long pages. */
+.christmas-theme .seasonal-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 23;
+  overflow: clip;
+  pointer-events: none;
+  user-select: none;
+}
+.seasonal-snow > span {
+  position: absolute;
+  top: -24px;
+  left: var(--x);
+  color: #f4fcff;
+  font-size: var(--size);
+  line-height: 1;
+  opacity: 0;
+  text-shadow: 0 1px 2px #437484a6, 0 0 5px #ffffffb3;
+  animation: seasonal-snowfall var(--speed) var(--delay) linear infinite;
+}
+@keyframes seasonal-snowfall {
+  0% { transform: translate3d(0, 0, 0) rotate(0); opacity: 0; }
+  8%, 88% { opacity: var(--frost); }
+  100% { transform: translate3d(var(--sway), calc(100svh + 50px), 0) rotate(100deg); opacity: 0; }
+}
+
+/* Small frost caps keep the warm Christmas palette visible beneath the ice. */
+.christmas-theme .studio-masthead::after,
+.christmas-theme .listening-workbench::before {
+  content: "";
+  position: absolute;
+  inset: 0 8px auto;
+  height: 10px;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 16px 16px 45% 40%;
+  background: radial-gradient(ellipse at 18% 0, #f6fdffe0, transparent 65%),
+    linear-gradient(180deg, #e5f6ffb8, #d7efff3d 55%, transparent);
+  filter: drop-shadow(0 2px 1px #6b95a333);
+}
+.christmas-theme .listening-workbench { position: relative; }
+.christmas-theme .studio-seasonal-decor .leaf {
+  stroke: #d8eee4a6;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+@media (max-width: 600px) {
+  .seasonal-snow > span:nth-child(n+33) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-snow { display: none; }
+  .stemforge-app.studio-theme .studio-masthead .site-header .site-nav a { transition: none; }
+  .stemforge-app.studio-theme .studio-masthead .site-header .site-nav a[aria-current="page"] { transform: none; }
 }
