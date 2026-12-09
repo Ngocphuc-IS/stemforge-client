@@ -166,13 +166,15 @@ export const setTrackLike = (trackId, like) =>
   apiFetch(`/api/tracks/${trackId}/like`, { method: like ? "PUT" : "DELETE", auth: "required" });
 
 // ---- Auth ------------------------------------------------------------------------------------------
-// POST /api/auth/register  { username, email, password }
-// POST /api/auth/login     { email, password }
+// POST /api/auth/register  { username, password }
+// POST /api/auth/login     { username, password }
 // GET  /api/auth/me        (Bearer token)
 export const registerUser = (payload, signal) =>
   apiFetch("/api/auth/register", { method: "POST", body: payload, auth: "none", signal });
 export const loginUser = (payload, signal) =>
   apiFetch("/api/auth/login", { method: "POST", body: payload, auth: "none", signal });
+export const googleLogin = (credential, signal) => apiFetch("/api/auth/google", { method: "POST", body: { credential }, auth: "none", signal });
+export const linkGoogle = (credential, password, signal) => apiFetch("/api/auth/google/link", { method: "POST", body: { credential, password }, auth: "required", signal });
 export const fetchMe = (signal) => apiFetch("/api/auth/me", { auth: "required", signal });
 
 // The ONE place that knows the shape of auth responses. It accepts { data: { token, user } },

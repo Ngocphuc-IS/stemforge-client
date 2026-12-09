@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/useAuth";
-import { takeEmail } from "../auth/handoff";
-import { EMAIL_RE, fieldErrorsFrom } from "../auth/authErrors";
+import { takeUsername } from "../auth/handoff";
+import { fieldErrorsFrom } from "../auth/authErrors";
+import useAuthCooldown from "../auth/useAuthCooldown";
+import GoogleSignIn from "../components/GoogleSignIn";
 import TextField from "../components/TextField";
 
-export default function LoginPage({ next, registered }) {
+export default function LoginPage({ next, registered, reset }) {
   const auth = useAuth();
-  const [email, setEmail] = useState(() => takeEmail());
+  const cooldown = useAuthCooldown();
+  const [username, setUsername] = useState(() => takeUsername());
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -29,11 +32,10 @@ export default function LoginPage({ next, registered }) {
 
   async function onSubmit(e) {
     e.preventDefault();
-    if (busyRef.current) return;
+    if (busyRef.current || cooldown.isWaiting()) return;
 
     const found = {};
-    if (!email.trim()) found.email = "Enter your email.";
-    else if (!EMAIL_RE.test(email.trim())) found.email = "Enter a valid email, like name@example.com.";
+    if (!username.trim()) found.username = "Enter your username.";
     if (!password) found.password = "Enter your password.";
     setErrors(found);
     setFormError("");
@@ -45,12 +47,13 @@ export default function LoginPage({ next, registered }) {
     busyRef.current = true;
     setBusy(true);
     try {
-      await auth.login({ email: email.trim(), password });
+      await auth.login({ username: username.trim(), password });
       // the effect above moves to `next` once the state is "authed"
     } catch (err) {
       if (err.name === "AbortError") return; // superseded: another login, sign out, or the form was closed
+      cooldown.onError(err);
       const fields = fieldErrorsFrom(err);
-      if (err.status === 401) setFormError("Email or password is incorrect.");
+      if (err.status === 401) setFormError("Username or password is incorrect.");
       else if (err.status === 400 && Object.keys(fields).length) {
         setErrors(fields);
         setFocusTick((t) => t + 1);
@@ -65,11 +68,11 @@ export default function LoginPage({ next, registered }) {
   return (
     <div className="mx-auto w-full max-w-md py-8 md:py-14">
       <h1 className="caps text-2xl">Log in</h1>
-      <p className="mt-2 text-sm text-graphite">Log in to like tracks. Browsing and listening need no account.</p>
+      <p className="mt-2 text-sm text-graphite">Log in to manage your tracks and collection. You can browse and listen as a guest.</p>
 
-      {registered && (
+      {(registered || reset) && (
         <p role="status" className="mt-5 rounded-sm border border-chords/40 bg-white p-3 text-sm text-ink">
-          Account created. Log in to continue.
+          {reset ? "Password updated. Log in with your new password." : "Account created. Log in to continue."}
         </p>
       )}
 
@@ -80,14 +83,13 @@ export default function LoginPage({ next, registered }) {
           </p>
         )}
         <TextField
-          label="Email"
-          type="email"
-          name="email"
-          autoComplete="email"
-          inputMode="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={errors.email}
+          label="Username"
+          name="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          error={errors.username}
           disabled={busy}
         />
         <TextField
@@ -102,12 +104,15 @@ export default function LoginPage({ next, registered }) {
         />
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || cooldown.seconds > 0}
           className="w-full rounded-sm bg-ink px-5 py-3 text-xs tracking-[0.2em] text-paper uppercase hover:bg-black disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {busy ? "Logging in…" : "Log in"}
+          {busy ? "Logging in…" : cooldown.seconds > 0 ? "Try again in " + cooldown.seconds + "s" : "Log in"}
         </button>
       </form>
+      <a className="mt-4 inline-block text-sm underline" href="#/forgot-password">Forgot your password?</a>
+      {import.meta.env.VITE_GOOGLE_CLIENT_ID && <p className="mt-4 text-center text-sm text-graphite">Or use your Google account</p>}
+      <GoogleSignIn disabled={busy || cooldown.seconds > 0} />
 
       <p className="mt-5 text-sm text-graphite">
         No account yet?{" "}
