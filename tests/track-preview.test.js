@@ -150,3 +150,16 @@ test("a play promise that never settles has a bounded startup deadline", async t
   assert.equal(preview.getSnapshot().status, "error");
   assert.ok(media.every(item => item.paused && !item.src));
 });
+
+test("a slower play acknowledgement cannot extend the preview beyond its first 15-second window", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  let resolve;
+  const delayed = new Promise(done => { resolve = done; });
+  const { preview, media } = fixture(t, (item, index) => { if (index === 1) item.playWait = delayed; });
+  preview.select(track("a", 2)); await flush();
+  t.mock.timers.tick(11_000);
+  resolve(); await flush();
+  t.mock.timers.tick(4_000);
+  assert.equal(preview.getSnapshot().status, "finished");
+  assert.ok(media.every(item => item.paused && !item.src));
+});
