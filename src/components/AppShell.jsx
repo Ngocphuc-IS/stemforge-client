@@ -6,7 +6,7 @@ import { ChristmasLights, SantaHat, HollySprig } from "./ChristmasDecor";
 import ThemeSwitcher from "./ThemeSwitcher";
 
 function NavItem({ label, href, active, soon }) {
-  const base = "inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap";
+  const base = "inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl px-1 py-2 text-center text-xs leading-tight font-medium min-[360px]:text-[13px] sm:px-3 sm:text-sm";
   if (soon) {
     return (
       <span
@@ -147,12 +147,12 @@ export default function AppShell({ route, children }) {
       <ExpiredNotice />
 
       <header className="site-header relative border-b border-line bg-chalk">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4 py-4 md:py-5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-4 md:py-5">
           <a href="#/" aria-label="StemForge home" className="relative rounded-sm">
             <Logo />
             {christmas && <SantaHat />}
           </a>
-          <nav aria-label="Main" className="site-nav grid w-full min-w-0 grid-cols-2 gap-2 md:flex md:w-auto md:flex-wrap md:items-center">
+          <nav aria-label="Main" className="site-nav grid w-full min-w-0 grid-cols-4 gap-1 md:flex md:w-auto md:flex-wrap md:items-center md:gap-2">
             <NavItem label="Explore" href="#/" active={route === "list" || route === "detail"} />
             <NavItem label="Upload" href="#/upload" active={route === "upload"} />
             <NavItem label="My tracks" href="#/my-tracks" active={route === "my-tracks"} />

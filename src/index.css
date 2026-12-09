@@ -88,6 +88,10 @@ input[type="range"] {
   .studio-featured { padding: 24px; }
   .studio-signal { height: 84px; margin-bottom: 24px; gap: 9px; }
 }
+@media (max-width: 639px) {
+  .studio-featured { padding: 12px; border-radius: 18px; }
+  .studio-signal { display: none; }
+}
 
 /* December's music-room palette. Decorations are static, inline SVG and never
    intercept controls; the normal theme remains unchanged outside December. */
@@ -179,12 +183,18 @@ input[type="range"] {
 @media (min-width: 900px) {
   .christmas-hero-inner { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 40px; padding: 32px 16px 28px; }
   .christmas-eyebrow { font-size: 11px; }
-  .christmas-title { max-width: none; min-height: 0; margin-top: 18px; margin-bottom: 16px; font-size: 68px; line-height: 1; }
+  .christmas-title { max-width: none; min-height: 0; margin-top: 18px; margin-bottom: 16px; font-size: 60px; line-height: 1; }
   .christmas-description { max-width: 21rem; font-size: 15px; }
   .christmas-browse { margin-top: 22px; min-height: 44px; padding-inline: 22px; font-size: 13px; }
-  .christmas-music-art { position: static; width: 100%; height: 225px; }
+  .christmas-music-art { position: static; width: 100%; height: 170px; }
   .christmas-hero .featured-track-card { margin-top: 5px; }
   .christmas-hero-holly { left: -28px; right: auto; bottom: -7px; width: 110px; height: 62px; }
+}
+@media (max-width: 639px) {
+  .christmas-hero-inner { padding-top: 22px; padding-bottom: 18px; }
+  .christmas-title { min-height: 104px; margin-top: 10px; margin-bottom: 8px; }
+  .christmas-music-art { top: 33px; height: 132px; }
+  .christmas-hero .featured-track-card { margin-top: 16px; }
 }
 @media (max-width: 420px) {
   .christmas-footer p span { display: block; }
