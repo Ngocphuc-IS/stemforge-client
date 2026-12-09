@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import AppShell from "./components/AppShell";
 import RouteBoundary from "./components/RouteBoundary";
 import TrackListPage from "./pages/TrackListPage";
+import StudioExplorePage from "./pages/StudioExplorePage";
 import { AuthProvider } from "./auth/AuthContext";
 import { useAuth } from "./auth/useAuth";
 import { safeNext } from "./auth/next";
@@ -40,6 +41,8 @@ function PageLoading() {
 function parseRoute(hash) {
   const [path, query = ""] = hash.split("?");
   const params = new URLSearchParams(query);
+  if (path === "#/explore") return { name: "studio-explore", explore: true };
+  if (path === "#/catalog" || ((!path || path === "#/") && window.location.search)) return { name: "list" };
   if (path === "#/mixer") return { name: "mixer" };
   if (path === "#/upload") return { name: "upload" };
   if (path === "#/my-tracks") {
@@ -58,7 +61,7 @@ function parseRoute(hash) {
     const mixToken = mixes.length === 1 && mixes[0].length <= MAX_MIX_TOKEN_LENGTH ? mixes[0] : "";
     return { name: "detail", trackId: m[1].toLowerCase(), mixToken: mixes.length ? mixToken : null };
   }
-  return { name: "list" };
+  return { name: "studio-explore", explore: false };
 }
 
 function Routes() {
@@ -67,10 +70,15 @@ function Routes() {
   useEffect(() => {
     const onChange = () => {
       setHash(window.location.hash);
-      window.scrollTo({ top: 0 });
+      if (window.location.hash !== "#/explore") window.scrollTo({ top: 0, behavior: "instant" });
     };
+    const restoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
     window.addEventListener("hashchange", onChange);
-    return () => window.removeEventListener("hashchange", onChange);
+    return () => {
+      window.history.scrollRestoration = restoration;
+      window.removeEventListener("hashchange", onChange);
+    };
   }, []);
 
   // Pages reload their data whenever the account changes (login, logout, expiry, switch in another tab),
@@ -78,14 +86,15 @@ function Routes() {
   const who = epoch;
   const route = parseRoute(hash);
   return (
-    <AppShell route={route.name}>
+    <AppShell route={route.name} home={route.name === "studio-explore" && !route.explore}>
       <RouteBoundary key={route.name}>
         <Suspense fallback={<PageLoading />}>
-          <div className="studio-route studio-reveal">
+          <div className={route.name === "studio-explore" ? "studio-route" : "studio-route studio-reveal"}>
             {route.name === "mixer" && <MixerTestPage />}
             {route.name === "detail" && (
               <TrackDetailPage key={`${route.trackId}-${who}-${route.mixToken ?? ""}`} trackId={route.trackId} mixToken={route.mixToken} />
             )}
+            {route.name === "studio-explore" && <StudioExplorePage explore={route.explore} />}
             {route.name === "list" && <TrackListPage key={who} />}
             {route.name === "my-tracks" && <MyTracksPage key={who} page={route.page} />}
             {route.name === "my-collection" && <MyCollectionPage key={who} page={route.page} />}
