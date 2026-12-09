@@ -92,8 +92,6 @@ function MixerWorkspace({ engine, state, navigation }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [togglePlayback]);
 
-  const startPercent = (loop.start ?? 0) / duration * 100;
-  const endPercent = (loop.end ?? 0) / duration * 100;
   const playingLabel = state.playing ? "Pause" : "Play";
   function skip(key, label, id) {
     return {
@@ -136,20 +134,6 @@ function MixerWorkspace({ engine, state, navigation }) {
         <div className="grid items-center gap-3 border-t border-white/20 pt-3 md:grid-cols-[18rem_minmax(0,1fr)]">
           <LoopControls engine={engine} loop={loop} commitSeek={commitSeek} />
           <div className="min-w-0">
-            {loop.start !== null && <div aria-hidden="true" className="mixer-loop-markers relative mx-2 h-3 rounded-sm">
-              {loop.end !== null && (
-                <span
-                  className={`absolute inset-y-0 rounded-sm ${loop.enabled ? "bg-amber-200" : "bg-white/50"}`}
-                  style={{ left: `${startPercent}%`, width: `${endPercent - startPercent}%` }}
-                />
-              )}
-              {loop.start !== null && (
-                <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white" style={{ left: `${startPercent}%` }} />
-              )}
-              {loop.end !== null && (
-                <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white" style={{ left: `${endPercent}%` }} />
-              )}
-            </div>}
             <input
               type="range"
               min="0"

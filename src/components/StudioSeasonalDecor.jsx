@@ -38,13 +38,16 @@ function Garland() {
   );
 }
 
-function Snow() {
-  return <div className="snow" aria-hidden="true">{keys.map(index => (
-    <span key={index} style={{ "--x": (index * 37 % 101) + "%", "--size": (4 + index % 5 * 3) + "px", "--speed": (7 + index % 9) + "s",
-      "--delay": (-index * .71) + "s", "--sway": (index % 2 ? 59 : -38) + "px", "--frost": .32 + index % 4 * .13 }}>✦</span>
+export function SeasonalSnow() {
+  return <div className="seasonal-snow" aria-hidden="true">{Array.from({ length: 48 }, (_, index) => (
+    <span key={index} style={{ "--x": (index * 37 % 101) + "%", "--size": (5 + index % 4 * 2) + "px",
+      "--speed": (10 + index % 11) + "s", "--delay": (-index * 1.37) + "s",
+      "--sway": (index % 2 ? 44 : -34) + "px", "--frost": .56 + index % 4 * .08 }}>
+      {index % 4 === 0 ? "\u2744" : "\u2022"}
+    </span>
   ))}</div>;
 }
 
 export default function StudioSeasonalDecor({ place = "header" }) {
-  return <div className="studio-seasonal-decor" data-place={place} aria-hidden="true"><Garland /><Snow /></div>;
+  return <div className="studio-seasonal-decor" data-place={place} aria-hidden="true"><Garland /></div>;
 }
