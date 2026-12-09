@@ -197,3 +197,104 @@
 @media (prefers-reduced-motion: reduce) {
   .stemforge-app::after,.record-reel-frame::after,.studio-home .opening::after { animation: none !important; }
 }
+
+/* Inline navigation uses the same surface as the scene underneath it. */
+.inline-studio {
+  --inline-hero-top: #131722;
+  --inline-hero-bottom: #111822;
+  --inline-hero-glow: #31466d65;
+}
+.inline-studio.studio-light {
+  --inline-hero-top: #edf5fb;
+  --inline-hero-bottom: #eaf2f9;
+  --inline-hero-glow: #9ebed982;
+}
+.inline-studio.christmas-theme {
+  --inline-hero-top: #651d18;
+  --inline-hero-bottom: #ac3b24;
+  --inline-hero-glow: #e8793e72;
+}
+.stemforge-app.inline-studio:has(.studio-home) {
+  background-image:
+    radial-gradient(ellipse at 74% 36%, var(--inline-hero-glow), transparent 67%),
+    linear-gradient(155deg, var(--inline-hero-top), var(--inline-hero-bottom) 73%);
+  background-size: 100% min(1000px, calc(100svh + 235px));
+  background-repeat: no-repeat;
+}
+/* The page itself paints one scene behind both navigation and hero. */
+.stemforge-app.inline-studio :is(.records-preview, .studio-home, .studio-home .opening) { background: transparent; }
+.stemforge-app.inline-studio .studio-home .opening::before, .stemforge-app.inline-studio .studio-home .opening::after { content: none; }
+.christmas-theme.inline-studio:has(.studio-home) { --studio-grid-ink: #ffd49b35; }
+.studio-masthead .brand-tagline { color: inherit; }
+.inline-studio .studio-masthead {
+  margin-block: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+}
+.stemforge-app.studio-theme.inline-studio .studio-masthead .account-strip {
+  border-bottom: 1px dotted color-mix(in srgb, currentColor 30%, transparent);
+}
+.christmas-theme.inline-studio:has(.studio-home) .studio-masthead :is(.brand-lockup, .site-nav a),
+.christmas-theme.inline-studio:has(.studio-home) .studio-masthead .account-strip :is(a, p, span, button) { color: #fff4df; }
+.christmas-theme.inline-studio:has(.studio-home) .studio-masthead .site-nav a:is(:hover, [aria-current="page"]) {
+  color: #fff8e6;
+  background: #ffda9935;
+  box-shadow: inset 0 -2px #f6cb7b;
+}
+
+/* The seasonal bridge shades into Explore. The waves and timing marks are painted above it. */
+.christmas-theme.inline-studio .studio-home .transition-band {
+  --dial: #ffce7f;
+  background: linear-gradient(168deg, #793125 0%, #56251f 50%, #421b1b 100%);
+}
+.christmas-theme.inline-studio .studio-home .transition-band::after {
+  z-index: -1;
+  opacity: .74;
+  background: radial-gradient(ellipse at 49% 44%, #f59b4627, transparent 72%);
+}
+.christmas-theme.inline-studio .studio-home .bridge-lines path { stroke-width: 2; opacity: .54; }
+.christmas-theme.inline-studio .studio-home .bridge-lines .bridge-line {
+  opacity: .99;
+  stroke: #ffdd96;
+  animation-duration: 4.9s;
+}
+.christmas-theme.inline-studio .studio-home .bridge-lines path:nth-child(3) {
+  stroke: #e8b170;
+  opacity: .38;
+}
+.christmas-theme.inline-studio .studio-home .tuning-rail { opacity: .8; }
+
+/* Track details and audio controls share one outer edge. */
+.listening-workbench {
+  min-width: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-paper);
+  box-shadow: 0 10px 25px var(--studio-shadow);
+}
+.studio-theme .listening-workbench .listening-title {
+  border: 0;
+  border-radius: 15px 15px 0 0;
+  border-bottom: 1px dotted var(--color-line);
+}
+.listening-track-actions { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.listening-track-actions > * { min-width: 0; }
+.studio-theme .listening-workbench .mixer-workspace {
+  border: 0;
+  border-radius: 0 0 15px 15px;
+  background: transparent;
+  box-shadow: none;
+}
+.studio-theme .listening-workbench .mixer-transport { border-radius: 0; }
+.listening-workbench .mixer-panel > :is([role="status"],[role="alert"],[aria-busy="true"]) { margin: 8px; }
+.stem-toggle { min-width: 3.6em; line-height: 1; }
+.mixer-dock-button:disabled { cursor: default; }
+.studio-theme .mixer-dock-button:disabled .mixer-dock-face { opacity: .42; transform: none; }
+.studio-theme .mixer-dock-button .mixer-dock-label { line-height: 1.15; }
+@media (max-width: 450px) {
+  .listening-track-actions { flex-basis: 100%; }
+  .listening-workbench .listening-title { padding: 10px; }
+}

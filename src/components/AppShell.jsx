@@ -123,7 +123,7 @@ export default function AppShell({ route, children, home = false }) {
   const appearance = useAppearance();
   const christmas = appearance === "christmas";
   return (
-    <div className={`stemforge-app studio-theme flex min-h-screen flex-col ${christmas ? "studio-light christmas-theme" : `studio-${appearance}`}`}>
+    <div className={`stemforge-app studio-theme inline-studio flex min-h-screen flex-col ${christmas ? "studio-light christmas-theme" : `studio-${appearance}`}`}>
       <a
         href="#main"
         onClick={(e) => {

@@ -8,7 +8,7 @@ import { useTrackRoom } from "../hooks/useTrackRoom";
 import StemDownloads from "../components/StemDownloads";
 import TrackComments from "../components/TrackComments";
 import ShareMixButton from "../components/ShareMixButton";
-import { ListeningColumns, RelatedTracks } from "../components/ListeningColumns";
+import { ListeningColumns, RelatedTracks, useListeningCatalog } from "../components/ListeningColumns";
 import { decodeSharedMix } from "../lib/sharedMix";
 import { withDemoStemLabels } from "../lib/demoTrack";
 
@@ -121,6 +121,12 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
   }, [trackId, nonce, engine, sharedMix]);
 
   const { status, track, error, notFound } = view;
+  const catalog = useListeningCatalog(status === "success");
+  const trackIndex = catalog.findIndex(item => item._id === trackId);
+  const navigation = {
+    previous: trackIndex > 0 ? catalog[trackIndex - 1]._id : null,
+    next: trackIndex >= 0 ? catalog[trackIndex + 1]?._id : null,
+  };
 
   return (
     <div className="track-detail-page">
@@ -154,48 +160,50 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
       {status === "success" && (
         <ListeningColumns stemCount={track.stems.length} mixer={<>
           <BackLink />
-          <header className="studio-detail-header listening-title studio-reveal flex flex-wrap items-start justify-between gap-3 sm:gap-4">
-            <div className="flex min-w-0 gap-3 sm:flex-1 sm:items-center sm:gap-4">
-              <PlaybackArtwork track={track} state={state} />
-              <div className="min-w-0 space-y-2">
-                <h1 className="text-xl leading-tight font-semibold wrap-anywhere sm:text-3xl">{track.title}</h1>
+          <div className="listening-workbench">
+            <header className="studio-detail-header listening-title studio-reveal flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+              <div className="flex min-w-0 gap-3 sm:flex-1 sm:items-center sm:gap-4">
+                <PlaybackArtwork track={track} state={state} />
+                <div className="min-w-0 space-y-2">
+                  <h1 className="text-xl leading-tight font-semibold wrap-anywhere sm:text-3xl">{track.title}</h1>
 
-                <p className="flex min-w-0 items-center gap-2 text-sm text-graphite">
-                  {track.artist?.avatarUrl ? (
-                    <img src={track.artist.avatarUrl} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover" />
-                  ) : (
-                    <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-graphite text-[10px] font-bold text-paper">
-                      {(track.artist?.username ?? "?")[0].toUpperCase()}
-                    </span>
-                  )}
-                  <span className="truncate font-medium text-ink">{track.artist?.username ?? "Unknown author"}</span>
-                </p>
+                  <p className="flex min-w-0 items-center gap-2 text-sm text-graphite">
+                    {track.artist?.avatarUrl ? (
+                      <img src={track.artist.avatarUrl} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover" />
+                    ) : (
+                      <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-graphite text-[10px] font-bold text-paper">
+                        {(track.artist?.username ?? "?")[0].toUpperCase()}
+                      </span>
+                    )}
+                    <span className="truncate font-medium text-ink">{track.artist?.username ?? "Unknown author"}</span>
+                  </p>
 
-                <div className="flex flex-wrap gap-1.5">
-                  <Chip>{track.genre}</Chip>
-                  <Chip>{track.bpm} BPM</Chip>
-                  <Chip>Key {track.key}</Chip>
-                  <Chip>{track.stems.length} {track.stems.length === 1 ? "stem" : "stems"}</Chip>
-                  {!track.isPublic && <Chip>Private</Chip>}
+                  <div className="flex flex-wrap gap-1.5">
+                    <Chip>{track.genre}</Chip>
+                    <Chip>{track.bpm} BPM</Chip>
+                    <Chip>Key {track.key}</Chip>
+                    <Chip>{track.stems.length} {track.stems.length === 1 ? "stem" : "stems"}</Chip>
+                    {!track.isPublic && <Chip>Private</Chip>}
+                  </div>
                 </div>
               </div>
-            </div>
-            {track.isPublic && (
-              <ShareMixButton trackId={track._id} engine={engine} ready={state.status === "ready" && state.duration > 0} />
+              <div className="listening-track-actions">
+                <LikeButton trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount}
+                  liveCount={room.status === "connected" ? room.likesCount : null}
+                  membershipRevision={membershipRevision} onMutationStart={mutationStart} onMutationSettled={mutationSettled} />
+                {track.isPublic && (
+                  <ShareMixButton trackId={track._id} engine={engine} ready={state.status === "ready" && state.duration > 0} />
+                )}
+              </div>
+            </header>
+            {mixToken !== null && (!sharedMix || !track.isPublic) && (
+              <p role="status" className="text-sm text-graphite">This mix link is unavailable. The track opened with its default settings.</p>
             )}
-          </header>
-            <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-              <LikeButton trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount}
-                liveCount={room.status === "connected" ? room.likesCount : null}
-                membershipRevision={membershipRevision} onMutationStart={mutationStart} onMutationSettled={mutationSettled} />
-            </div>
-          {mixToken !== null && (!sharedMix || !track.isPublic) && (
-            <p role="status" className="text-sm text-graphite">This mix link is unavailable. The track opened with its default settings.</p>
-          )}
-          {state.mixRestored && (
-            <p role="status" className="text-sm text-graphite">Shared mix loaded. Press Play to listen.</p>
-          )}
-          <MixerPanel engine={engine} state={state} stemCount={track.stems.length} />
+            {state.mixRestored && (
+              <p role="status" className="text-sm text-graphite">Shared mix loaded. Press Play to listen.</p>
+            )}
+            <MixerPanel engine={engine} state={state} stemCount={track.stems.length} navigation={navigation} />
+          </div>
         </>}>
           <section className="listening-about" aria-labelledby="listening-about-heading">
             <h2 id="listening-about-heading">About the track</h2>
@@ -216,7 +224,7 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
             <TrackComments trackId={track._id} engine={engine} canSeek={state.status === "ready" && state.duration > 0} />
           )}
           <StemDownloads track={track} />
-          <RelatedTracks key={trackId} trackId={trackId} />
+          <RelatedTracks trackId={trackId} catalog={catalog} />
         </ListeningColumns>
       )}
     </div>

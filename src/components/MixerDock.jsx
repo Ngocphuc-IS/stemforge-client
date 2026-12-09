@@ -47,9 +47,9 @@ export default function MixerDock({ controls }) {
       }}
       onBlur={event => resetDock(event.currentTarget)}
     >
-      {controls.map(({ key, icon, label, help, target, pressed, onClick }) => (
-        <button key={key} type="button" className="mixer-dock-button"
-          aria-label={help || label} title={help || label} aria-pressed={pressed} onClick={onClick}>
+      {controls.map(({ key, icon, label, help, target, pressed, disabled, onClick }) => (
+        <button key={key} type="button" data-control={key} className="mixer-dock-button"
+          aria-label={help || label} title={help || label} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
           <span className="mixer-dock-face">
             <span className="mixer-dock-icon" aria-hidden="true">{icon ?? label}</span>
             <span className="mixer-dock-label" aria-hidden="true">{target ?? label}</span>

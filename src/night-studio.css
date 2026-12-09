@@ -230,7 +230,7 @@ a.night-featured-track:hover, a.night-featured-track:focus-visible { border-colo
 .studio-theme .mixer-dock-button[data-dock-nearest],
 .studio-theme .mixer-dock-button:focus-visible { z-index: 1; }
 .studio-theme .mixer-dock-button:active .mixer-dock-face { transform: translateY(var(--dock-lift, 0px)) scale(.94); transition-duration: 90ms; }
-.studio-theme .mixer-dock-button:first-child .mixer-dock-face,
+.studio-theme .mixer-dock-button[data-control="play"] .mixer-dock-face,
 .studio-theme .mixer-dock-button[aria-pressed="true"] .mixer-dock-face {
   background: var(--studio-action); color: var(--studio-on-action); border-color: var(--studio-action);
 }

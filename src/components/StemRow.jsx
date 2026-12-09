@@ -89,7 +89,7 @@ function Waveform({ stem, color, totalDuration, time, loop, onSeek }) {
 export default function StemRow({ stem, index, channelColor, totalDuration, time, loop, engine, onSeek }) {
   const color = channelColor ?? STEM_COLORS[index % STEM_COLORS.length];
   const toggle =
-    "inline-flex h-9 shrink-0 items-center gap-1 rounded-md border border-line bg-white px-2.5 text-xs font-semibold text-ink transition-colors hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper";
+    "stem-toggle inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-line bg-white px-2.5 text-xs font-semibold text-ink transition-colors hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper";
 
   return (
     <div
@@ -115,7 +115,6 @@ export default function StemRow({ stem, index, channelColor, totalDuration, time
             onClick={() => engine.toggleMute(stem.id)}
             className={toggle}
           >
-            <span aria-hidden="true" className={stem.muted ? "" : "invisible"}>✓</span>
             Mute
           </button>
           <button
@@ -125,7 +124,6 @@ export default function StemRow({ stem, index, channelColor, totalDuration, time
             onClick={() => engine.toggleSolo(stem.id)}
             className={toggle}
           >
-            <span aria-hidden="true" className={stem.solo ? "" : "invisible"}>✓</span>
             Solo
           </button>
           <input
