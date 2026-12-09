@@ -36,7 +36,7 @@ export default function PlaybackArtwork({ track, state }) {
       </div>
       <div className="playback-atmosphere" aria-hidden="true">
         <Bars />
-        <span>{playing ? audible ? "Playing" : "Muted" : "Ready"}</span>
+        {playing && !audible && <span>Muted</span>}
       </div>
     </div>
   );

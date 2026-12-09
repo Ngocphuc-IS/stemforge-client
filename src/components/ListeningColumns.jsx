@@ -8,9 +8,11 @@ export function ListeningColumns({ mixer, children, stemCount }) {
   useLayoutEffect(() => {
     const column = channel.current;
     function fit() {
-      column.parentElement.dataset.density = stemCount >= 4 || window.innerHeight <= 840 ? "compact" : "normal";
+      const height = window.innerHeight;
+      column.parentElement.dataset.density = height <= 690 ? "short" : stemCount >= 4 || height <= 840 ? "compact" : "normal";
       // If the controls cannot fit even at compact density, keep them reachable by page scroll.
-      column.dataset.pinned = String(column.getBoundingClientRect().height <= window.innerHeight - 28);
+      const pinTop = Number.parseFloat(getComputedStyle(column).getPropertyValue("--listening-pin-top"));
+      column.dataset.pinned = String(column.getBoundingClientRect().height + pinTop <= height - 1);
     }
     const resize = new ResizeObserver(fit);
     resize.observe(column);
@@ -30,22 +32,27 @@ export function ListeningColumns({ mixer, children, stemCount }) {
   );
 }
 
-export function RelatedTracks({ trackId }) {
+export function useListeningCatalog(enabled) {
   const [tracks, setTracks] = useState([]);
   useEffect(() => {
+    if (!enabled) return;
     const request = new AbortController();
-    apiFetch("/api/tracks?limit=4", { auth: "none", signal: request.signal })
+    apiFetch("/api/tracks?limit=24", { auth: "none", signal: request.signal })
       .then(({ data }) => {
         if (!request.signal.aborted && Array.isArray(data)) {
-          setTracks(data.filter(track => track.isPublic && track._id !== trackId).slice(0, 3));
+          setTracks(data.filter(track => track.isPublic));
         }
       })
       .catch(() => {
         // Suggestions are optional. A list error must leave the mixer and track metadata usable.
       });
     return () => request.abort();
-  }, [trackId]);
+  }, [enabled]);
+  return tracks;
+}
 
+export function RelatedTracks({ trackId, catalog }) {
+  const tracks = catalog.filter(track => track._id !== trackId).slice(0, 3);
   if (!tracks.length) return null;
   return (
     <section className="related-listening" aria-labelledby="related-listening-heading">
