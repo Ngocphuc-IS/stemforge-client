@@ -12,7 +12,7 @@ function usePlaybackActivity(state) {
   const visible = useSyncExternalStore(subscribeVisibility, visibleSnapshot, serverSnapshot);
   const hasSolo = state.stems.some(stem => stem.solo);
   const audible = state.masterVolume > 0 && state.stems.some(stem => !stem.error && !stem.muted && stem.volume > 0 && (!hasSolo || stem.solo));
-  return { active: state.playing && audible && visible, playing: state.playing };
+  return { active: state.playing && audible && visible, audible, playing: state.playing };
 }
 
 function Bars() {
@@ -27,12 +27,16 @@ export function PlaybackPulse({ state }) {
 }
 
 export default function PlaybackArtwork({ track, state }) {
-  const { active, playing } = usePlaybackActivity(state);
+  const { active, audible, playing } = usePlaybackActivity(state);
   return (
     <div className="playback-artwork" data-active={active} data-playing={playing}>
       <div className="playback-disc">
         <div className="playback-cover"><CoverArt track={track} className="aspect-square w-full rounded-lg" /></div>
         <span className="playback-orbit" aria-hidden="true" />
+      </div>
+      <div className="playback-atmosphere" aria-hidden="true">
+        <Bars />
+        {playing && !audible && <span>Muted</span>}
       </div>
     </div>
   );

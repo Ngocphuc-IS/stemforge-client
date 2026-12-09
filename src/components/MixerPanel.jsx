@@ -136,7 +136,7 @@ function MixerWorkspace({ engine, state, navigation }) {
         <div className="grid items-center gap-3 border-t border-white/20 pt-3 md:grid-cols-[18rem_minmax(0,1fr)]">
           <LoopControls engine={engine} loop={loop} commitSeek={commitSeek} />
           <div className="min-w-0">
-            <div aria-hidden="true" className="relative mx-2 h-3 rounded-sm bg-white/15">
+            {loop.start !== null && <div aria-hidden="true" className="mixer-loop-markers relative mx-2 h-3 rounded-sm">
               {loop.end !== null && (
                 <span
                   className={`absolute inset-y-0 rounded-sm ${loop.enabled ? "bg-amber-200" : "bg-white/50"}`}
@@ -149,7 +149,7 @@ function MixerWorkspace({ engine, state, navigation }) {
               {loop.end !== null && (
                 <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white" style={{ left: `${endPercent}%` }} />
               )}
-            </div>
+            </div>}
             <input
               type="range"
               min="0"
