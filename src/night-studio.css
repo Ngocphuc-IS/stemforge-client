@@ -179,7 +179,11 @@ a.night-featured-track:hover, a.night-featured-track:focus-visible { border-colo
   background: radial-gradient(ellipse at 4% 14%, var(--studio-feature), transparent 66%), var(--color-paper);
 }
 .studio-theme .playback-artwork { width: 76px; padding-bottom: 28px; isolation: isolate; }
-.studio-theme .playback-cover { position: relative; border-radius: 10px; box-shadow: 0 8px 22px var(--studio-shadow); }
+.studio-theme .playback-disc { position: relative; animation: studio-orbit 7s linear infinite paused; }
+.studio-theme .playback-cover {
+  position: relative; overflow: hidden; border-radius: 50%; box-shadow: 0 8px 22px var(--studio-shadow);
+}
+.studio-theme .playback-cover > :first-child { border-radius: inherit; object-fit: cover; }
 .studio-theme .playback-artwork::before {
   content: ""; position: absolute; inset: -15% -28% 13%; z-index: -1; pointer-events: none; opacity: 0;
   background: radial-gradient(ellipse, #46dfb16b, transparent 66%);
@@ -187,13 +191,14 @@ a.night-featured-track:hover, a.night-featured-track:focus-visible { border-colo
 }
 .studio-theme .playback-orbit {
   display: block; opacity: 0; position: absolute; inset: -5px -5px auto; aspect-ratio: 1; border: 1px solid var(--studio-signal);
-  border-radius: 50%; pointer-events: none; animation: studio-orbit 7s linear infinite paused; transition: opacity 220ms ease;
+  border-radius: 50%; pointer-events: none; transition: opacity 220ms ease;
 }
 .studio-theme .playback-orbit::before {
   content: ""; position: absolute; top: 13%; left: 13%; width: 7px; height: 7px; border-radius: 50%; background: var(--studio-action);
 }
-.studio-theme .playback-artwork[data-active="true"]::before,
-.studio-theme .playback-artwork[data-active="true"] .playback-orbit { opacity: 1; animation-play-state: running; }
+.studio-theme .playback-artwork[data-active="true"]::before { opacity: 1; animation-play-state: running; }
+.studio-theme .playback-artwork[data-active="true"] .playback-orbit { opacity: 1; }
+.studio-theme .playback-artwork[data-active="true"] .playback-disc { animation-play-state: running; }
 @keyframes studio-halo { to { transform: scale(1.2); } }
 @keyframes studio-orbit { to { transform: rotate(1turn); } }
 .studio-theme .playback-atmosphere {
