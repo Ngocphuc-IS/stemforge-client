@@ -1,5 +1,16 @@
 # StemForge client
 
+## UI consistency pass
+
+The library uses clearer heading weights, a readable 16px base, 44px primary
+navigation/Like/filter controls, visible card focus, and consistent rounded
+surfaces. Standard appearance includes a static four-channel signal above the
+live featured Track; Christmas keeps its own artwork. Search validation, session
+guards, Collection invalidation, upload, playback and realtime logic are retained.
+The pass uses guidance from [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)
+via its local Python CLI, adapted to the existing React/Tailwind brand. No design
+tool, dependency or external artwork is shipped with the application.
+
 ## Brand mark
 
 The header and favicon share `public/stemforge-mark.svg`: a high-contrast S
