@@ -1,30 +1,34 @@
 import { useSyncExternalStore } from "react";
 
 const STORAGE_KEY = "stemforge.appearance";
-const choices = new Set(["studio", "auto", "standard", "christmas"]);
+const choices = new Set(["dark", "light", "seasonal"]);
+const legacy = new Map([["studio", "dark"], ["standard", "light"], ["auto", "seasonal"], ["christmas", "seasonal"]]);
 const listeners = new Set();
-const seasonalChristmas = new Date().getMonth() === 11;
+
+function resolveAppearance(selected) {
+  return selected === "seasonal" ? (new Date().getMonth() === 11 ? "christmas" : "light") : selected;
+}
 
 function readPreference() {
   try {
     const value = window.localStorage.getItem(STORAGE_KEY);
-    return choices.has(value) ? value : "studio";
+    return choices.has(value) ? value : legacy.get(value) ?? "dark";
   } catch {
-    return "studio";
+    return "dark";
   }
 }
 
 // Keep the selection usable for this page even when storage is unavailable.
 let preference = readPreference();
 function syncDocumentAppearance() {
-  const active = preference === "auto" ? seasonalChristmas ? "christmas" : "standard" : preference;
+  const active = resolveAppearance(preference);
   document.documentElement.dataset.appearance = active;
-  document.documentElement.style.colorScheme = active === "studio" ? "dark" : "light";
+  document.documentElement.style.colorScheme = active === "dark" ? "dark" : "light";
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = active === "studio" ? "#101513" : "#1f3345";
+  if (meta) meta.content = active === "dark" ? "#0b0c10" : active === "light" ? "#f2f6fa" : "#1f3345";
 }
 const getSnapshot = () => preference;
-const getServerSnapshot = () => "studio";
+const getServerSnapshot = () => "dark";
 
 function notify() {
   for (const listener of listeners) listener();
@@ -62,13 +66,6 @@ export function useThemePreference() {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
-export function useChristmasSeason() {
-  const selected = useThemePreference();
-  return selected === "christmas" || (selected === "auto" && seasonalChristmas);
-}
-
 export function useAppearance() {
-  const selected = useThemePreference();
-  if (selected === "auto") return seasonalChristmas ? "christmas" : "standard";
-  return selected;
+  return resolveAppearance(useThemePreference());
 }

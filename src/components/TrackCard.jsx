@@ -12,7 +12,7 @@ export default function TrackCard({ track, showVisibility = false, onLikeSettled
   const avatar = track.artist?.avatarUrl ?? null;
 
   return (
-    <article className="track-card group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-paper transition-colors hover:border-ink">
+    <article className="track-card studio-card-reveal group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-paper transition-colors hover:border-ink">
       {/* The whole card opens the track. The Like button sits above this link (z-20). */}
       <a
         href={`#/tracks/${track._id}`}
@@ -20,8 +20,8 @@ export default function TrackCard({ track, showVisibility = false, onLikeSettled
         className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-offset-[-3px]!"
       />
 
-      <div className="relative">
-        <CoverArt track={track} className="aspect-square w-full" />
+      <div className="relative overflow-hidden">
+        <CoverArt track={track} className="track-card-cover aspect-square w-full" />
         <span aria-hidden="true" className="track-card-open pointer-events-none absolute right-2 bottom-2 z-[5] inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-semibold">
           <svg viewBox="0 0 16 16" className="h-3 w-3" fill="currentColor"><path d="M5 3v10l8-5Z" /></svg>
           Open mixer

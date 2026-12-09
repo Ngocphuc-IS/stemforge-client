@@ -123,7 +123,7 @@ export default function AppShell({ route, children }) {
   const appearance = useAppearance();
   const christmas = appearance === "christmas";
   return (
-    <div className={`stemforge-app flex min-h-screen flex-col ${christmas ? "christmas-theme" : appearance === "studio" ? "night-studio" : ""}`}>
+    <div className={`stemforge-app flex min-h-screen flex-col ${christmas ? "christmas-theme" : `studio-theme studio-${appearance}`}`}>
       <a
         href="#main"
         onClick={(e) => {
@@ -171,7 +171,7 @@ export default function AppShell({ route, children }) {
         {children}
       </main>
       {christmas && <footer className="christmas-footer"><div><HollySprig className="h-6 w-11 shrink-0" /><p>A season for sharing music.<span> Christmas at StemForge.</span></p><span aria-hidden="true">✦</span></div></footer>}
-      {appearance === "studio" && <footer className="night-footer"><span>StemForge</span><p>Hear every part. Make it yours.</p></footer>}
+      {!christmas && <footer className="night-footer"><span>StemForge</span><p>Hear every part. Make it yours.</p></footer>}
     </div>
   );
 }

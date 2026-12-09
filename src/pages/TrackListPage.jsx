@@ -34,7 +34,7 @@ function Skeleton() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4" aria-busy="true" aria-label="Loading tracks">
       {Array.from({ length: 8 }, (_, i) => (
-        <div key={i} className="animate-pulse overflow-hidden rounded-md border border-line bg-paper">
+        <div key={i} className="studio-skeleton overflow-hidden rounded-2xl border border-line bg-paper">
           <div className="aspect-square bg-chalk" />
           <div className="space-y-2 p-3">
             <div className="h-4 w-3/4 rounded bg-chalk" />
@@ -122,6 +122,7 @@ export default function TrackListPage() {
             </p>
           )}
         </div>
+        {loading && tracks.length > 0 && <div className="studio-loading-line" role="status" aria-label="Updating tracks" />}
 
         {loading && tracks.length === 0 && (
           <>
@@ -165,7 +166,7 @@ export default function TrackListPage() {
 
         {tracks.length > 0 && status !== "error" && (
           <div
-            className={`grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 ${loading ? "opacity-50" : ""}`}
+            className={`studio-track-grid grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 ${loading ? "opacity-70" : ""}`}
           >
             {tracks.map((t) => (
               <TrackCard key={t._id} track={t} />

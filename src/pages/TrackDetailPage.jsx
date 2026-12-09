@@ -127,12 +127,12 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
       <BackLink />
 
       {status === "loading" && (
-        <div className="flex animate-pulse items-center gap-4" aria-busy="true" aria-label="Loading track">
-          <div className="aspect-square w-16 shrink-0 rounded-md bg-paper sm:w-24" />
+        <div className="studio-skeleton flex items-center gap-4 rounded-2xl border border-line bg-paper p-4" aria-busy="true" aria-label="Loading track">
+          <div className="aspect-square w-16 shrink-0 rounded-md bg-stone sm:w-24" />
           <div className="flex-1 space-y-3 pt-2">
-            <div className="h-8 w-2/3 rounded bg-paper" />
-            <div className="h-4 w-1/3 rounded bg-paper" />
-            <div className="h-4 w-1/2 rounded bg-paper" />
+            <div className="h-8 w-2/3 rounded bg-stone" />
+            <div className="h-4 w-1/3 rounded bg-stone" />
+            <div className="h-4 w-1/2 rounded bg-stone" />
           </div>
         </div>
       )}
@@ -156,7 +156,7 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
 
       {status === "success" && (
         <div className="space-y-5 pb-8">
-          <header className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+          <header className="studio-detail-header studio-reveal flex flex-wrap items-start justify-between gap-3 sm:gap-4">
             <div className="flex min-w-0 gap-3 sm:flex-1 sm:items-center sm:gap-4">
               <PlaybackArtwork track={track} state={state} />
               <div className="min-w-0 space-y-2">
@@ -193,7 +193,7 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
           {state.mixRestored && (
             <p role="status" className="text-sm text-graphite">Shared mix loaded. Press Play to listen.</p>
           )}
-          <MixerPanel engine={engine} state={state} />
+          <MixerPanel engine={engine} state={state} stemCount={track.stems.length} />
           {track.isPublic && (
             <TrackComments trackId={track._id} engine={engine} canSeek={state.status === "ready" && state.duration > 0} />
           )}

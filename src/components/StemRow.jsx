@@ -39,7 +39,7 @@ function Waveform({ stem, color, totalDuration, time, loop, onSeek }) {
 
   return (
     <div
-      className="relative h-16 cursor-pointer overflow-hidden rounded-sm border border-line bg-chalk/50"
+      className="stem-waveform relative h-16 cursor-pointer overflow-hidden rounded-sm border border-line bg-chalk/50"
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         onSeek(((e.clientX - r.left) / r.width) * totalDuration);
@@ -72,13 +72,13 @@ function Waveform({ stem, color, totalDuration, time, loop, onSeek }) {
         />
       )}
       {/* playhead */}
-      <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-ink" style={{ left: `calc(${playedPct}% - 1px)` }} />
+      <div className="stem-playhead pointer-events-none absolute inset-y-0 w-0.5 bg-ink" style={{ left: `calc(${playedPct}% - 1px)` }} />
     </div>
   );
 }
 
-export default function StemRow({ stem, index, totalDuration, time, loop, engine, onSeek }) {
-  const color = STEM_COLORS[index % STEM_COLORS.length];
+export default function StemRow({ stem, index, channelColor, totalDuration, time, loop, engine, onSeek }) {
+  const color = channelColor ?? STEM_COLORS[index % STEM_COLORS.length];
   const toggle =
     "inline-flex h-9 shrink-0 items-center gap-1 rounded-md border border-line bg-white px-2.5 text-xs font-semibold text-ink transition-colors hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper";
 
