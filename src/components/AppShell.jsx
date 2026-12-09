@@ -2,11 +2,11 @@ import Logo from "./Logo";
 import { useAuth } from "../auth/useAuth";
 import { loginHref, registerHref } from "../auth/next";
 import { useAppearance } from "../hooks/useChristmasSeason";
-import { ChristmasLights, SantaHat, HollySprig } from "./ChristmasDecor";
+import StudioSeasonalDecor from "./StudioSeasonalDecor";
 import ThemeSwitcher from "./ThemeSwitcher";
 
 function NavItem({ label, href, active, soon }) {
-  const base = "inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl px-1 py-2 text-center text-xs leading-tight font-medium min-[360px]:text-[13px] sm:px-3 sm:text-sm";
+  const base = "inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl px-1 py-2 text-center text-xs leading-tight font-bold min-[360px]:text-[13px] sm:px-3 sm:text-sm";
   if (soon) {
     return (
       <span
@@ -151,7 +151,6 @@ export default function AppShell({ route, children, home = false }) {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-4 md:py-5">
           <a href="#/" aria-label="StemForge home" className="relative rounded-sm">
             <Logo />
-            {christmas && <SantaHat />}
           </a>
           <nav aria-label="Main" className="site-nav grid w-full min-w-0 grid-cols-5 gap-1 md:flex md:w-auto md:flex-wrap md:items-center md:gap-2">
             <NavItem label="Home" href="#/" active={home} />
@@ -161,7 +160,7 @@ export default function AppShell({ route, children, home = false }) {
             <NavItem label="My collection" href="#/my-collection" active={route === "my-collection"} />
           </nav>
         </div>
-        {christmas && <ChristmasLights className="christmas-header-lights" />}
+        {christmas && <StudioSeasonalDecor />}
       </header>
 
       <main
@@ -171,8 +170,7 @@ export default function AppShell({ route, children, home = false }) {
       >
         {children}
       </main>
-      {christmas && <footer className="christmas-footer"><div><HollySprig className="h-6 w-11 shrink-0" /><p>A season for sharing music.<span> Christmas at StemForge.</span></p><span aria-hidden="true">✦</span></div></footer>}
-      {!christmas && <footer className="night-footer"><span>StemForge</span><p>Hear every part. Make it yours.</p></footer>}
+      <footer className="night-footer"><span>StemForge</span><p>Hear every part. Make it yours.</p></footer>
     </div>
   );
 }

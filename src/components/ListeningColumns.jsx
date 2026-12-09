@@ -2,13 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
 import CoverArt from "./CoverArt";
 
-export function ListeningColumns({ mixer, children }) {
+export function ListeningColumns({ mixer, children, stemCount }) {
   const channel = useRef(null);
 
   useLayoutEffect(() => {
     const column = channel.current;
     function fit() {
-      // A short viewport or a long error message must stay reachable by normal page scroll.
+      column.parentElement.dataset.density = stemCount >= 4 || window.innerHeight <= 840 ? "compact" : "normal";
+      // If the controls cannot fit even at compact density, keep them reachable by page scroll.
       column.dataset.pinned = String(column.getBoundingClientRect().height <= window.innerHeight - 28);
     }
     const resize = new ResizeObserver(fit);
@@ -19,10 +20,10 @@ export function ListeningColumns({ mixer, children }) {
       resize.disconnect();
       window.removeEventListener("resize", fit);
     };
-  }, []);
+  }, [stemCount]);
 
   return (
-    <div className="listening-columns">
+    <div className="listening-columns" data-stem-count={stemCount}>
       <div className="listening-mixer" ref={channel}>{mixer}</div>
       <aside className="listening-notes" aria-label="Track information">{children}</aside>
     </div>
