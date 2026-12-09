@@ -23,81 +23,6 @@
   --reel-accent: #ffd297;
   --reel-haze: #752624;
 }
-.preview-home { min-width: 0; isolation: isolate; overflow: clip; }
-.preview-home-content {
-  width: min(100% - 2.8rem, 1160px);
-  margin-inline: auto;
-  padding-block: clamp(48px, 9vh, 100px);
-  min-height: min(660px, 74svh);
-  display: grid;
-  grid-template-columns: minmax(0, 1.17fr) minmax(0, .83fr);
-  align-items: center;
-  gap: clamp(22px, 5.5vw, 80px);
-}
-.preview-home {
-  background:
-    radial-gradient(ellipse at 74% 40%, var(--reel-haze), transparent 64%),
-    repeating-linear-gradient(90deg, transparent 0 calc(10vw - 1px), color-mix(in srgb, var(--reel-line) 25%, transparent) calc(10vw - 1px) 10vw);
-}
-.preview-home h1 {
-  color: var(--reel-ink);
-  font-size: clamp(3rem, 7vw, 6.75rem);
-  line-height: .94;
-  letter-spacing: -.08em;
-  font-weight: 850;
-  padding: .04em .08em .17em 0;
-}
-.preview-home h1 em { color: var(--reel-accent); font-style: normal; }
-.preview-home p { max-width: 34ch; color: var(--reel-ink); margin: 7px 0 24px; }
-.preview-deck {
-  position: relative;
-  width: min(100%, 420px);
-  display: grid;
-  place-items: center;
-  padding: 6% 15% 6% 5%;
-  aspect-ratio: 1.2;
-  transform: rotate(-7deg);
-  border-radius: 18px;
-  border: 1px solid color-mix(in srgb, var(--reel-line) 74%, white);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--reel-ink) 17%, var(--reel-paper)), var(--reel-paper));
-  box-shadow: 0 24px 56px #0006;
-}
-.preview-deck .reel-record { width: 100%; }
-.preview-tonearm {
-  position: absolute;
-  top: 11%;
-  right: 12%;
-  height: 56%;
-  width: 3%;
-  background: linear-gradient(90deg,#536f6c,#d3e6de 48%,#415b56);
-  border-radius: 8px;
-  transform: rotate(19deg);
-  transform-origin: top;
-}
-.preview-tonearm::before {
-  content: "";
-  position: absolute;
-  top: -14px;
-  left: 50%;
-  translate: -50%;
-  width: clamp(16px, 5.5vw, 44px);
-  aspect-ratio: 1;
-  background: radial-gradient(circle,#6e8b85 0 17%,#202a29 19% 45%,#94ada7 49%,#3b5150 63%);
-  border-radius: 50%;
-}
-.preview-ribbon { overflow: clip; border-block: 1px solid var(--reel-line); }
-.preview-ribbon-motion {
-  display: flex;
-  width: max-content;
-  animation: preview-marquee 23s linear infinite;
-  color: var(--reel-accent);
-  padding: 9px 0;
-  font-size: .77rem;
-  font-weight: 750;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-}
-@keyframes preview-marquee { to { transform: translateX(-25%); } }
 .record-reel {
   position: relative;
   min-height: calc(100svh + var(--reel-travel, 0px));
@@ -246,9 +171,6 @@
 .reel-status { position: absolute; inset: 31% 12% auto; text-align: center; z-index: 4; }
 .reel-status button { margin-top: 10px; }
 @media (max-width: 690px) {
-  .preview-home-content { grid-template-columns: minmax(0, 1fr); width: calc(100% - 36px); min-height: auto; }
-  .preview-home h1 { font-size: clamp(2.9rem, 11vw, 4.6rem); }
-  .preview-deck { width: min(85%, 380px); margin: 8px auto 10px; }
   .records-preview { --record-size: clamp(124px, min(47vw, 25svh), 220px); }
   .record-reel-frame { --reel-span: max(205px, 64vw); }
   .reel-slide { top: 23svh; gap: clamp(14px, 3.1svh, 26px); }
@@ -259,7 +181,7 @@
   .reel-track-copy h3 { font-size: clamp(1.2rem, 4.6vw, 2.35rem); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .preview-ribbon-motion,.reel-record { animation: none; }
+  .reel-record { animation: none; }
   .reel-main-link { transition: none; }
 }
 
@@ -269,26 +191,6 @@
   background: transparent;
   border-bottom: 1px dotted var(--color-line);
 }
-.stemforge-app .preview-home { position: relative; }
-.preview-home-content { position: relative; }
-.preview-home .preview-ribbon { border-block: 1px dotted var(--reel-line); }
-.preview-home h1 { padding-bottom: .19em; }
-.preview-home .preview-deck {
-  animation: deck-arrive 980ms cubic-bezier(.16,1,.3,1) both;
-}
-.preview-home .preview-home-content > div:first-child {
-  animation: home-arrive 760ms cubic-bezier(.16,1,.3,1) both;
-}
-@keyframes deck-arrive {
-  from { opacity:0;translate:32px 33px;rotate:-8deg; }
-  to { opacity:1;translate:none;rotate:none; }
-}
-@keyframes home-arrive {
-  from { opacity:0;translate:0 22px; }
-  to { opacity:1;translate:none; }
-}
-.listening-home-lights { position:absolute; top:0; inset-inline:0; width:100%; pointer-events:none; }
-.listening-home-holly { position:absolute; right:-10px; bottom:-11px; width:22%; }
 .reel-heading { border-bottom-style:dotted; }
 .reel-returning .reel-slides {
   animation: reel-reenter 680ms cubic-bezier(.16,1,.3,1) both;
@@ -304,6 +206,7 @@
 .listening-mixer,.listening-notes {
   min-width:0;
   display:grid;
+  grid-template-columns:minmax(0,1fr);
   align-content:start;
   gap:12px;
 }
@@ -345,6 +248,26 @@
   .listening-mixer .stem-channel button { padding-inline:5px; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .preview-home :is(.preview-home-content > div,.preview-deck),
   .reel-returning .reel-slides { animation:none; }
+}
+
+/* A short desktop keeps the left column at its natural size without adding an inner scrollbar. */
+@media (min-width:900px) and (max-height:840px) {
+  .listening-mixer { gap: 7px; }
+  .listening-mixer > a { min-height: 35px; }
+  .studio-theme .listening-mixer .listening-title { gap: 7px; padding: 8px 10px; }
+  .listening-mixer .listening-title h1 { font-size: clamp(1.15rem, 2.2vw, 1.55rem); }
+  .listening-mixer .listening-title .playback-artwork { width: 60px; padding-bottom: 18px; }
+  .listening-mixer .listening-title .playback-atmosphere { font-size: .66rem; }
+  .listening-mixer [data-testid="track-room-status"] { line-height: 1.25; font-size: .81rem; }
+  .listening-mixer [data-testid="track-room-status"] p { margin-block: 1px; }
+  .listening-mixer .mixer-transport { display: grid; gap: 6px; padding: 7px 9px; }
+  .listening-mixer .mixer-transport > * { margin-block: 0; gap: 6px; }
+  .listening-mixer .mixer-transport > .border-t { padding-top: 4px; grid-template-columns: minmax(184px, 44%) minmax(0, 1fr); }
+  .studio-theme .listening-mixer .mixer-dock-button { min-height: 38px; width: 44px; }
+  .listening-mixer .mixer-transport fieldset button { min-height: 31px; padding-inline: 7px; }
+  .listening-mixer .stem-channel { gap: 8px; padding-block: 4px; }
+  .listening-mixer .stem-channel .mt-2 { margin-top: 3px; }
+  .listening-mixer .stem-channel button { height: 30px; }
+  .listening-mixer .stem-waveform { height: 42px; }
 }
