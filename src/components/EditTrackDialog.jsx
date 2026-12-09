@@ -3,14 +3,13 @@ import Modal from "./Modal";
 import TextField from "./TextField";
 import { useOwnerRequest } from "../hooks/useOwnerRequest";
 import { fetchTrackForEdit, isDone, readTrack, updateTrack } from "../lib/manageApi";
-import { buildPatch, serverFieldErrors, toForm, validateFields } from "../lib/trackFields";
+import { buildPatch, serverFieldErrors, STEM_NAME_MAX, toForm, validateFields } from "../lib/trackFields";
 
 const btn = "rounded-sm bg-ink px-5 py-2 text-sm font-medium text-paper hover:bg-black disabled:cursor-not-allowed disabled:opacity-50";
 const ghost = "rounded-sm border border-ink px-5 py-2 text-sm font-medium text-ink hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:border-line disabled:text-graphite/60 disabled:hover:bg-transparent";
 const NO_SERVER = { fields: {}, general: "" };
 
-// Edit the metadata of one of my tracks. Loads the full track first, saves only what changed,
-// and leaves the audio stem records intact.
+// Load the full track first and save only changed metadata and stem labels.
 export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
   const begin = useOwnerRequest();
   const formEl = useRef(null);
@@ -59,6 +58,14 @@ export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
     const value = ev.target.type === "checkbox" ? ev.target.checked : ev.target.value;
     setForm((f) => ({ ...f, [name]: value }));
     setServer((s) => ({ fields: { ...s.fields, [name]: undefined }, general: "" })); // the old server message is about the old value
+  };
+
+  const setStemName = (stemId, name) => {
+    setForm(current => ({
+      ...current,
+      stemNames: current.stemNames.map(stem => stem.stemId === stemId ? { ...stem, name } : stem),
+    }));
+    setServer(NO_SERVER);
   };
 
   async function submit(ev) {
@@ -132,6 +139,19 @@ export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
       {load.state === "ready" && (
         <form ref={formEl} onSubmit={submit} noValidate className="space-y-4">
           <TextField label="Title" value={form.title} onChange={set("title")} error={fieldError("title")} disabled={saving || gone} autoComplete="off" />
+          {form.stemNames.length > 0 && (
+            <fieldset className="rounded-xl border border-line px-3 pb-3">
+              <legend className="px-1 text-sm font-semibold text-ink">Stem names</legend>
+              <p className="mb-3 text-xs text-graphite">Rename the channels shown in your mixer.</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {form.stemNames.map(({ stemId, name }, index) => (
+                  <TextField key={stemId} label={`Stem ${index + 1} name`} value={name}
+                    onChange={event => setStemName(stemId, event.target.value)} error={fieldError(stemId)}
+                    maxLength={STEM_NAME_MAX} disabled={saving || gone} autoComplete="off" />
+                ))}
+              </div>
+            </fieldset>
+          )}
           <TextField label="Cover image URL" type="url" value={form.coverImageUrl} onChange={set("coverImageUrl")} error={fieldError("coverImageUrl")} disabled={saving || gone} hint="Use an HTTPS image link, or leave blank for a generated cover." autoComplete="off" />
           <TextField label="Genre" value={form.genre} onChange={set("genre")} error={fieldError("genre")} disabled={saving || gone} autoComplete="off" />
           <div className="grid gap-4 sm:grid-cols-2">

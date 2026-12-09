@@ -3,6 +3,7 @@
 // ASSUMED limits, confirm against the backend handover. BPM has no range here on purpose: the backend
 // accepts any finite positive number (96.5 is a valid BPM), so the form must not be stricter than the backend.
 export const META_LIMITS = { titleMax: 100, tagsMax: 10, descriptionMax: 1000 };
+export const STEM_NAME_MAX = 100;
 
 // A plain decimal like 96 or 96.5 that is finite and above 0. No hex, no exponent, no sign.
 export const isPositiveNumber = (text) => {
@@ -26,6 +27,7 @@ export function toForm(track) {
     coverImageUrl: track.coverImageUrl ?? "",
     isPublic: Boolean(track.isPublic),
     isDownloadable: Boolean(track.isDownloadable),
+    stemNames: (track.stems ?? []).map(({ stemId, name }) => ({ stemId, name })),
   };
 }
 
@@ -52,6 +54,11 @@ export function buildPatch(original, form) {
   for (const f of FIELDS) {
     if (JSON.stringify(before[f]) !== JSON.stringify(after[f])) patch[f] = after[f];
   }
+  const oldNames = new Map(original.stemNames.map(({ stemId, name }) => [stemId, name.trim()]));
+  const stemNames = form.stemNames
+    .map(({ stemId, name }) => ({ stemId, name: name.trim() }))
+    .filter(({ stemId, name }) => oldNames.get(stemId) !== name);
+  if (stemNames.length) patch.stemNames = stemNames;
   return patch;
 }
 
@@ -59,8 +66,13 @@ export function buildPatch(original, form) {
 // With `original`, only the fields the person changed are checked: a field they did not touch is never
 // a reason to block the save (an older track may hold values the form would not accept for a new one).
 export function validateFields(form, original) {
-  const check = original ? new Set(Object.keys(buildPatch(original, form))) : new Set(FIELDS);
+  const patch = original ? buildPatch(original, form) : null;
+  const check = new Set(patch ? Object.keys(patch) : FIELDS);
   const e = {};
+  for (const { stemId, name } of patch?.stemNames ?? []) {
+    if (!name) e[stemId] = "Enter a stem name.";
+    else if (name.length > STEM_NAME_MAX) e[stemId] = `Use at most ${STEM_NAME_MAX} characters.`;
+  }
   if (check.has("title")) {
     const title = form.title.trim();
     if (!title) e.title = "Enter a title.";
