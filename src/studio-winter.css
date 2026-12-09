@@ -377,30 +377,6 @@
   .stemforge-app.studio-theme .studio-masthead .site-header .site-nav a[aria-current="page"] { transform: none; }
 }
 
-/* Keep preview controls independent of the moving records. */
-.reel-preview-controls {
-  position: absolute;
-  z-index: 4;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  inset-inline: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 7px 14px;
-  color: var(--reel-ink);
-  font-size: .8rem;
-  text-align: center;
-}
-.reel-preview-controls button {
-  min-height: 38px;
-  padding: 6px 13px;
-  border: 1px solid var(--reel-line);
-  border-radius: 20px;
-  font-weight: 700;
-  background: var(--reel-paper);
-}
-.reel-preview-controls p { max-width: 36rem; }
 .resume-listening {
   max-width: 1160px;
   margin: 20px auto 12px;
@@ -425,7 +401,6 @@
 .resume-listening .tnum { flex-shrink: 0; font-size: .8rem; }
 @media (max-height: 560px) {
   .christmas-theme .reel-slide { top: 25svh; }
-  .reel-preview-controls { bottom: 4px; gap: 4px 10px; font-size: .7rem; }
 }
 
 .reel-heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 5px 14px; min-width: 0; max-width: 60%; }

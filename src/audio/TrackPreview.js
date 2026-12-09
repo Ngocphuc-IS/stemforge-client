@@ -1,4 +1,4 @@
-export const PREVIEW_SECONDS = 15;
+export const PREVIEW_SECONDS = 20;
 
 // Streaming previews are separate from the sample-aligned full mixer.
 // Only the selected public Track owns media elements; stop releases their downloads.
@@ -49,7 +49,7 @@ export class TrackPreview {
       this.#publish("error", track._id);
       return;
     }
-    const run = { track, media: [], cleanups: [], abort: new AbortController() };
+    const run = { track, media: [], cleanups: [], cycle: 0, abort: new AbortController() };
     this.run = run;
     this.#publish("loading", track._id);
     this.#start(run).catch(error => {
@@ -95,36 +95,60 @@ export class TrackPreview {
     }));
     if (this.run !== run) return;
     run.media.forEach(media => {
-      media.currentTime = 0;
       const failed = () => this.#finish(run, "error");
       media.addEventListener("error", failed);
       run.cleanups.push(() => media.removeEventListener("error", failed));
     });
-    run.start = setTimeout(() => this.#finish(run, "error"), 12_000);
-    // Start the cap before any stem plays, not after the slowest play acknowledgement.
-    run.end = setTimeout(() => this.#finish(run, "finished"), PREVIEW_SECONDS * 1000);
-    await Promise.all(run.media.map(async media => {
-      await media.play();
-      // A late play resolution cannot resurrect a superseded Track.
-      if (this.run !== run) media.pause();
-    }));
+    const durations = run.media.map((media, index) =>
+      Number.isFinite(media.duration) && media.duration > 0 ? media.duration : Number(run.track.stems[index].duration));
+    run.leaderIndex = durations.reduce((best, duration, index) => duration > durations[best] ? index : best, 0);
+    const longest = Math.max(...durations.filter(value => Number.isFinite(value) && value > 0));
+    run.seconds = Math.min(PREVIEW_SECONDS, longest > 0 ? longest : PREVIEW_SECONDS);
+    await this.#playCycle(run);
+  }
+  async #playCycle(run) {
     if (this.run !== run) return;
+    clearTimeout(run.end);
     clearTimeout(run.start);
-    this.#publish("playing", run.track._id);
-    const leaderIndex = run.track.stems.reduce((best, stem, index, stems) =>
-      Number(stem.duration) > Number(stems[best].duration) ? index : best, 0);
-    run.watch = setInterval(() => {
-      const leader = run.media[leaderIndex];
-      if (run.media.some(media => media.currentTime >= PREVIEW_SECONDS) || run.media.every(media => media.ended)) {
-        this.#finish(run, "finished");
-        return;
-      }
-      // Streaming is approximate; correct noticeable drift between original stems.
-      run.media.forEach(media => {
-        if (!media.ended && !media.seeking && Math.abs(media.currentTime - leader.currentTime) > 0.15) {
-          media.currentTime = leader.currentTime;
+    clearInterval(run.watch);
+    const cycle = ++run.cycle;
+    const current = () => this.run === run && run.cycle === cycle;
+    run.starting = true;
+    const repeat = () => {
+      if (!current()) return;
+      // Never overlap cycles if a stream has not acknowledged playback.
+      if (run.starting) { this.#finish(run, "error"); return; }
+      void this.#playCycle(run);
+    };
+    try {
+      run.media.forEach(media => { media.pause(); media.currentTime = 0; });
+      run.start = setTimeout(() => { if (current()) this.#finish(run, "error"); }, 12_000);
+      // Bound each cycle from its first play request, not its last acknowledgement.
+      run.end = setTimeout(repeat, run.seconds * 1000);
+      await Promise.all(run.media.map(async media => {
+        await media.play();
+        if (!current()) media.pause();
+      }));
+      if (!current()) return;
+      clearTimeout(run.start);
+      run.starting = false;
+      this.#publish("playing", run.track._id);
+      run.watch = setInterval(() => {
+        if (!current()) return;
+        const leader = run.media[run.leaderIndex];
+        if (run.media.some(media => media.currentTime >= run.seconds) || run.media.every(media => media.ended)) {
+          repeat();
+          return;
         }
-      });
-    }, 200);
+        // Streaming is approximate; correct noticeable drift between original stems.
+        run.media.forEach(media => {
+          if (!media.ended && !media.seeking && Math.abs(media.currentTime - leader.currentTime) > 0.15) {
+            media.currentTime = leader.currentTime;
+          }
+        });
+      }, 200);
+    } catch (error) {
+      if (current()) this.#finish(run, error.name === "NotAllowedError" ? "blocked" : "error");
+    }
   }
 }
