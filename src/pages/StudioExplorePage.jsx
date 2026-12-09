@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
-import { ChristmasLights, HollySprig } from "../components/ChristmasDecor";
-import { useAppearance } from "../hooks/useChristmasSeason";
+import StudioHome from "../components/StudioHome";
 
 const limit = 6;
 let cachedTracks;
@@ -14,32 +13,6 @@ function rememberReel(index) {
 const getViewportStep = () => Math.max(310, window.innerHeight * 0.68);
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function Home() {
-  const seasonal = useAppearance() === "christmas";
-  return (
-    <section className="preview-home">
-      {seasonal && <><div className="christmas-snow" aria-hidden="true" /><ChristmasLights className="listening-home-lights" /></>}
-      <div className="preview-home-content">
-        <div>
-          <h1>{seasonal ? <>Deck the<br /><em>decks.</em></> : <>Hear every layer.<br /><em>Make it yours.</em></>}</h1>
-          <p>Pick a track, isolate its stems, and build a mix of your own.</p>
-          <a href="#/explore" className="reel-main-link">Explore tracks <span aria-hidden="true">↓</span></a>
-        </div>
-        <div className="preview-deck" aria-hidden="true">
-          <div className="reel-record"><span className="record-label home-label" /><i className="record-center" /></div>
-          <div className="preview-tonearm" />
-          {seasonal && <HollySprig className="listening-home-holly" />}
-        </div>
-      </div>
-      <div className="preview-ribbon" aria-hidden="true">
-        <div className="preview-ribbon-motion">{[0, 1, 2, 3].map(key => (
-          <span key={key}>Find a track &nbsp; ✦ &nbsp; Isolate a stem &nbsp; ✦ &nbsp; Make a mix &nbsp; ✦ &nbsp; Share it &nbsp; ✦ &nbsp;</span>
-        ))}</div>
-      </div>
-    </section>
-  );
-}
 
 function RecordLabel({ track }) {
   const [imageFailed, setImageFailed] = useState(false);
@@ -190,7 +163,7 @@ export default function StudioExplorePage({ explore }) {
 
   return (
     <div className="records-preview">
-      <Home />
+      <StudioHome />
       <section className="record-reel" aria-labelledby="record-reel-heading" ref={zone}>
         <div className="record-reel-frame" ref={stage} onKeyDown={onKeyDown}>
           <header className="reel-heading">
