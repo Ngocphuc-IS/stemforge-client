@@ -31,7 +31,7 @@ body {
   background: var(--color-chalk);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -42,11 +42,11 @@ h3 {
   font-family: var(--font-display);
 }
 
-/* Section titles: light, wide-set capitals. */
+/* Keep secondary page headings legible at compact sizes. */
 .caps {
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  font-weight: 300;
+  letter-spacing: 0.045em;
+  font-weight: 500;
 }
 
 /* Visible keyboard focus everywhere. */
@@ -65,6 +65,30 @@ input[type="range"] {
   accent-color: var(--color-ink);
 }
 
+/* The library keeps one brand in both appearances: legible type, calm surfaces
+   and predictable controls. Artwork is decorative, with no animation or requests. */
+.stemforge-app input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.stemforge-app textarea { font-size: 1rem; }
+.account-strip select { min-height: 36px; }
+.studio-hero { background: #e9efec; }
+.studio-eyebrow { margin: 0; color: #365e50; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.studio-title-accent { color: #28644e; }
+.studio-featured { min-width: 0; padding: 16px; border: 1px solid #c7d5ce; border-radius: 24px; background: #f6faf6; }
+.studio-signal { display: flex; height: 44px; align-items: center; justify-content: center; gap: 6px; margin: 0 12px 16px; }
+.studio-signal span { flex: 1; max-width: 12px; min-height: 6px; border-radius: 8px; background: var(--color-drums); }
+.studio-signal span:nth-child(4n + 2) { background: var(--color-bass); }
+.studio-signal span:nth-child(4n + 3) { background: var(--color-chords); }
+.studio-signal span:nth-child(4n) { background: var(--color-lead); }
+.track-card { box-shadow: 0 3px 12px #1f334507; }
+.track-card:hover { box-shadow: 0 6px 20px #1f334511; }
+.track-card-open { background: var(--color-paper); color: var(--color-ink); box-shadow: 0 2px 8px #1f33451a; }
+.track-card:hover .track-card-open { background: var(--color-ink); color: var(--color-paper); }
+.browse-workspace input[type="search"] { box-shadow: 0 2px 8px #1f334505; }
+@media (min-width: 1024px) {
+  .studio-featured { padding: 24px; }
+  .studio-signal { height: 84px; margin-bottom: 24px; gap: 9px; }
+}
+
 /* December's music-room palette. Decorations are static, inline SVG and never
    intercept controls; the normal theme remains unchanged outside December. */
 .christmas-theme {
@@ -74,7 +98,7 @@ input[type="range"] {
 }
 .christmas-theme .account-strip { background: #102f29; }
 .christmas-theme .site-header { background: #faf5eb; border-color: #d3c7ae; z-index: 20; }
-.christmas-theme .site-header nav a[aria-current="page"] { color: #1a4637; border-color: #b63d43; }
+.christmas-theme .site-header nav a[aria-current="page"] { color: #1a4637; background: #e4ebdc; box-shadow: none; }
 .christmas-header-lights { position: absolute; left: 0; bottom: -14px; width: 100%; height: 28px; pointer-events: none; z-index: 2; }
 .christmas-bulb { filter: drop-shadow(0 0 4px #f9d88c80); }
 .christmas-logo-hat { position: absolute; left: -2px; top: -16px; width: 30px; height: 22px; transform: rotate(-8deg); pointer-events: none; }

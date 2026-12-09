@@ -3,12 +3,12 @@ import FilterCombobox from "./FilterCombobox";
 import ActiveTrackFilters from "./ActiveTrackFilters";
 
 const field =
-  "w-full rounded-sm border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-graphite/70 focus:border-ink";
+  "min-h-11 w-full rounded-lg border border-line bg-white px-3 py-2 text-base text-ink placeholder:text-graphite/80 focus:border-ink";
 
 function Field({ label, id, children, className = "" }) {
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1 block text-xs tracking-wide text-graphite">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-graphite sm:text-sm">{label}</label>
       {children}
     </div>
   );
@@ -26,7 +26,7 @@ export default function FilterBar({ values, applied, onChange, onRemove, bpmErro
   }
 
   return (
-    <section aria-label="Filters" className="rounded-md border border-line bg-paper p-3 sm:p-4">
+    <section aria-label="Filters" className="rounded-2xl border border-line bg-paper p-4 sm:p-5">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Field label="Genre" id={`${id}-genre`}>
           <FilterCombobox id={`${id}-genre`} className={field} value={values.genre} onChange={value => onChange({ ...values, genre: value })} placeholder="e.g. Pop" options={options.genres} describedBy={`${id}-genre-help`} />

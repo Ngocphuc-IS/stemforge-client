@@ -12,16 +12,20 @@ export default function TrackCard({ track, showVisibility = false, onLikeSettled
   const avatar = track.artist?.avatarUrl ?? null;
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-sm border border-line bg-paper transition-colors hover:border-ink">
+    <article className="track-card group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-paper transition-colors hover:border-ink">
       {/* The whole card opens the track. The Like button sits above this link (z-20). */}
       <a
         href={`#/tracks/${track._id}`}
         aria-label={`Open ${track.title}`}
-        className="absolute inset-0 z-10 rounded-sm focus-visible:outline-offset-[-3px]!"
+        className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-offset-[-3px]!"
       />
 
       <div className="relative">
         <CoverArt track={track} className="aspect-square w-full" />
+        <span aria-hidden="true" className="track-card-open pointer-events-none absolute right-2 bottom-2 z-[5] inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-semibold">
+          <svg viewBox="0 0 16 16" className="h-3 w-3" fill="currentColor"><path d="M5 3v10l8-5Z" /></svg>
+          Open mixer
+        </span>
         {showVisibility && typeof track.isPublic === "boolean" && (
           <span
             className={`pointer-events-none absolute left-2 top-2 z-[5] rounded-sm px-2 py-0.5 text-[11px] font-medium tracking-wide ${
@@ -33,12 +37,12 @@ export default function TrackCard({ track, showVisibility = false, onLikeSettled
         )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <h3 className="line-clamp-2 text-sm font-semibold leading-snug tracking-wide" title={track.title}>
+      <div className="flex flex-1 flex-col gap-2.5 p-3 sm:p-4">
+        <h3 className="line-clamp-2 text-sm font-semibold leading-snug wrap-anywhere sm:text-base" title={track.title}>
           {track.title}
         </h3>
 
-        <div className="flex items-center gap-2 text-sm text-graphite">
+        <div className="flex min-w-0 items-center gap-2 text-xs text-graphite sm:text-sm">
           {avatar ? (
             <img src={avatar} alt="" className="h-5 w-5 rounded-full object-cover" />
           ) : (
@@ -58,7 +62,7 @@ export default function TrackCard({ track, showVisibility = false, onLikeSettled
           <Chip>{track.key}</Chip>
         </div>
 
-        <div className="mt-auto flex items-center justify-between pt-1 text-xs text-graphite">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs font-medium text-graphite">
           <span>{track.stems.length} {track.stems.length === 1 ? "stem" : "stems"}</span>
           <span className="z-20">
             <LikeButton compact trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount} onMutationSettled={onLikeSettled} onMutationSuccess={onLikeSuccess} />

@@ -92,7 +92,8 @@ export default function TrackListPage() {
       <ExploreHero />
 
       <div className="mx-auto max-w-6xl px-4 pb-16">
-      <div className="space-y-3 pt-5 sm:pt-6">
+      <div className="browse-workspace space-y-3 pt-5 sm:pt-6">
+        <label htmlFor="track-search-title" className="block text-sm font-semibold text-ink">Find a track</label>
         <div className="relative">
           <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-graphite" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
@@ -106,7 +107,7 @@ export default function TrackListPage() {
             maxLength={100}
             value={draft.q}
             onChange={(e) => setDraft({ ...draft, q: e.target.value })}
-            className="w-full rounded-sm border border-line bg-white py-3.5 pl-12 pr-4 text-sm text-ink placeholder:text-graphite/70 focus:border-ink"
+            className="min-h-14 w-full rounded-xl border border-line bg-white py-3.5 pl-12 pr-4 text-base text-ink placeholder:text-graphite/80 focus:border-ink"
           />
         </div>
         <FilterBar values={draft} onChange={setDraft} bpmError={bpmError} bpmErrors={bpm.errors} applied={applied} onRemove={removeFilters} onClear={clearAll} options={options} />
@@ -114,7 +115,7 @@ export default function TrackListPage() {
 
       <section id="tracks" className="mt-6 scroll-mt-4 sm:mt-8" aria-live="polite">
         <div className="mb-4 flex items-baseline justify-between">
-          <h2 id="tracks-heading" tabIndex={-1} className="caps text-lg">All tracks</h2>
+          <h2 id="tracks-heading" tabIndex={-1} className="text-xl font-semibold tracking-tight sm:text-2xl">All tracks</h2>
           {status === "success" && pagination && (
             <p className="tnum text-sm text-graphite">
               {pagination.total} {pagination.total === 1 ? "track" : "tracks"}
