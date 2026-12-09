@@ -4,6 +4,13 @@ import { formatTime } from "../lib/visual";
 import LoopControls from "./LoopControls";
 import StemRow from "./StemRow";
 import { PlaybackPulse } from "./PlaybackArtwork";
+import MixerDock from "./MixerDock";
+import { useAppearance } from "../hooks/useChristmasSeason";
+
+const studioColors = {
+  dark: ["#ffa293", "#b5c5ff", "#46dfb1", "#f4cd88"],
+  light: ["#ad3f32", "#425bb7", "#087058", "#845900"],
+};
 
 function PlayIcon() {
   return (
@@ -29,6 +36,7 @@ function StopIcon() {
 }
 
 function MixerWorkspace({ engine, state }) {
+  const appearance = useAppearance();
   const time = usePlaybackTime(engine, state);
   const { loop, duration } = state;
   // While the user drags the slider we show their value, and only seek once they pause (no restart storm).
@@ -74,33 +82,28 @@ function MixerWorkspace({ engine, state }) {
 
   const startPercent = (loop.start ?? 0) / duration * 100;
   const endPercent = (loop.end ?? 0) / duration * 100;
+  const playingLabel = state.playing ? "Pause" : "Play";
+  const playable = state.stems.filter(stem => !stem.error);
+  const [first, second] = playable;
+  const controls = [
+    { key: "play", icon: state.playing ? <PauseIcon /> : <PlayIcon />, label: playingLabel, onClick: togglePlayback },
+    { key: "stop", icon: <StopIcon />, label: "Stop", onClick: () => { setScrub(null); engine.stop(); } },
+  ];
+  if (appearance !== "christmas" && first) {
+    controls.push({ key: "mute", label: "Mute", target: first.name, help: `Quick mute ${first.name}`,
+      pressed: first.muted, onClick: () => engine.toggleMute(first.id) });
+  }
+  if (appearance !== "christmas" && second) {
+    controls.push({ key: "solo", label: "Solo", target: second.name, help: `Quick solo ${second.name}`,
+      pressed: second.solo, onClick: () => engine.toggleSolo(second.id) });
+  }
 
   return (
-    <div className="mixer-workspace rounded-lg border border-line bg-paper shadow-sm">
+    <div className="mixer-workspace studio-reveal rounded-lg border border-line bg-paper shadow-sm">
       <div className="mixer-transport relative z-20 space-y-3 rounded-t-lg bg-ink p-3 text-paper md:sticky md:top-0">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <MixerDock controls={controls} />
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label={state.playing ? "Pause" : "Play"}
-              title={state.playing ? "Pause (Space)" : "Play (Space)"}
-              onClick={togglePlayback}
-              className="mixer-play flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-paper text-ink hover:bg-white"
-            >
-              {state.playing ? <PauseIcon /> : <PlayIcon />}
-            </button>
-            <button
-              type="button"
-              aria-label="Stop"
-              title="Stop"
-              onClick={() => {
-                setScrub(null);
-                engine.stop();
-              }}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 text-paper hover:bg-white/10"
-            >
-              <StopIcon />
-            </button>
             <span data-testid="time" className="tnum whitespace-nowrap text-sm">
               {formatTime(scrub ?? time)} / {formatTime(duration)}
             </span>
@@ -116,8 +119,7 @@ function MixerWorkspace({ engine, state }) {
               value={state.masterVolume}
               onChange={(e) => engine.setMasterVolume(Number(e.target.value))}
               aria-label="Master volume"
-              className="w-20 sm:w-24"
-              style={{ accentColor: "#fafbfc" }}
+              className="mixer-range w-20 sm:w-24"
             />
           </label>
         </div>
@@ -147,8 +149,7 @@ function MixerWorkspace({ engine, state }) {
               onChange={(e) => setScrub(Number(e.target.value))}
               onBlur={commitSeek}
               aria-label="Seek"
-              className="block h-7 w-full min-w-0"
-              style={{ accentColor: "#fafbfc" }}
+              className="mixer-range block h-7 w-full min-w-0"
             />
             <div className="tnum flex justify-between px-2 text-xs text-paper/85" aria-hidden="true">
               <span>0:00</span>
@@ -164,6 +165,7 @@ function MixerWorkspace({ engine, state }) {
             key={stem.id}
             stem={stem}
             index={index}
+            channelColor={studioColors[appearance]?.[index]}
             totalDuration={duration}
             time={scrub ?? time}
             loop={loop}
@@ -177,15 +179,22 @@ function MixerWorkspace({ engine, state }) {
 }
 
 // Transport bar + one channel strip per stem. `engine` and `state` come from useMixer().
-export default function MixerPanel({ engine, state }) {
+export default function MixerPanel({ engine, state, stemCount = state.stems.length }) {
   const ready = state.status === "ready";
 
   return (
     <section aria-label="Mixer" className="mixer-panel space-y-3" data-playing={state.playing} data-has-solo={state.stems.some(stem => stem.solo)}>
       {state.status === "loading" && (
-        <p role="status" className="rounded-md border border-line bg-paper p-4 text-sm text-graphite">
-          Loading and decoding stems…
-        </p>
+        <div className="studio-skeleton rounded-xl border border-line bg-paper p-4" aria-busy="true">
+          <p role="status" className="text-sm text-graphite">Loading and decoding stems…</p>
+          <div aria-hidden="true" className="mt-3 space-y-2">
+            {Array.from({ length: stemCount }, (_, index) => (
+              <div key={index} className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-4">
+                <div className="h-3 rounded bg-stone" /><div className="h-9 rounded bg-stone" />
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       {state.warnings.length > 0 && (

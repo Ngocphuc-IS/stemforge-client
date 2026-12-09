@@ -1,31 +1,28 @@
 # StemForge client
 
-## Night Studio (approved concept 04)
+## Studio themes and motion
 
-Night Studio is the default everyday appearance: charcoal surfaces, mint actions,
-four stem accents, a live-metadata featured Track and deterministic ribbon cover
-fallbacks. Owner-supplied cover URLs remain authoritative; no Track or asset is
-rewritten. Light, Christmas and explicit Seasonal choices remain available and
-saved preferences are respected. Christmas artwork is not redesigned here.
-A small visual-only bootstrap resolves the appearance before paint without
-reading authentication/session data.
+Dark is the default everyday appearance. Near-black surfaces use mint and teal
+for actions and playback. Light shares the same layouts and uses cool neutral
+surfaces with deep teal controls. Both retain owner-supplied covers, plus ribbon
+fallbacks and four waveform colors. Seasonal selects the Christmas appearance
+in December and Light otherwise. Existing preferences map to Dark, Light or
+Seasonal, and the initial document color follows that preference before paint.
 
-Detail artwork and the mixer transport have decorative playback feedback. It
-follows the existing playing/mute/solo/master-volume state, pauses in hidden tabs,
-and becomes static with reduced motion. It is not an FFT, beat detector or real
-audio-level meter. Sixteen small CSS transform bars create no extra AudioContext,
-audio node, JavaScript animation loop or timer. Leaving Detail removes the
-visibility listeners along with the existing mixer cleanup. Playback, share-mix,
-Loop A-B, comments, download expiry and REST/session rules remain in their existing
-implementations.
+The [Goodmotion toolbar](https://goodmotion.vercel.app/section/interactive-macos-toolbar-effect)
+inspired the mixer dock. Its visible faces grow with pointer proximity using
+fixed hit areas. Keyboard focus gets the same feedback, touch gets a press
+effect, and reduced motion disables the movement. Quick controls target the first
+playable stem for Mute and the second for Solo. The channel controls remain
+available for every stem.
 
-The implementation adapts the accepted board using native SVG/CSS and the
-[Vibe motion restraint](https://github.com/teddiesloco/vibe-design-harness) and
-[Impeccable color-role guidance](https://github.com/pbakaus/impeccable) as references;
-no third-party design runtime or animation dependency is installed. The build
-measurement script now counts inline executable bootstrap scripts as well as
-the static import graph. Earlier byte checkpoints below retain their historical
-scope and values.
+Routes, track cards and audio loading have short reveals and skeletons. They
+follow the real load state and add no delay. Playback adds a decorative orbit and
+signal bars driven by Play, Mute, Solo, master volume and document visibility.
+The bars do not measure levels or beats. The effects use CSS transforms and the
+existing mixer state. There are no new audio nodes, animation dependencies or
+per-frame JavaScript loops. The build measurement includes the inline theme
+bootstrap.
 
 ## Progressive loading and compact mobile Explore
 
@@ -39,8 +36,7 @@ Below 640px, metadata filters start folded behind a keyboard-operable Filters
 button. Applied chips and validation errors stay visible, and collapsing never
 clears draft/applied conditions. Desktop fields stay expanded. Resizing or
 removing a chip cannot leave focus inside hidden controls. Four compact mobile
-navigation items and shorter heroes bring the Track list closer to the top;
-Standard and Christmas remain selectable.
+navigation items and shorter heroes bring the Track list closer to the top.
 
 Build-size checkpoint against `bcf5d6a` (Node 24.15.0, same API build setting):
 initial static JavaScript **403,674 → 274,276 bytes**; locally calculated gzip
@@ -62,8 +58,8 @@ node scripts/measure-build.mjs
 
 The library uses clearer heading weights, a readable 16px base, 44px primary
 navigation/Like/filter controls, visible card focus, and consistent rounded
-surfaces. Standard appearance includes a static four-channel signal above the
-live featured Track; Christmas keeps its own artwork. Search validation, session
+surfaces. The everyday appearances share a featured Track layout and Seasonal
+uses the existing Christmas artwork in December. Search validation, session
 guards, Collection invalidation, upload, playback and realtime logic are retained.
 The pass uses guidance from [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)
 via its local Python CLI, adapted to the existing React/Tailwind brand. No design
@@ -89,10 +85,8 @@ audio controls retain their normal behavior and readable surfaces.
 Artwork is inline SVG and static CSS: no external seasonal assets, extra
 dependencies, falling-snow layers or continuous animation. Decorative elements
 are hidden from assistive technology and cannot intercept pointer events.
-The theme selector in the top account strip offers **Standard**, which shows the
-ordinary compact layout, **Christmas** always shows the festive layout, and
-**Seasonal (auto)** (the default) uses Christmas in December. The choice is saved
-locally under `stemforge.appearance`, persists across routes/reloads and syncs
+Choose **Seasonal** in the top account strip to use Christmas in December. The
+choice is saved locally under `stemforge.appearance`, persists across routes/reloads and syncs
 between tabs. With storage blocked it still works for the current page. Changing
 theme updates both the header and Explore hero without reloading or remounting
 the mixer. Reduced-motion handling and keyboard focus are preserved.
@@ -101,8 +95,8 @@ the mixer. Reduced-motion handling and keyboard focus are preserved.
 
 Explore uses a compact introduction and dynamic featured Track card so the
 search/list start earlier on mobile. Browse tracks still scrolls to the list;
-reduced-motion preference is respected. December uses the Christmas sessions
-theme described above in place of the neutral hero.
+reduced-motion preference is respected. Choosing Seasonal in December shows
+the Christmas sessions hero.
 
 Applied-filter chips show title, genre, key, BPM range, tag and most-liked sort.
 Each chip removes only its own condition; removing BPM clears both bounds.

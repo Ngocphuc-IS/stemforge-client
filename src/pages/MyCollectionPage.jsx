@@ -15,7 +15,7 @@ function Skeleton() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4" aria-busy="true" aria-label="Loading your collection">
       {Array.from({ length: 8 }, (_, i) => (
-        <div key={i} className="animate-pulse overflow-hidden rounded-md border border-line bg-paper">
+        <div key={i} className="studio-skeleton overflow-hidden rounded-2xl border border-line bg-paper">
           <div className="aspect-square bg-chalk" />
           <div className="space-y-2 p-3">
             <div className="h-4 w-3/4 rounded bg-chalk" />
@@ -129,7 +129,7 @@ function CollectionList({ page }) {
       )}
 
       {tracks.length > 0 && status !== "error" && (
-        <div className={`grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 ${loading ? "opacity-50" : ""}`}>
+        <div className={`studio-track-grid grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 ${loading ? "opacity-50" : ""}`}>
           {tracks.map((t) => (
             // After a Like or Unlike the server decides what the list holds: ask it again.
             <TrackCard key={t._id} track={t} onLikeSettled={reload} onLikeSuccess={refreshAfterGone} />

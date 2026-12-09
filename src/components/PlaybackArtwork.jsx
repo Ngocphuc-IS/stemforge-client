@@ -30,7 +30,8 @@ export default function PlaybackArtwork({ track, state }) {
   const { active, audible, playing } = usePlaybackActivity(state);
   return (
     <div className="playback-artwork" data-active={active} data-playing={playing}>
-      <CoverArt track={track} className="aspect-square w-full rounded-lg" />
+      <div className="playback-cover"><CoverArt track={track} className="aspect-square w-full rounded-lg" /></div>
+      <span className="playback-orbit" aria-hidden="true" />
       <div className="playback-atmosphere" aria-hidden="true">
         <Bars />
         <span>{playing ? audible ? "Playing" : "Muted" : "Ready"}</span>
