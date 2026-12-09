@@ -1,23 +1,17 @@
 /* One studio surface runs behind the catalogue, listening room and account pages. */
 .stemforge-app {
-  --studio-grid-ink: #7893bb24;
+  --studio-grid-ink: #8eaee145;
   --studio-grid-glow: #1c325078;
-  --studio-frost-bar: #111923e0;
-  --studio-frost-nav: #131d29df;
   position: relative;
   isolation: isolate;
 }
 .stemforge-app.studio-light {
-  --studio-grid-ink: #536d961b;
+  --studio-grid-ink: #5278a334;
   --studio-grid-glow: #b5d3e69c;
-  --studio-frost-bar: #f3f9f9e8;
-  --studio-frost-nav: #f7fbfbe2;
 }
 .stemforge-app.christmas-theme {
-  --studio-grid-ink: #a4574627;
+  --studio-grid-ink: #a8514240;
   --studio-grid-glow: #e5ad854b;
-  --studio-frost-bar: #112f26ee;
-  --studio-frost-nav: #fff6e4ec;
 }
 .stemforge-app::before,
 .record-reel-frame::before {
@@ -48,15 +42,6 @@
 }
 @keyframes reel-ruler-drift { to { background-position: 64px 0, 0 0; } }
 
-.stemforge-app.studio-theme .account-strip {
-  background: var(--studio-frost-bar);
-  backdrop-filter: blur(15px) saturate(130%);
-}
-.stemforge-app.studio-theme .site-header {
-  background: var(--studio-frost-nav);
-  backdrop-filter: blur(15px) saturate(130%);
-}
-.stemforge-app.studio-theme .site-nav a { font-weight: 750; }
 .studio-dark .site-header .site-nav a { color: #eef3ff; }
 .studio-light:not(.christmas-theme) .site-header .site-nav a { color: #1a3247; }
 
@@ -104,16 +89,212 @@
 .studio-seasonal-decor[data-place="explore"] .garland { top: -14px; }
 .christmas-theme .reel-heading { min-height: clamp(74px, 12svh, 121px); padding-top: 15px; }
 .christmas-theme .reel-heading :is(h2,a) { text-shadow: 0 2px 10px #3c1418; }
-.christmas-theme .night-footer {
-  background: linear-gradient(105deg, #1a3b2fdf, #4b231fdf);
-  color: #fff3d6;
-  border-top: 1px dotted #dfba83;
-}
-.christmas-theme .night-footer :is(span,p) { color: inherit; }
-@media (min-width: 900px) {
-  .listening-columns:has(> .listening-mixer[data-pinned="true"]) { min-block-size: calc(100svh - 28px); }
-}
 @media (prefers-reduced-motion: reduce) {
   .stemforge-app::before,.record-reel-frame::before,.studio-theme .reel-ruler,
   .studio-theme .studio-home .opening::before,.studio-seasonal-decor * { animation: none !important; }
+}
+
+/* Keep the glass surface separate from the scene so the moving grid shows through it. */
+.stemforge-app {
+  --studio-glass: rgb(23 36 55 / 28%);
+  --studio-glass-edge: #a4c4e042;
+  --studio-scan: #678bc434;
+}
+.stemforge-app.studio-light {
+  --studio-glass: rgb(249 253 255 / 34%);
+  --studio-glass-edge: #607d9d45;
+  --studio-scan: #53a8be34;
+}
+.stemforge-app.christmas-theme {
+  --studio-glass: rgb(255 248 229 / 32%);
+  --studio-glass-edge: #9c69445e;
+  --studio-scan: #d484602f;
+}
+
+.studio-masthead {
+  position: relative;
+  z-index: 22;
+  width: min(1160px, calc(100% - 28px));
+  margin: 12px auto 9px;
+  border: 1px solid var(--studio-glass-edge);
+  border-radius: 19px;
+  background: linear-gradient(130deg, rgb(255 255 255 / 10%), transparent 52%), var(--studio-glass);
+  box-shadow: 0 10px 32px #15283c20, inset 0 1px 0 #ffffff45;
+  backdrop-filter: blur(5px) saturate(128%);
+}
+.stemforge-app.studio-theme .studio-masthead :is(.account-strip,.site-header) {
+  background: transparent;
+  backdrop-filter: none;
+  border-color: var(--studio-glass-edge);
+}
+.stemforge-app.studio-theme .studio-masthead .site-header { border-bottom: 0; }
+.studio-masthead .account-strip > div { min-height: 44px; }
+.christmas-theme .studio-masthead .account-strip :is(p,a,label,span,button) { color: #213d31; }
+.christmas-theme .studio-masthead .account-strip .theme-picker :is(button,span) { color: var(--picker-ink); }
+.christmas-theme .studio-masthead .account-strip :focus-visible { outline-color: #7b4b22; }
+.studio-masthead .site-nav a {
+  font-size: clamp(.8125rem, 3.4vw, 1rem);
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.studio-masthead .account-strip :is(p, a, button:not(.theme-trigger,.theme-option), span[class~="tracking-wide"]) {
+  font-size: .875rem;
+  font-weight: 650;
+}
+@media (max-width: 767px) {
+  .studio-masthead .site-nav { grid-template-columns: .82fr 1fr .92fr 1.06fr 1.2fr; }
+}
+@media (max-width: 420px) {
+  .studio-masthead { width: calc(100% - 14px); margin-top: 7px; border-radius: 14px; }
+  .studio-masthead .site-header > div { padding-inline: 7px; }
+  .studio-masthead .account-strip > div { padding-inline: 7px; }
+}
+
+/* The base grid travels one complete tile. A slower light sweep makes motion visible over neutral surfaces. */
+.stemforge-app::before,.record-reel-frame::before { inset: -48px; animation-duration: 7s; }
+.stemforge-app::before { mask-image: linear-gradient(black,#000c 70%,#0009); }
+.record-reel-frame::before { mask-image: radial-gradient(ellipse at 52% 42%,black 22%,#000c 77%,#0008); }
+.studio-theme .studio-home .opening::before { animation-duration: 7s; }
+.stemforge-app::after,.record-reel-frame::after,.studio-home .opening::after {
+  content: "";
+  inset: 0;
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(ellipse at 45% 55%, var(--studio-scan) 0%, transparent 59%);
+  animation: studio-light-pass 8.5s ease-in-out infinite alternate;
+}
+.stemforge-app::after { position: fixed; }
+@keyframes studio-light-pass {
+  from { transform: translateX(-23%); opacity: .40; }
+  to { transform: translateX(23%); opacity: 1; }
+}
+
+@media (min-width: 900px) {
+  .stemforge-app main[data-route="detail"] { padding-bottom: 0; }
+  .listening-columns:has(> .listening-mixer[data-pinned="true"]) {
+    min-block-size: calc(100dvh - 14px);
+  }
+  .listening-notes { padding-bottom: 20px; }
+  .listening-columns[data-density="short"] .listening-mixer { gap: 5px; }
+  .listening-columns[data-density="short"] .listening-mixer > a { min-height: 30px; }
+  .studio-theme .listening-columns[data-density="short"] .listening-title { padding-block: 5px; }
+  .listening-columns[data-density="short"] .listening-title .playback-artwork { width: 52px; padding-bottom: 14px; }
+  .listening-columns[data-density="short"] .listening-title [class~="space-y-2"] > * { margin-block: 0 3px; }
+  .listening-columns[data-density="short"] .mixer-transport { padding-block: 5px; gap: 4px; }
+  .studio-theme .listening-columns[data-density="short"] .mixer-dock-button { min-height: 34px; }
+  .listening-columns[data-density="short"] .mixer-transport fieldset button { min-height: 28px; }
+  .listening-columns[data-density="short"] .stem-channel { padding-block: 3px; }
+  .listening-columns[data-density="short"] .stem-channel button { height: 28px; }
+  .listening-columns[data-density="short"] .stem-waveform { height: 37px; }
+}
+@media (min-width: 900px) and (max-height: 630px) {
+  .listening-columns[data-density="short"] .listening-mixer { gap: 4px; }
+  .listening-columns[data-density="short"] .listening-title .playback-artwork { width: 48px; padding-bottom: 12px; }
+  .listening-columns[data-density="short"] .mixer-transport { padding-block: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stemforge-app::after,.record-reel-frame::after,.studio-home .opening::after { animation: none !important; }
+}
+
+/* Inline navigation uses the same surface as the scene underneath it. */
+.inline-studio {
+  --inline-hero-top: #131722;
+  --inline-hero-bottom: #111822;
+  --inline-hero-glow: #31466d65;
+}
+.inline-studio.studio-light {
+  --inline-hero-top: #edf5fb;
+  --inline-hero-bottom: #eaf2f9;
+  --inline-hero-glow: #9ebed982;
+}
+.inline-studio.christmas-theme {
+  --inline-hero-top: #651d18;
+  --inline-hero-bottom: #ac3b24;
+  --inline-hero-glow: #e8793e72;
+}
+.stemforge-app.inline-studio:has(.studio-home) {
+  background-image:
+    radial-gradient(ellipse at 74% 36%, var(--inline-hero-glow), transparent 67%),
+    linear-gradient(155deg, var(--inline-hero-top), var(--inline-hero-bottom) 73%);
+  background-size: 100% min(1000px, calc(100svh + 235px));
+  background-repeat: no-repeat;
+}
+/* The page itself paints one scene behind both navigation and hero. */
+.stemforge-app.inline-studio :is(.records-preview, .studio-home, .studio-home .opening) { background: transparent; }
+.stemforge-app.inline-studio .studio-home .opening::before, .stemforge-app.inline-studio .studio-home .opening::after { content: none; }
+.christmas-theme.inline-studio:has(.studio-home) { --studio-grid-ink: #ffd49b35; }
+.studio-masthead .brand-tagline { color: inherit; }
+.inline-studio .studio-masthead {
+  margin-block: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+}
+.stemforge-app.studio-theme.inline-studio .studio-masthead .account-strip {
+  border-bottom: 1px dotted color-mix(in srgb, currentColor 30%, transparent);
+}
+.christmas-theme.inline-studio:has(.studio-home) .studio-masthead :is(.brand-lockup, .site-nav a),
+.christmas-theme.inline-studio:has(.studio-home) .studio-masthead .account-strip :is(a, p, span, button) { color: #fff4df; }
+.christmas-theme.inline-studio:has(.studio-home) .studio-masthead .site-nav a:is(:hover, [aria-current="page"]) {
+  color: #fff8e6;
+  background: #ffda9935;
+  box-shadow: inset 0 -2px #f6cb7b;
+}
+
+/* The seasonal bridge shades into Explore. The waves and timing marks are painted above it. */
+.christmas-theme.inline-studio .studio-home .transition-band {
+  --dial: #ffce7f;
+  background: linear-gradient(168deg, #793125 0%, #56251f 50%, #421b1b 100%);
+}
+.christmas-theme.inline-studio .studio-home .transition-band::after {
+  z-index: -1;
+  opacity: .74;
+  background: radial-gradient(ellipse at 49% 44%, #f59b4627, transparent 72%);
+}
+.christmas-theme.inline-studio .studio-home .bridge-lines path { stroke-width: 2; opacity: .54; }
+.christmas-theme.inline-studio .studio-home .bridge-lines .bridge-line {
+  opacity: .99;
+  stroke: #ffdd96;
+  animation-duration: 4.9s;
+}
+.christmas-theme.inline-studio .studio-home .bridge-lines path:nth-child(3) {
+  stroke: #e8b170;
+  opacity: .38;
+}
+.christmas-theme.inline-studio .studio-home .tuning-rail { opacity: .8; }
+
+/* Track details and audio controls share one outer edge. */
+.listening-workbench {
+  min-width: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-paper);
+  box-shadow: 0 10px 25px var(--studio-shadow);
+}
+.studio-theme .listening-workbench .listening-title {
+  border: 0;
+  border-radius: 15px 15px 0 0;
+  border-bottom: 1px dotted var(--color-line);
+}
+.listening-track-actions { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.listening-track-actions > * { min-width: 0; }
+.studio-theme .listening-workbench .mixer-workspace {
+  border: 0;
+  border-radius: 0 0 15px 15px;
+  background: transparent;
+  box-shadow: none;
+}
+.studio-theme .listening-workbench .mixer-transport { border-radius: 0; }
+.listening-workbench .mixer-panel > :is([role="status"],[role="alert"],[aria-busy="true"]) { margin: 8px; }
+.stem-toggle { min-width: 3.6em; line-height: 1; }
+.mixer-dock-button:disabled { cursor: default; }
+.studio-theme .mixer-dock-button:disabled .mixer-dock-face { opacity: .42; transform: none; }
+.studio-theme .mixer-dock-button .mixer-dock-label { line-height: 1.15; }
+@media (max-width: 450px) {
+  .listening-track-actions { flex-basis: 100%; }
+  .listening-workbench .listening-title { padding: 10px; }
 }

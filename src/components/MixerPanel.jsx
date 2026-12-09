@@ -36,7 +36,18 @@ function StopIcon() {
   );
 }
 
-function MixerWorkspace({ engine, state }) {
+function SkipIcon({ previous = false }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+      <g transform={previous ? "translate(24 0) scale(-1 1)" : undefined}>
+        <path d="M5 5v14l11-7z" />
+        <rect x="17" y="5" width="3" height="14" rx="1" />
+      </g>
+    </svg>
+  );
+}
+
+function MixerWorkspace({ engine, state, navigation }) {
   const appearance = useAppearance();
   const time = usePlaybackTime(engine, state);
   const { loop, duration } = state;
@@ -84,20 +95,18 @@ function MixerWorkspace({ engine, state }) {
   const startPercent = (loop.start ?? 0) / duration * 100;
   const endPercent = (loop.end ?? 0) / duration * 100;
   const playingLabel = state.playing ? "Pause" : "Play";
-  const playable = state.stems.filter(stem => !stem.error);
-  const [first, second] = playable;
+  function skip(key, label, id) {
+    return {
+      key, label, help: key === "previous" ? "Previous track" : "Next track", icon: <SkipIcon previous={key === "previous"} />,
+      disabled: !id, onClick: () => { if (id) window.location.hash = "#/tracks/" + id; },
+    };
+  }
   const controls = [
+    ...(navigation ? [skip("previous", "Prev", navigation.previous)] : []),
     { key: "play", icon: state.playing ? <PauseIcon /> : <PlayIcon />, label: playingLabel, onClick: togglePlayback },
+    ...(navigation ? [skip("next", "Next", navigation.next)] : []),
     { key: "stop", icon: <StopIcon />, label: "Stop", onClick: () => { setScrub(null); engine.stop(); } },
   ];
-  if (first) {
-    controls.push({ key: "mute", label: "Mute", target: first.name, help: `Quick mute ${first.name}`,
-      pressed: first.muted, onClick: () => engine.toggleMute(first.id) });
-  }
-  if (second) {
-    controls.push({ key: "solo", label: "Solo", target: second.name, help: `Quick solo ${second.name}`,
-      pressed: second.solo, onClick: () => engine.toggleSolo(second.id) });
-  }
 
   return (
     <div className="mixer-workspace studio-reveal rounded-lg border border-line bg-paper shadow-sm">
@@ -180,7 +189,7 @@ function MixerWorkspace({ engine, state }) {
 }
 
 // Transport bar + one channel strip per stem. `engine` and `state` come from useMixer().
-export default function MixerPanel({ engine, state, stemCount = state.stems.length }) {
+export default function MixerPanel({ engine, state, stemCount = state.stems.length, navigation }) {
   const ready = state.status === "ready";
 
   return (
@@ -209,7 +218,7 @@ export default function MixerPanel({ engine, state, stemCount = state.stems.leng
         </ul>
       )}
 
-      {ready && state.duration > 0 && <MixerWorkspace engine={engine} state={state} />}
+      {ready && state.duration > 0 && <MixerWorkspace engine={engine} state={state} navigation={navigation} />}
 
       {ready && state.duration === 0 && (
         <p role="alert" className="rounded-md border border-drums/40 bg-white p-4 text-sm text-drums">

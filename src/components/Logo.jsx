@@ -11,7 +11,7 @@ export default function Logo() {
       <LogoMark decorative />
       <span className="flex min-w-0 flex-col gap-1.5">
         <span className="font-display text-[22px] leading-none tracking-[-0.045em] sm:text-2xl"><span className="font-medium">Stem</span><span className="font-semibold">Forge</span></span>
-        <span className="text-[8px] leading-none font-medium tracking-[0.16em] text-graphite">STEMS · MIX · SHARE</span>
+        <span className="brand-tagline text-[11px] leading-none font-bold tracking-[0.14em]">STEMS · MIX · SHARE</span>
       </span>
     </span>
   );
