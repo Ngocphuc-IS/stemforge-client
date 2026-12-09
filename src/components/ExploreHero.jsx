@@ -3,10 +3,10 @@ import CoverArt from "./CoverArt";
 import { fetchTrack } from "../lib/api";
 import { MIXER_DEMO_TRACK_ID } from "../lib/demoTrack";
 import { formatTime } from "../lib/visual";
-import { useChristmasSeason } from "../hooks/useChristmasSeason";
+import { useAppearance } from "../hooks/useChristmasSeason";
 import { ChristmasMusicArt, HollySprig } from "./ChristmasDecor";
 
-function FeaturedTrack() {
+function FeaturedTrack({ studio = false }) {
   const [view, setView] = useState({ status: "loading", track: null });
   useEffect(() => {
     const request = new AbortController();
@@ -25,6 +25,24 @@ function FeaturedTrack() {
   if (!track) return null;
   const count = track.stems.length;
   const duration = Math.max(...track.stems.map(stem => stem.duration));
+  if (studio) return (
+    <a href={`#/tracks/${track._id}`} className="night-featured-track group">
+      <CoverArt track={track} className="night-featured-cover" />
+      <div className="night-featured-copy">
+        <p className="night-kicker">Featured track</p>
+        <h2 className="wrap-anywhere">{track.title}</h2>
+        <p className="night-featured-author">by {track.artist?.username ?? "Unknown author"}</p>
+        <span className="night-mixer-cta"><svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3v10l8-5Z" /></svg>Try the mixer</span>
+        <p className="night-featured-meta">{count} {count === 1 ? "stem" : "stems"} · {formatTime(duration)}</p>
+      </div>
+      <svg className="night-hero-wave" aria-hidden="true" viewBox="0 0 240 90" fill="none">
+        {Array.from({ length: 48 }, (_, i) => {
+          const height = 8 + Math.sin(i * .62) ** 2 * (22 + Math.sin(i * .17) ** 2 * 48);
+          return <path key={i} d={`M${i * 5 + 2} ${45 - height / 2}v${height}`} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />;
+        })}
+      </svg>
+    </a>
+  );
   return (
     <a href={`#/tracks/${track._id}`} className="featured-track-card group flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-paper p-3 transition-colors hover:border-ink sm:gap-4 sm:p-4">
       <CoverArt track={track} className="h-12 w-12 shrink-0 rounded-sm sm:h-16 sm:w-16" />
@@ -39,13 +57,22 @@ function FeaturedTrack() {
 }
 
 export default function ExploreHero() {
-  const holiday = useChristmasSeason();
+  const appearance = useAppearance();
+  const holiday = appearance === "christmas";
   function browse() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const tracks = document.getElementById("tracks");
     document.getElementById("tracks-heading")?.focus({ preventScroll: true });
     tracks?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   }
+  if (appearance === "studio") return (
+    <section aria-label="Explore StemForge" className="night-hero">
+      <div className="night-hero-inner">
+        <div className="night-hero-heading"><h1>Explore</h1><button type="button" onClick={browse}>Browse tracks <span aria-hidden="true">↓</span></button></div>
+        <FeaturedTrack studio />
+      </div>
+    </section>
+  );
   if (holiday) return (
     <section aria-label="Explore StemForge" className="christmas-hero">
       <div className="christmas-hero-inner">

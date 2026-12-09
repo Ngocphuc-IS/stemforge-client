@@ -1,5 +1,32 @@
 # StemForge client
 
+## Night Studio (approved concept 04)
+
+Night Studio is the default everyday appearance: charcoal surfaces, mint actions,
+four stem accents, a live-metadata featured Track and deterministic ribbon cover
+fallbacks. Owner-supplied cover URLs remain authoritative; no Track or asset is
+rewritten. Light, Christmas and explicit Seasonal choices remain available and
+saved preferences are respected. Christmas artwork is not redesigned here.
+A small visual-only bootstrap resolves the appearance before paint without
+reading authentication/session data.
+
+Detail artwork and the mixer transport have decorative playback feedback. It
+follows the existing playing/mute/solo/master-volume state, pauses in hidden tabs,
+and becomes static with reduced motion. It is not an FFT, beat detector or real
+audio-level meter. Sixteen small CSS transform bars create no extra AudioContext,
+audio node, JavaScript animation loop or timer. Leaving Detail removes the
+visibility listeners along with the existing mixer cleanup. Playback, share-mix,
+Loop A-B, comments, download expiry and REST/session rules remain in their existing
+implementations.
+
+The implementation adapts the accepted board using native SVG/CSS and the
+[Vibe motion restraint](https://github.com/teddiesloco/vibe-design-harness) and
+[Impeccable color-role guidance](https://github.com/pbakaus/impeccable) as references;
+no third-party design runtime or animation dependency is installed. The build
+measurement script now counts inline executable bootstrap scripts as well as
+the static import graph. Earlier byte checkpoints below retain their historical
+scope and values.
+
 ## Progressive loading and compact mobile Explore
 
 Explore stays immediately available. Detail/mixer, Upload, My Tracks, Collection

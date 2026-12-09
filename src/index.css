@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./night-studio.css";
 
 /* StemForge design tokens.
    Every stem gets a channel colour (drums / bass / chords / lead) that is reused for
@@ -35,6 +36,9 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
+
+html[data-appearance="studio"] body { background-color: #101513; }
+.stemforge-app { background-color: var(--color-chalk); color: var(--color-ink); }
 
 h1,
 h2,

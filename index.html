@@ -3,7 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1f3345" />
+    <meta name="theme-color" content="#101513" />
+    <script>
+      // Resolve only the visual preference before paint; never read session data.
+      (() => {
+        let theme = "studio";
+        try {
+          const saved = localStorage.getItem("stemforge.appearance");
+          if (["studio", "standard", "christmas", "auto"].includes(saved)) theme = saved;
+        } catch { /* The default remains usable when storage is blocked. */ }
+        if (theme === "auto") theme = new Date().getMonth() === 11 ? "christmas" : "standard";
+        document.documentElement.dataset.appearance = theme;
+        document.documentElement.style.colorScheme = theme === "studio" ? "dark" : "light";
+        document.querySelector('meta[name="theme-color"]').content = theme === "studio" ? "#101513" : "#1f3345";
+      })();
+    </script>
     <meta name="description" content="StemForge shares music as separate stems. Solo, mute and mix every part of a track." />
     <link rel="icon" type="image/svg+xml" href="/stemforge-mark.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
