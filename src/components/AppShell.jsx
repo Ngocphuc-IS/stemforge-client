@@ -119,7 +119,7 @@ function ExpiredNotice() {
 }
 
 // route: "list" | "detail" | "mixer" | "my-tracks" | "my-collection" | "upload" | "login" | "register"
-export default function AppShell({ route, children }) {
+export default function AppShell({ route, children, home = false }) {
   const appearance = useAppearance();
   const christmas = appearance === "christmas";
   return (
@@ -153,8 +153,9 @@ export default function AppShell({ route, children }) {
             <Logo />
             {christmas && <SantaHat />}
           </a>
-          <nav aria-label="Main" className="site-nav grid w-full min-w-0 grid-cols-4 gap-1 md:flex md:w-auto md:flex-wrap md:items-center md:gap-2">
-            <NavItem label="Explore" href="#/" active={route === "list" || route === "detail"} />
+          <nav aria-label="Main" className="site-nav grid w-full min-w-0 grid-cols-5 gap-1 md:flex md:w-auto md:flex-wrap md:items-center md:gap-2">
+            <NavItem label="Home" href="#/" active={home} />
+            <NavItem label="Explore" href="#/explore" active={!home && ["studio-explore", "list", "detail"].includes(route)} />
             <NavItem label="Upload" href="#/upload" active={route === "upload"} />
             <NavItem label="My tracks" href="#/my-tracks" active={route === "my-tracks"} />
             <NavItem label="My collection" href="#/my-collection" active={route === "my-collection"} />
@@ -166,7 +167,7 @@ export default function AppShell({ route, children }) {
       <main
         id="main"
         tabIndex={-1}
-        className={`w-full flex-1 outline-none ${route === "list" ? "" : "mx-auto max-w-6xl px-4 pb-16"}`}
+        className={`w-full flex-1 outline-none ${["list", "studio-explore"].includes(route) ? "" : "mx-auto max-w-6xl px-4 pb-16"}`}
       >
         {children}
       </main>
