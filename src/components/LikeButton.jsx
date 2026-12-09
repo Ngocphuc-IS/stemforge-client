@@ -94,7 +94,7 @@ export default function LikeButton({ trackId, initialLiked, initialCount, compac
         aria-pressed={liked}
         aria-label={liked ? `Unlike (${displayedCount} likes)` : `Like (${displayedCount} likes)`}
         className={`flex items-center gap-1.5 rounded-full border transition-colors disabled:opacity-60 ${tone} ${
-          compact ? "px-2.5 py-1 text-xs font-medium" : "px-4 py-1.5 text-sm font-medium"
+          compact ? "min-h-11 min-w-11 justify-center px-2.5 py-2 text-xs font-medium" : "min-h-11 px-4 py-2 text-sm font-medium"
         }`}
       >
         <Heart filled={liked} />

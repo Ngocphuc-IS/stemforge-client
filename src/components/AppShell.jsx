@@ -6,7 +6,7 @@ import { ChristmasLights, SantaHat, HollySprig } from "./ChristmasDecor";
 import ThemeSwitcher from "./ThemeSwitcher";
 
 function NavItem({ label, href, active, soon }) {
-  const base = "py-2 text-[11px] tracking-[0.1em] whitespace-nowrap uppercase sm:text-xs sm:tracking-[0.2em]";
+  const base = "inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap";
   if (soon) {
     return (
       <span
@@ -26,8 +26,8 @@ function NavItem({ label, href, active, soon }) {
     <a
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`${base} border-b-2 transition-colors ${
-        active ? "border-ochre text-ink" : "border-transparent text-ink/70 hover:text-ink"
+      className={`${base} transition-colors ${
+        active ? "bg-ink text-paper shadow-sm" : "text-graphite hover:bg-stone hover:text-ink"
       }`}
     >
       {label}
@@ -35,7 +35,7 @@ function NavItem({ label, href, active, soon }) {
   );
 }
 
-const smallBtn = "whitespace-nowrap rounded-sm border border-white/30 px-2.5 py-0.5 text-xs tracking-wide text-paper hover:bg-white/10";
+const smallBtn = "inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-lg border border-white/40 px-3 py-1 text-xs font-medium text-paper hover:bg-white/10";
 
 function Avatar({ children }) {
   return (
@@ -93,7 +93,7 @@ function Account() {
       <a href={loginHref()} className={smallBtn}>
         Log in
       </a>
-      <a href={registerHref()} className="px-1 py-0.5 text-xs tracking-wide text-paper/90 underline underline-offset-2 hover:text-paper">
+      <a href={registerHref()} className="inline-flex min-h-9 items-center px-1 py-1 text-xs font-medium text-paper/90 underline underline-offset-2 hover:text-paper">
         Register
       </a>
     </div>
@@ -122,7 +122,7 @@ function ExpiredNotice() {
 export default function AppShell({ route, children }) {
   const christmas = useChristmasSeason();
   return (
-    <div className={`flex min-h-screen flex-col ${christmas ? "christmas-theme" : ""}`}>
+    <div className={`stemforge-app flex min-h-screen flex-col ${christmas ? "christmas-theme" : ""}`}>
       <a
         href="#main"
         onClick={(e) => {
@@ -147,12 +147,12 @@ export default function AppShell({ route, children }) {
       <ExpiredNotice />
 
       <header className="site-header relative border-b border-line bg-chalk">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-1 px-4 pt-4 pb-1 md:py-5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4 py-4 md:py-5">
           <a href="#/" aria-label="StemForge home" className="relative rounded-sm">
             <Logo />
             {christmas && <SantaHat />}
           </a>
-          <nav aria-label="Main" className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 sm:gap-x-7 md:pb-0">
+          <nav aria-label="Main" className="site-nav grid w-full min-w-0 grid-cols-2 gap-2 md:flex md:w-auto md:flex-wrap md:items-center">
             <NavItem label="Explore" href="#/" active={route === "list" || route === "detail"} />
             <NavItem label="Upload" href="#/upload" active={route === "upload"} />
             <NavItem label="My tracks" href="#/my-tracks" active={route === "my-tracks"} />
