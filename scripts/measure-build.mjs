@@ -29,10 +29,19 @@ const assets = summarize([...initial].sort());
 const sum = (items, field) => items.reduce((total, item) => total + item[field], 0);
 const js = assets.filter(asset => asset.file.endsWith(".js"));
 const allJs = summarize([...new Set(Object.values(manifest).map(item => item.file).filter(file => file.endsWith(".js")))]);
+const html = fs.readFileSync(path.join(dist, "index.html"), "utf8");
+const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  .filter(([, attributes]) => {
+    const type = attributes.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const value = (type?.[1] ?? type?.[2] ?? type?.[3] ?? "").toLowerCase();
+    return !/\bsrc\s*=/i.test(attributes) && ["", "module", "text/javascript", "application/javascript"].includes(value);
+  })
+  .map(([, , body]) => { const bytes = Buffer.from(body); return { bytes: bytes.length, gzipBytes: gzipSync(bytes).length }; });
 console.log(JSON.stringify({
-  method: "Vite manifest static import graph; gzip is locally calculated per file, not measured network transfer",
+  method: "Vite manifest static imports plus inline executable scripts; gzip is locally calculated per file/script, not measured network transfer",
   initialAssets: assets,
-  initialJavaScript: { bytes: sum(js, "bytes"), gzipBytes: sum(js, "gzipBytes"), files: js.length },
-  allJavaScript: { bytes: sum(allJs, "bytes"), gzipBytes: sum(allJs, "gzipBytes"), files: allJs.length },
+  inlineScripts: inline,
+  initialJavaScript: { bytes: sum(js, "bytes") + sum(inline, "bytes"), gzipBytes: sum(js, "gzipBytes") + sum(inline, "gzipBytes"), files: js.length, inlineScripts: inline.length },
+  allJavaScript: { bytes: sum(allJs, "bytes") + sum(inline, "bytes"), gzipBytes: sum(allJs, "gzipBytes") + sum(inline, "gzipBytes"), files: allJs.length, inlineScripts: inline.length },
   dynamicEntries: Object.values(manifest).filter(item => item.isDynamicEntry).map(item => item.src).sort(),
 }, null, 2));
