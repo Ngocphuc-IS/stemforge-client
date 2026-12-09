@@ -3,11 +3,10 @@ import { TrackPreview } from "../audio/TrackPreview";
 
 export function useTrackPreview(track, visible) {
   const [preview] = useState(() => new TrackPreview());
-  const [muted, setMuted] = useState(false);
   const snapshot = useSyncExternalStore(preview.subscribe, preview.getSnapshot);
 
   useEffect(() => {
-    if (!visible || muted || !track) return;
+    if (!visible || !track) return;
     // Avoid starting downloads for records crossed during a fast scroll.
     const timer = setTimeout(() => preview.select(track), 180);
     const retry = event => {
@@ -22,8 +21,8 @@ export function useTrackPreview(track, visible) {
       document.removeEventListener("keydown", retry);
       preview.stop();
     };
-  }, [preview, track, visible, muted]);
+  }, [preview, track, visible]);
 
   useEffect(() => () => preview.stop(), [preview]);
-  return { ...snapshot, muted, toggleMuted: () => setMuted(value => !value) };
+  return snapshot;
 }

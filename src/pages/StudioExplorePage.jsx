@@ -197,7 +197,7 @@ export default function StudioExplorePage({ explore }) {
     <div className="records-preview">
       <StudioHome />
       <section className="record-reel" aria-labelledby="record-reel-heading" ref={zone}>
-        <div className="record-reel-frame" ref={stage} onKeyDown={onKeyDown} data-preview-status={preview.muted ? "muted" : preview.status}>
+        <div className="record-reel-frame" ref={stage} onKeyDown={onKeyDown} data-preview-status={preview.status}>
           {seasonal && <StudioSeasonalDecor place="explore" />}
           <header className="reel-heading">
             <h2 id="record-reel-heading">Explore</h2>
@@ -212,17 +212,6 @@ export default function StudioExplorePage({ explore }) {
             <button className="reel-main-link" type="button" onClick={() => { setStatus("loading"); setAttempt(attempt + 1); }}>Try again</button>
           </div>}
           {status === "ready" && !tracks.length && <p className="reel-status">No public tracks yet.</p>}
-          {tracks.length > 0 && <div className="reel-preview-controls">
-            <button type="button" onClick={preview.toggleMuted} aria-pressed={preview.muted}>
-              {preview.muted ? "Unmute previews" : "Mute previews"}
-            </button>
-            <p role="status">{preview.muted ? "Previews muted" :
-              preview.status === "blocked" ? "Your browser paused audio. Click anywhere to allow previews." :
-              preview.status === "loading" ? "Loading preview..." :
-              preview.status === "playing" ? "Playing the first 15 seconds" :
-              preview.status === "finished" ? "Preview finished. Open the mixer to keep listening." :
-              preview.status === "error" ? "Preview unavailable. You can still open the mixer." : "15-second previews"}</p>
-          </div>}
           <div className="reel-ruler" aria-hidden="true" />
           <div className="reel-slides">
             {tracks.map((track, index) => <RecordSlide key={track._id} track={track} index={index} active={index === active} onOpen={event => rememberTrack(event, index)} />)}
