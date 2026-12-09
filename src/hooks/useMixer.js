@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MixerEngine } from "../audio/MixerEngine";
 
-export function useMixer() {
-  const ref = useRef(null);
-  if (!ref.current) ref.current = new MixerEngine();
-  const engine = ref.current;
+export function useMixer(onLeave) {
+  const [engine] = useState(() => new MixerEngine());
 
   const state = useSyncExternalStore(engine.subscribe, engine.getSnapshot);
 
-  // Close the AudioContext when leaving the page.
-  useEffect(() => () => engine.destroy(), [engine]);
+  const leaveCallback = useRef(onLeave);
+  useEffect(() => { leaveCallback.current = onLeave; }, [onLeave]);
+
+  // Capture the live position before destroy stops the shared AudioContext.
+  useEffect(() => () => {
+    try { leaveCallback.current?.(engine); }
+    finally { engine.destroy(); }
+  }, [engine]);
 
   return { engine, state };
 }

@@ -71,8 +71,8 @@
 .studio-seasonal-decor :is(.bulb, .light-halo) { animation: home-twinkle var(--tempo) var(--lag) ease-in-out infinite alternate; }
 .studio-seasonal-decor .light-halo { opacity: .4; }
 .studio-seasonal-decor[data-place="explore"] { inset: 0 0 auto; height: 100%; }
-.studio-seasonal-decor[data-place="explore"] .garland { top: -14px; }
-.christmas-theme .reel-heading { min-height: clamp(74px, 12svh, 121px); padding-top: 15px; }
+.studio-seasonal-decor[data-place="explore"] .garland { top: 12px; }
+.christmas-theme .reel-heading { min-height: clamp(112px, 16svh, 148px); padding-top: 48px; }
 .christmas-theme .reel-heading :is(h2,a) { text-shadow: 0 2px 10px #3c1418; }
 @media (prefers-reduced-motion: reduce) {
   .stemforge-app::before,.record-reel-frame::before,.studio-theme .reel-ruler,
@@ -363,21 +363,6 @@
   100% { transform: translate3d(var(--sway), calc(100svh + 50px), 0) rotate(100deg); opacity: 0; }
 }
 
-/* Small frost caps keep the warm Christmas palette visible beneath the ice. */
-.christmas-theme .studio-masthead::after,
-.christmas-theme .listening-workbench::before {
-  content: "";
-  position: absolute;
-  inset: 0 8px auto;
-  height: 10px;
-  z-index: 2;
-  pointer-events: none;
-  border-radius: 16px 16px 45% 40%;
-  background: radial-gradient(ellipse at 18% 0, #f6fdffe0, transparent 65%),
-    linear-gradient(180deg, #e5f6ffb8, #d7efff3d 55%, transparent);
-  filter: drop-shadow(0 2px 1px #6b95a333);
-}
-.christmas-theme .listening-workbench { position: relative; }
 .christmas-theme .studio-seasonal-decor .leaf {
   stroke: #d8eee4a6;
   stroke-width: 1.1;
@@ -390,4 +375,69 @@
   .seasonal-snow { display: none; }
   .stemforge-app.studio-theme .studio-masthead .site-header .site-nav a { transition: none; }
   .stemforge-app.studio-theme .studio-masthead .site-header .site-nav a[aria-current="page"] { transform: none; }
+}
+
+/* Keep preview controls independent of the moving records. */
+.reel-preview-controls {
+  position: absolute;
+  z-index: 4;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  inset-inline: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px 14px;
+  color: var(--reel-ink);
+  font-size: .8rem;
+  text-align: center;
+}
+.reel-preview-controls button {
+  min-height: 38px;
+  padding: 6px 13px;
+  border: 1px solid var(--reel-line);
+  border-radius: 20px;
+  font-weight: 700;
+  background: var(--reel-paper);
+}
+.reel-preview-controls p { max-width: 36rem; }
+.resume-listening {
+  max-width: 1160px;
+  margin: 20px auto 12px;
+  padding-inline: 16px;
+}
+.christmas-theme .resume-listening { margin-top: 42px; }
+.resume-listening a {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--studio-input-border);
+  border-radius: 14px;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  box-shadow: 0 4px 14px var(--studio-shadow);
+}
+.resume-listening svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--studio-signal); }
+.resume-listening a > span:first-of-type { min-width: 0; font-size: .75rem; }
+.resume-listening strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.resume-listening .tnum { flex-shrink: 0; font-size: .8rem; }
+@media (max-height: 560px) {
+  .christmas-theme .reel-slide { top: 25svh; }
+  .reel-preview-controls { bottom: 4px; gap: 4px 10px; font-size: .7rem; }
+}
+
+.reel-heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 5px 14px; min-width: 0; max-width: 60%; }
+.reel-heading .reel-resume-link { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid var(--reel-line); border-radius: 12px; font-size: .72rem; line-height: 1.25; background: var(--reel-paper); }
+.reel-resume-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+.reel-resume-link span { min-width: 0; }
+.reel-resume-link strong { display: block; max-width: min(26vw, 180px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.christmas-theme .reel-slide { top: max(150px, 16svh); }
+@media (max-width: 690px) {
+  .christmas-theme .reel-slide { top: max(150px, 23svh); }
+}
+@media (max-height: 560px) {
+  .christmas-theme .reel-slide { top: max(135px, 25svh); }
 }
