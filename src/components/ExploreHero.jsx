@@ -18,7 +18,16 @@ function FeaturedTrack({ studio = false }) {
     return () => request.abort();
   }, []);
 
-  if (view.status === "loading") return (
+  if (view.status === "loading") return studio ? (
+    <div aria-busy="true" aria-label="Loading featured track" className="night-featured-track studio-skeleton">
+      <div className="night-featured-cover bg-stone" />
+      <div className="space-y-3" aria-hidden="true">
+        <div className="h-3 w-28 max-w-full rounded bg-stone" />
+        <div className="h-6 w-4/5 rounded bg-stone" />
+        <div className="h-11 w-32 max-w-full rounded bg-stone" />
+      </div>
+    </div>
+  ) : (
     <div aria-busy="true" aria-label="Loading featured track" className="h-24 rounded-md border border-line bg-paper/60 motion-safe:animate-pulse" />
   );
   const track = view.track;
@@ -26,7 +35,7 @@ function FeaturedTrack({ studio = false }) {
   const count = track.stems.length;
   const duration = Math.max(...track.stems.map(stem => stem.duration));
   if (studio) return (
-    <a href={`#/tracks/${track._id}`} className="night-featured-track group">
+    <a href={`#/tracks/${track._id}`} className="night-featured-track studio-reveal group">
       <CoverArt track={track} className="night-featured-cover" />
       <div className="night-featured-copy">
         <p className="night-kicker">Featured track</p>
@@ -65,7 +74,7 @@ export default function ExploreHero() {
     document.getElementById("tracks-heading")?.focus({ preventScroll: true });
     tracks?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   }
-  if (appearance === "studio") return (
+  if (!holiday) return (
     <section aria-label="Explore StemForge" className="night-hero">
       <div className="night-hero-inner">
         <div className="night-hero-heading"><h1>Explore</h1><button type="button" onClick={browse}>Browse tracks <span aria-hidden="true">↓</span></button></div>
@@ -73,7 +82,7 @@ export default function ExploreHero() {
       </div>
     </section>
   );
-  if (holiday) return (
+  return (
     <section aria-label="Explore StemForge" className="christmas-hero">
       <div className="christmas-hero-inner">
         <div className="christmas-hero-copy">
@@ -87,26 +96,6 @@ export default function ExploreHero() {
           <FeaturedTrack />
         </div>
         <HollySprig className="christmas-hero-holly" />
-      </div>
-    </section>
-  );
-  return (
-    <section aria-label="Explore StemForge" className="studio-hero relative overflow-hidden border-b border-line">
-      <div className="mx-auto grid max-w-6xl gap-3 px-4 py-4 sm:gap-8 sm:py-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-10">
-        <div>
-          <p className="studio-eyebrow">The open stem library</p>
-          <h1 className="mt-3 max-w-xl text-3xl leading-[1.12] font-semibold tracking-[-0.045em] text-balance sm:text-4xl lg:text-5xl">Every track, <span className="studio-title-accent">taken apart</span></h1>
-          <p className="mt-4 max-w-sm text-base leading-relaxed text-graphite">Explore stems. <span className="hidden sm:inline">Solo a part. </span>Make it yours.</p>
-          <button type="button" onClick={browse} className="studio-browse mt-5 inline-flex min-h-11 items-center gap-5 rounded-xl bg-ink px-5 py-3 text-sm font-semibold text-paper hover:bg-black">
-            Browse tracks <span aria-hidden="true">↓</span>
-          </button>
-        </div>
-        <div className="studio-featured">
-          <div aria-hidden="true" className="studio-signal">
-            {[24, 44, 32, 68, 92, 48, 78, 100, 60, 86, 44, 72, 36, 60, 28, 44].map((height, index) => <span key={index} style={{ height: `${height}%` }} />)}
-          </div>
-          <FeaturedTrack />
-        </div>
       </div>
     </section>
   );

@@ -17,10 +17,14 @@ const MyCollectionPage = lazy(() => import("./pages/MyCollectionPage"));
 
 function PageLoading() {
   return (
-    <section role="status" aria-busy="true" className="mx-auto max-w-6xl py-10">
+    <section role="status" aria-busy="true" className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="text-xl font-semibold">Opening page…</h1>
       <p className="mt-2 text-sm text-graphite">Loading the tools you need.</p>
-      <div aria-hidden="true" className="mt-6 h-40 rounded-2xl border border-line bg-paper motion-safe:animate-pulse" />
+      <div aria-hidden="true" className="studio-skeleton mt-6 space-y-4 rounded-2xl border border-line bg-paper p-5">
+        <div className="h-6 w-2/5 rounded bg-stone" />
+        <div className="h-3 w-3/4 rounded bg-stone" />
+        <div className="h-16 rounded-xl bg-stone" />
+      </div>
     </section>
   );
 }
@@ -77,16 +81,18 @@ function Routes() {
     <AppShell route={route.name}>
       <RouteBoundary key={route.name}>
         <Suspense fallback={<PageLoading />}>
-          {route.name === "mixer" && <MixerTestPage />}
-          {route.name === "detail" && (
-            <TrackDetailPage key={`${route.trackId}-${who}-${route.mixToken ?? ""}`} trackId={route.trackId} mixToken={route.mixToken} />
-          )}
-          {route.name === "list" && <TrackListPage key={who} />}
-          {route.name === "my-tracks" && <MyTracksPage key={who} page={route.page} />}
-          {route.name === "my-collection" && <MyCollectionPage key={who} page={route.page} />}
-          {route.name === "upload" && <UploadPage key={who} />}
-          {route.name === "login" && <LoginPage next={route.next} registered={route.registered} />}
-          {route.name === "register" && <RegisterPage next={route.next} />}
+          <div className="studio-route studio-reveal">
+            {route.name === "mixer" && <MixerTestPage />}
+            {route.name === "detail" && (
+              <TrackDetailPage key={`${route.trackId}-${who}-${route.mixToken ?? ""}`} trackId={route.trackId} mixToken={route.mixToken} />
+            )}
+            {route.name === "list" && <TrackListPage key={who} />}
+            {route.name === "my-tracks" && <MyTracksPage key={who} page={route.page} />}
+            {route.name === "my-collection" && <MyCollectionPage key={who} page={route.page} />}
+            {route.name === "upload" && <UploadPage key={who} />}
+            {route.name === "login" && <LoginPage next={route.next} registered={route.registered} />}
+            {route.name === "register" && <RegisterPage next={route.next} />}
+          </div>
         </Suspense>
       </RouteBoundary>
     </AppShell>
