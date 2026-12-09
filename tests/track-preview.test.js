@@ -16,11 +16,14 @@ class Media extends EventTarget {
   autoReady = true;
   playError = null;
   playWait = null;
+  playCount = 0;
   load() { if (this.src && this.autoReady) queueMicrotask(() => this.dispatchEvent(new Event("canplay"))); }
   async play() {
+    this.playCount++;
     if (this.playError) throw this.playError;
     if (this.playWait) await this.playWait;
     this.paused = false;
+    this.ended = false;
   }
   pause() { this.paused = true; }
   removeAttribute(name) { if (name === "src") this.src = ""; }
@@ -31,7 +34,7 @@ function fixture(t, prepare = () => {}) {
   t.after(() => preview.stop());
   return { preview, media };
 }
-test("only the selected public Track streams, anonymously, with a fixed 15-second limit", async t => {
+test("only the selected public Track loops its first 20 seconds anonymously without recreating sources", async t => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { preview, media } = fixture(t);
   assert.equal(media.length, 0);
@@ -44,8 +47,14 @@ test("only the selected public Track streams, anonymously, with a fixed 15-secon
     assert.equal(item.currentTime, 0);
     assert.equal(item.paused, false);
   }
-  t.mock.timers.tick(15_000);
-  assert.equal(preview.getSnapshot().status, "finished");
+  for (let cycle = 2; cycle <= 4; cycle++) {
+    media.forEach(item => { item.currentTime = 19; });
+    t.mock.timers.tick(20_000); await flush();
+    assert.equal(preview.getSnapshot().status, "playing");
+    assert.equal(media.length, 4);
+    assert.ok(media.every(item => !item.paused && item.currentTime === 0 && item.playCount === cycle));
+  }
+  preview.stop();
   assert.ok(media.every(item => item.paused && item.src === ""));
 });
 test("switching records releases the old sources; selecting again starts from zero", async t => {
@@ -129,7 +138,7 @@ test("a media factory failure still tears down previously created sources", asyn
   assert.equal(item.paused, true);
   assert.equal(item.src, "");
 });
-test("stream timing stops at 15 seconds and corrects drift against the longest stem", async t => {
+test("stream timing wraps at 20 seconds and corrects drift against the longest stem", async t => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { preview, media } = fixture(t);
   preview.select(track()); await flush();
@@ -137,9 +146,10 @@ test("stream timing stops at 15 seconds and corrects drift against the longest s
   media[1].currentTime = 6;
   t.mock.timers.tick(200);
   assert.equal(media[1].currentTime, 7);
-  media[0].currentTime = 15;
-  t.mock.timers.tick(200);
-  assert.equal(preview.getSnapshot().status, "finished");
+  media[0].currentTime = 20;
+  t.mock.timers.tick(200); await flush();
+  assert.equal(preview.getSnapshot().status, "playing");
+  assert.ok(media.every(item => item.currentTime === 0 && item.playCount === 2));
 });
 
 test("a play promise that never settles has a bounded startup deadline", async t => {
@@ -151,7 +161,7 @@ test("a play promise that never settles has a bounded startup deadline", async t
   assert.ok(media.every(item => item.paused && !item.src));
 });
 
-test("a slower play acknowledgement cannot extend the preview beyond its first 15-second window", async t => {
+test("a slower play acknowledgement cannot extend the first 20-second cycle", async t => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   let resolve;
   const delayed = new Promise(done => { resolve = done; });
@@ -159,7 +169,38 @@ test("a slower play acknowledgement cannot extend the preview beyond its first 1
   preview.select(track("a", 2)); await flush();
   t.mock.timers.tick(11_000);
   resolve(); await flush();
-  t.mock.timers.tick(4_000);
-  assert.equal(preview.getSnapshot().status, "finished");
-  assert.ok(media.every(item => item.paused && !item.src));
+  t.mock.timers.tick(9_000); await flush();
+  assert.equal(preview.getSnapshot().status, "playing");
+  assert.ok(media.every(item => item.playCount === 2 && item.currentTime === 0));
+});
+
+test("Tracks shorter than 20 seconds loop at their actual duration without cutting off other stems early", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const { preview, media } = fixture(t, (item, index) => { item.duration = index ? 8 : 3; });
+  preview.select(track("short", 2)); await flush();
+  media[0].ended = true;
+  media[0].currentTime = 3;
+  media[1].currentTime = 4;
+  t.mock.timers.tick(200);
+  assert.equal(media[1].playCount, 1);
+  t.mock.timers.tick(7_800); await flush();
+  assert.equal(preview.getSnapshot().status, "playing");
+  assert.ok(media.every(item => item.playCount === 2 && item.currentTime === 0));
+});
+test("a delayed acknowledgement during a later loop cannot restart audio after leaving", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  let resolve;
+  const delayed = new Promise(done => { resolve = done; });
+  const { preview, media } = fixture(t);
+  preview.select(track("a", 1)); await flush();
+  media[0].playWait = delayed;
+  t.mock.timers.tick(20_000); await flush();
+  assert.equal(media[0].playCount, 2);
+  preview.stop();
+  resolve(); await flush();
+  assert.equal(preview.getSnapshot().status, "idle");
+  assert.equal(media[0].paused, true);
+  assert.equal(media[0].src, "");
+  t.mock.timers.tick(60_000); await flush();
+  assert.equal(media[0].playCount, 2);
 });
