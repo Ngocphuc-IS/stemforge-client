@@ -235,7 +235,8 @@
 .related-cover { width:44px;height:44px;flex:none;border-radius:50%; }
 @media (min-width:900px) {
   .listening-columns { grid-template-columns:minmax(0,1.87fr) minmax(255px,1fr); }
-  .listening-mixer[data-pinned="true"] { position:sticky;top:14px; }
+  .listening-mixer { --listening-pin-top: 14px; }
+  .listening-mixer[data-pinned="true"] { position:sticky;top:var(--listening-pin-top); }
   .studio-theme .listening-mixer .studio-detail-header { padding:10px 12px; }
   .listening-mixer .studio-detail-header .playback-artwork { width:76px;padding-bottom:21px; }
   .listening-mixer .mixer-transport { padding:9px 11px; }
@@ -250,21 +251,21 @@
 
 /* A short desktop keeps the left column at its natural size without adding an inner scrollbar. */
 @media (min-width:900px) {
-  .listening-columns[data-density="compact"] .listening-mixer { gap: 7px; }
-  .listening-columns[data-density="compact"] .listening-mixer > a { min-height: 35px; }
-  .studio-theme .listening-columns[data-density="compact"] .listening-mixer .listening-title { gap: 7px; padding: 8px 10px; }
-  .listening-columns[data-density="compact"] .listening-mixer .listening-title h1 { font-size: clamp(1.15rem, 2.2vw, 1.55rem); }
-  .listening-columns[data-density="compact"] .listening-mixer .listening-title .playback-artwork { width: 60px; padding-bottom: 18px; }
-  .listening-columns[data-density="compact"] .listening-mixer .listening-title .playback-atmosphere { font-size: .66rem; }
-  .listening-columns[data-density="compact"] .listening-mixer .mixer-transport { display: grid; gap: 6px; padding: 7px 9px; }
-  .listening-columns[data-density="compact"] .listening-mixer .mixer-transport > * { margin-block: 0; gap: 6px; }
-  .listening-columns[data-density="compact"] .listening-mixer .mixer-transport > .border-t { padding-top: 4px; grid-template-columns: minmax(184px, 44%) minmax(0, 1fr); }
-  .studio-theme .listening-columns[data-density="compact"] .listening-mixer .mixer-dock-button { min-height: 38px; width: 44px; }
-  .listening-columns[data-density="compact"] .listening-mixer .mixer-transport fieldset button { min-height: 31px; padding-inline: 7px; }
-  .listening-columns[data-density="compact"] .listening-mixer .stem-channel { gap: 8px; padding-block: 4px; }
-  .listening-columns[data-density="compact"] .listening-mixer .stem-channel .mt-2 { margin-top: 3px; }
-  .listening-columns[data-density="compact"] .listening-mixer .stem-channel button { height: 30px; }
-  .listening-columns[data-density="compact"] .listening-mixer .stem-waveform { height: 42px; }
+  .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer { gap: 7px; }
+  .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer > a { min-height: 35px; }
+  .studio-theme .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer .listening-title { gap: 7px; padding: 8px 10px; }
+  .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer .listening-title h1 { font-size: clamp(1.15rem, 2.2vw, 1.55rem); }
+  .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer .listening-title .playback-artwork { width: 60px; padding-bottom: 18px; }
+  .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer .listening-title .playback-atmosphere { font-size: .66rem; }
+  .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer .mixer-transport { display: grid; gap: 6px; padding: 7px 9px; }
+  .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer .mixer-transport > * { margin-block: 0; gap: 6px; }
+  .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer .mixer-transport > .border-t { padding-top: 4px; grid-template-columns: minmax(184px, 44%) minmax(0, 1fr); }
+  .studio-theme .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer .mixer-dock-button { min-height: 38px; width: 44px; }
+  .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer .mixer-transport fieldset button { min-height: 31px; padding-inline: 7px; }
+  .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer .stem-channel { gap: 8px; padding-block: 4px; }
+  .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer .stem-channel .mt-2 { margin-top: 3px; }
+  .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer .stem-channel button { height: 30px; }
+  .listening-columns:is([data-density="compact"],[data-density="short"]) .listening-mixer .stem-waveform { height: 42px; }
 }
 
 .studio-icon {

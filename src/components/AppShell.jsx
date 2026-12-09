@@ -135,42 +135,44 @@ export default function AppShell({ route, children, home = false }) {
         Skip to content
       </a>
 
-      <div className="account-strip bg-ink text-paper">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-3 px-4 py-1.5 sm:justify-between">
-          <p className="hidden text-xs tracking-wide text-paper/70 sm:block">Multi-track stem sharing</p>
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1">
-            <ThemeSwitcher />
-            <Account />
+      <div className="studio-masthead">
+        <div className="account-strip bg-ink text-paper">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-3 px-4 py-1.5 sm:justify-between">
+            <p className="hidden text-xs tracking-wide text-paper/70 sm:block">Multi-track stem sharing</p>
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1">
+              <ThemeSwitcher />
+              <Account />
+            </div>
           </div>
         </div>
+
+        <header className="site-header relative border-b border-line bg-chalk">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-4 md:py-5">
+            <a href="#/" aria-label="StemForge home" className="relative rounded-sm">
+              <Logo />
+            </a>
+            <nav aria-label="Main" className="site-nav grid w-full min-w-0 grid-cols-5 gap-1 md:flex md:w-auto md:flex-wrap md:items-center md:gap-2">
+              <NavItem label="Home" href="#/" active={home} />
+              <NavItem label="Explore" href="#/explore" active={!home && ["studio-explore", "list", "detail"].includes(route)} />
+              <NavItem label="Upload" href="#/upload" active={route === "upload"} />
+              <NavItem label="My tracks" href="#/my-tracks" active={route === "my-tracks"} />
+              <NavItem label="My collection" href="#/my-collection" active={route === "my-collection"} />
+            </nav>
+          </div>
+          {christmas && <StudioSeasonalDecor />}
+        </header>
       </div>
-
       <ExpiredNotice />
-
-      <header className="site-header relative border-b border-line bg-chalk">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-4 md:py-5">
-          <a href="#/" aria-label="StemForge home" className="relative rounded-sm">
-            <Logo />
-          </a>
-          <nav aria-label="Main" className="site-nav grid w-full min-w-0 grid-cols-5 gap-1 md:flex md:w-auto md:flex-wrap md:items-center md:gap-2">
-            <NavItem label="Home" href="#/" active={home} />
-            <NavItem label="Explore" href="#/explore" active={!home && ["studio-explore", "list", "detail"].includes(route)} />
-            <NavItem label="Upload" href="#/upload" active={route === "upload"} />
-            <NavItem label="My tracks" href="#/my-tracks" active={route === "my-tracks"} />
-            <NavItem label="My collection" href="#/my-collection" active={route === "my-collection"} />
-          </nav>
-        </div>
-        {christmas && <StudioSeasonalDecor />}
-      </header>
 
       <main
         id="main"
+        data-route={route}
         tabIndex={-1}
         className={`w-full flex-1 outline-none ${["list", "studio-explore"].includes(route) ? "" : "mx-auto max-w-6xl px-4 pb-16"}`}
       >
         {children}
       </main>
-      <footer className="night-footer"><span>StemForge</span><p>Hear every part. Make it yours.</p></footer>
+      {!christmas && route !== "detail" && <footer className="night-footer"><span>StemForge</span><p>Hear every part. Make it yours.</p></footer>}
     </div>
   );
 }

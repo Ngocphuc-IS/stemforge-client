@@ -8,9 +8,11 @@ export function ListeningColumns({ mixer, children, stemCount }) {
   useLayoutEffect(() => {
     const column = channel.current;
     function fit() {
-      column.parentElement.dataset.density = stemCount >= 4 || window.innerHeight <= 840 ? "compact" : "normal";
+      const height = window.innerHeight;
+      column.parentElement.dataset.density = height <= 690 ? "short" : stemCount >= 4 || height <= 840 ? "compact" : "normal";
       // If the controls cannot fit even at compact density, keep them reachable by page scroll.
-      column.dataset.pinned = String(column.getBoundingClientRect().height <= window.innerHeight - 28);
+      const pinTop = Number.parseFloat(getComputedStyle(column).getPropertyValue("--listening-pin-top"));
+      column.dataset.pinned = String(column.getBoundingClientRect().height + pinTop <= height - 1);
     }
     const resize = new ResizeObserver(fit);
     resize.observe(column);
