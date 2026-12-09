@@ -1,5 +1,36 @@
 # StemForge client
 
+## Progressive loading and compact mobile Explore
+
+Explore stays immediately available. Detail/mixer, Upload, My Tracks, Collection
+and account pages load on demand using React lazy routes. The shell stays usable
+while a page loads; a failed chunk offers explicit Reload / Back to Explore
+actions. Existing page/session keys are retained, including stable list parents
+across pagination, so late Like callbacks and account guards keep their scope.
+
+Below 640px, metadata filters start folded behind a keyboard-operable Filters
+button. Applied chips and validation errors stay visible, and collapsing never
+clears draft/applied conditions. Desktop fields stay expanded. Resizing or
+removing a chip cannot leave focus inside hidden controls. Four compact mobile
+navigation items and shorter heroes bring the Track list closer to the top;
+Standard and Christmas remain selectable.
+
+Build-size checkpoint against `bcf5d6a` (Node 24.15.0, same API build setting):
+initial static JavaScript **403,674 → 274,276 bytes**; locally calculated gzip
+**120,598 → 86,162 bytes** (about 32% / 29% smaller). This includes shared static
+imports. All-route JavaScript is slightly larger due to split-module overhead;
+the gain is deferred loading, not deletion of features. This is a byte comparison,
+not a production latency/Lighthouse claim. In isolated built Chrome at 360px with
+the same fixtures, first-card Y moved from 1,224 to 809px (Standard) and 1,118 to
+810px (Christmas). Device, fonts, viewport and content affect these positions.
+
+Reproduce the byte report with the same `VITE_API_BASE_URL` setting:
+
+```powershell
+npm run build -- --manifest
+node scripts/measure-build.mjs
+```
+
 ## UI consistency pass
 
 The library uses clearer heading weights, a readable 16px base, 44px primary

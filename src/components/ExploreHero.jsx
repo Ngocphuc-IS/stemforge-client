@@ -65,11 +65,11 @@ export default function ExploreHero() {
   );
   return (
     <section aria-label="Explore StemForge" className="studio-hero relative overflow-hidden border-b border-line">
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-7 sm:gap-8 sm:py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-12">
+      <div className="mx-auto grid max-w-6xl gap-3 px-4 py-4 sm:gap-8 sm:py-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-10">
         <div>
           <p className="studio-eyebrow">The open stem library</p>
           <h1 className="mt-3 max-w-xl text-3xl leading-[1.12] font-semibold tracking-[-0.045em] text-balance sm:text-4xl lg:text-5xl">Every track, <span className="studio-title-accent">taken apart</span></h1>
-          <p className="mt-4 max-w-sm text-base leading-relaxed text-graphite">Explore stems. Solo a part. Make it yours.</p>
+          <p className="mt-4 max-w-sm text-base leading-relaxed text-graphite">Explore stems. <span className="hidden sm:inline">Solo a part. </span>Make it yours.</p>
           <button type="button" onClick={browse} className="studio-browse mt-5 inline-flex min-h-11 items-center gap-5 rounded-xl bg-ink px-5 py-3 text-sm font-semibold text-paper hover:bg-black">
             Browse tracks <span aria-hidden="true">↓</span>
           </button>

@@ -1,17 +1,29 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import AppShell from "./components/AppShell";
+import RouteBoundary from "./components/RouteBoundary";
 import TrackListPage from "./pages/TrackListPage";
-import TrackDetailPage from "./pages/TrackDetailPage";
-import MixerTestPage from "./pages/MixerTestPage";
-import LoginPage from "./pages/LoginPage";
-import RegisterPage from "./pages/RegisterPage";
-import MyTracksPage from "./pages/MyTracksPage";
-import UploadPage from "./pages/UploadPage";
-import MyCollectionPage from "./pages/MyCollectionPage";
 import { AuthProvider } from "./auth/AuthContext";
 import { useAuth } from "./auth/useAuth";
 import { safeNext } from "./auth/next";
 import { MAX_MIX_TOKEN_LENGTH } from "./lib/sharedMix";
+
+const TrackDetailPage = lazy(() => import("./pages/TrackDetailPage"));
+const MixerTestPage = lazy(() => import("./pages/MixerTestPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const MyTracksPage = lazy(() => import("./pages/MyTracksPage"));
+const UploadPage = lazy(() => import("./pages/UploadPage"));
+const MyCollectionPage = lazy(() => import("./pages/MyCollectionPage"));
+
+function PageLoading() {
+  return (
+    <section role="status" aria-busy="true" className="mx-auto max-w-6xl py-10">
+      <h1 className="text-xl font-semibold">Opening page…</h1>
+      <p className="mt-2 text-sm text-graphite">Loading the tools you need.</p>
+      <div aria-hidden="true" className="mt-6 h-40 rounded-2xl border border-line bg-paper motion-safe:animate-pulse" />
+    </section>
+  );
+}
 
 // Minimal hash router (no extra dependency yet):
 //   #/                   Explore (track list)
@@ -63,16 +75,20 @@ function Routes() {
   const route = parseRoute(hash);
   return (
     <AppShell route={route.name}>
-      {route.name === "mixer" && <MixerTestPage />}
-      {route.name === "detail" && (
-        <TrackDetailPage key={`${route.trackId}-${who}-${route.mixToken ?? ""}`} trackId={route.trackId} mixToken={route.mixToken} />
-      )}
-      {route.name === "list" && <TrackListPage key={who} />}
-      {route.name === "my-tracks" && <MyTracksPage key={who} page={route.page} />}
-      {route.name === "my-collection" && <MyCollectionPage key={who} page={route.page} />}
-      {route.name === "upload" && <UploadPage key={who} />}
-      {route.name === "login" && <LoginPage next={route.next} registered={route.registered} />}
-      {route.name === "register" && <RegisterPage next={route.next} />}
+      <RouteBoundary key={route.name}>
+        <Suspense fallback={<PageLoading />}>
+          {route.name === "mixer" && <MixerTestPage />}
+          {route.name === "detail" && (
+            <TrackDetailPage key={`${route.trackId}-${who}-${route.mixToken ?? ""}`} trackId={route.trackId} mixToken={route.mixToken} />
+          )}
+          {route.name === "list" && <TrackListPage key={who} />}
+          {route.name === "my-tracks" && <MyTracksPage key={who} page={route.page} />}
+          {route.name === "my-collection" && <MyCollectionPage key={who} page={route.page} />}
+          {route.name === "upload" && <UploadPage key={who} />}
+          {route.name === "login" && <LoginPage next={route.next} registered={route.registered} />}
+          {route.name === "register" && <RegisterPage next={route.next} />}
+        </Suspense>
+      </RouteBoundary>
     </AppShell>
   );
 }
