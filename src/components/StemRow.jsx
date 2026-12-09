@@ -84,7 +84,9 @@ export default function StemRow({ stem, index, totalDuration, time, loop, engine
 
   return (
     <div
-      className="grid gap-3 p-3 md:grid-cols-[18rem_minmax(0,1fr)] md:items-center"
+      className="stem-channel grid gap-3 p-3 md:grid-cols-[18rem_minmax(0,1fr)] md:items-center"
+      data-muted={stem.muted}
+      data-solo={stem.solo}
       style={{ boxShadow: `inset 4px 0 ${color}` }}
     >
       <div className="min-w-0">

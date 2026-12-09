@@ -3,7 +3,7 @@ import { fetchTrack, getToken } from "../lib/api";
 import { useMixer } from "../hooks/useMixer";
 import MixerPanel from "../components/MixerPanel";
 import LikeButton from "../components/LikeButton";
-import CoverArt from "../components/CoverArt";
+import PlaybackArtwork from "../components/PlaybackArtwork";
 import { useTrackRoom } from "../hooks/useTrackRoom";
 import TrackRoomStatus from "../components/TrackRoomStatus";
 import StemDownloads from "../components/StemDownloads";
@@ -123,7 +123,7 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
   const { status, track, error, notFound } = view;
 
   return (
-    <div>
+    <div className="track-detail-page">
       <BackLink />
 
       {status === "loading" && (
@@ -158,7 +158,7 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
         <div className="space-y-5 pb-8">
           <header className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
             <div className="flex min-w-0 gap-3 sm:flex-1 sm:items-center sm:gap-4">
-              <CoverArt track={track} className="aspect-square w-16 shrink-0 rounded-md sm:w-24" />
+              <PlaybackArtwork track={track} state={state} />
               <div className="min-w-0 space-y-2">
                 <h1 className="text-xl leading-tight font-semibold wrap-anywhere sm:text-3xl">{track.title}</h1>
 

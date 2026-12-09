@@ -1,7 +1,7 @@
 import Logo from "./Logo";
 import { useAuth } from "../auth/useAuth";
 import { loginHref, registerHref } from "../auth/next";
-import { useChristmasSeason } from "../hooks/useChristmasSeason";
+import { useAppearance } from "../hooks/useChristmasSeason";
 import { ChristmasLights, SantaHat, HollySprig } from "./ChristmasDecor";
 import ThemeSwitcher from "./ThemeSwitcher";
 
@@ -120,9 +120,10 @@ function ExpiredNotice() {
 
 // route: "list" | "detail" | "mixer" | "my-tracks" | "my-collection" | "upload" | "login" | "register"
 export default function AppShell({ route, children }) {
-  const christmas = useChristmasSeason();
+  const appearance = useAppearance();
+  const christmas = appearance === "christmas";
   return (
-    <div className={`stemforge-app flex min-h-screen flex-col ${christmas ? "christmas-theme" : ""}`}>
+    <div className={`stemforge-app flex min-h-screen flex-col ${christmas ? "christmas-theme" : appearance === "studio" ? "night-studio" : ""}`}>
       <a
         href="#main"
         onClick={(e) => {
@@ -170,6 +171,7 @@ export default function AppShell({ route, children }) {
         {children}
       </main>
       {christmas && <footer className="christmas-footer"><div><HollySprig className="h-6 w-11 shrink-0" /><p>A season for sharing music.<span> Christmas at StemForge.</span></p><span aria-hidden="true">✦</span></div></footer>}
+      {appearance === "studio" && <footer className="night-footer"><span>StemForge</span><p>Hear every part. Make it yours.</p></footer>}
     </div>
   );
 }

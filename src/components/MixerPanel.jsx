@@ -3,6 +3,7 @@ import { usePlaybackTime } from "../hooks/useMixer";
 import { formatTime } from "../lib/visual";
 import LoopControls from "./LoopControls";
 import StemRow from "./StemRow";
+import { PlaybackPulse } from "./PlaybackArtwork";
 
 function PlayIcon() {
   return (
@@ -75,8 +76,8 @@ function MixerWorkspace({ engine, state }) {
   const endPercent = (loop.end ?? 0) / duration * 100;
 
   return (
-    <div className="rounded-lg border border-line bg-paper shadow-sm">
-      <div className="relative z-20 space-y-3 rounded-t-lg bg-ink p-3 text-paper md:sticky md:top-0">
+    <div className="mixer-workspace rounded-lg border border-line bg-paper shadow-sm">
+      <div className="mixer-transport relative z-20 space-y-3 rounded-t-lg bg-ink p-3 text-paper md:sticky md:top-0">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex items-center gap-3">
             <button
@@ -84,7 +85,7 @@ function MixerWorkspace({ engine, state }) {
               aria-label={state.playing ? "Pause" : "Play"}
               title={state.playing ? "Pause (Space)" : "Play (Space)"}
               onClick={togglePlayback}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-paper text-ink hover:bg-white"
+              className="mixer-play flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-paper text-ink hover:bg-white"
             >
               {state.playing ? <PauseIcon /> : <PlayIcon />}
             </button>
@@ -103,6 +104,7 @@ function MixerWorkspace({ engine, state }) {
             <span data-testid="time" className="tnum whitespace-nowrap text-sm">
               {formatTime(scrub ?? time)} / {formatTime(duration)}
             </span>
+            <PlaybackPulse state={state} />
           </div>
           <label className="flex items-center gap-2 text-xs text-paper/85">
             Master
@@ -179,7 +181,7 @@ export default function MixerPanel({ engine, state }) {
   const ready = state.status === "ready";
 
   return (
-    <section aria-label="Mixer" className="space-y-3">
+    <section aria-label="Mixer" className="mixer-panel space-y-3" data-playing={state.playing} data-has-solo={state.stems.some(stem => stem.solo)}>
       {state.status === "loading" && (
         <p role="status" className="rounded-md border border-line bg-paper p-4 text-sm text-graphite">
           Loading and decoding stems…
