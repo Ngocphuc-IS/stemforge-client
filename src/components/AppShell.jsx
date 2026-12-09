@@ -2,7 +2,7 @@ import Logo from "./Logo";
 import { useAuth } from "../auth/useAuth";
 import { loginHref, registerHref } from "../auth/next";
 import { useAppearance } from "../hooks/useChristmasSeason";
-import StudioSeasonalDecor from "./StudioSeasonalDecor";
+import StudioSeasonalDecor, { SeasonalSnow } from "./StudioSeasonalDecor";
 import ThemeSwitcher from "./ThemeSwitcher";
 
 function NavItem({ label, href, active, soon }) {
@@ -135,6 +135,7 @@ export default function AppShell({ route, children, home = false }) {
         Skip to content
       </a>
 
+      {christmas && <SeasonalSnow />}
       <div className="studio-masthead">
         <div className="account-strip bg-ink text-paper">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-3 px-4 py-1.5 sm:justify-between">

@@ -54,6 +54,7 @@ export default function StudioExplorePage({ explore }) {
   const stage = useRef(null);
   const position = useRef(0);
   const restore = useRef(null);
+  const enteringExplore = useRef(explore);
   const [tracks, setTracks] = useState(() => cachedTracks ?? []);
   const [status, setStatus] = useState(cachedTracks ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
@@ -127,22 +128,27 @@ export default function StudioExplorePage({ explore }) {
   useLayoutEffect(() => {
     if (!explore) {
       restore.current = null;
+      enteringExplore.current = false;
       stage.current.classList.remove("reel-returning");
       return;
     }
     const returning = reelReturn.index;
-    if (returning !== null && !tracks.length) return;
-    rememberReel(null);
-    const target = returning ?? restore.current ?? 0;
-    restore.current = target;
+    // Show the Explore loading panel immediately; restore its record once data is ready.
+    const pendingReturn = status === "loading";
+    const target = tracks.length ? clamp(returning ?? restore.current ?? 0, 0, tracks.length - 1) : 0;
+    if (!pendingReturn) {
+      rememberReel(null);
+      restore.current = target;
+    }
     const destination = zone.current;
     const top = window.scrollY + destination.getBoundingClientRect().top + target * getViewportStep();
-    window.scrollTo({ top: Math.round(top), behavior: returning !== null || reduceMotion() ? "instant" : "smooth" });
-    if (returning !== null) {
+    const instant = enteringExplore.current || returning !== null || reduceMotion();
+    window.scrollTo({ top: Math.round(top), behavior: instant ? "instant" : "smooth" });
+    if (returning !== null && !pendingReturn) {
       stage.current.classList.add("reel-returning");
       stage.current.querySelectorAll(".reel-slide a")[target]?.focus({ preventScroll: true });
     }
-  }, [explore, tracks]);
+  }, [explore, tracks, status]);
 
   function showSlide(index, behavior = "smooth") {
     const top = window.scrollY + zone.current.getBoundingClientRect().top + index * getViewportStep();
