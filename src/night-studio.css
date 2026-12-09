@@ -220,9 +220,6 @@ a.night-featured-track:hover, a.night-featured-track:focus-visible { border-colo
 .mixer-dock-face { display: grid; place-items: center; pointer-events: none; }
 .mixer-dock-button { position: relative; }
 .mixer-range { accent-color: #fafbfc; }
-.christmas-theme .mixer-dock-label { display: none; }
-.christmas-theme .mixer-dock-button:first-child { width: 44px; height: 44px; border-radius: 50%; background: var(--color-paper); color: var(--color-ink); }
-.christmas-theme .mixer-dock-button + .mixer-dock-button { width: 36px; height: 36px; border: 1px solid #fff6; border-radius: 50%; }
 .studio-theme .mixer-dock { padding: 4px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-stone); }
 .studio-theme .mixer-dock-button { min-height: 48px; width: 49px; border-radius: 9px; }
 .studio-theme .mixer-dock-face {

@@ -4,7 +4,7 @@ import { fetchTrack } from "../lib/api";
 import { MIXER_DEMO_TRACK_ID } from "../lib/demoTrack";
 import { formatTime } from "../lib/visual";
 import { useAppearance } from "../hooks/useChristmasSeason";
-import { ChristmasMusicArt, HollySprig } from "./ChristmasDecor";
+import { HollySprig } from "./ChristmasDecor";
 
 function FeaturedTrack({ studio = false }) {
   const [view, setView] = useState({ status: "loading", track: null });
@@ -84,15 +84,13 @@ export default function ExploreHero() {
   );
   return (
     <section aria-label="Explore StemForge" className="christmas-hero">
+      <div className="christmas-snow" aria-hidden="true" />
       <div className="christmas-hero-inner">
         <div className="christmas-hero-copy">
           <p className="christmas-eyebrow"><span aria-hidden="true">✦</span> StemForge · Christmas sessions</p>
           <h1 className="christmas-title">Unwrap a<br /><em>new mix.</em></h1>
-          <p className="christmas-description">Find a track. Unwrap its stems. Make it yours.</p>
+          <p className="christmas-description">Find a track, unwrap its stems, and make it yours.</p>
           <button type="button" onClick={browse} className="christmas-browse">Browse tracks <span aria-hidden="true">↗</span></button>
-        </div>
-        <div className="christmas-hero-scene">
-          <ChristmasMusicArt />
           <FeaturedTrack />
         </div>
         <HollySprig className="christmas-hero-holly" />
