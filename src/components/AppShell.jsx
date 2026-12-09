@@ -1,3 +1,6 @@
+import { useLayoutEffect } from "react";
+import { listeningSession } from "../lib/listeningSession";
+import ContinueListening from "./ContinueListening";
 import Logo from "./Logo";
 import { useAuth } from "../auth/useAuth";
 import { loginHref, registerHref } from "../auth/next";
@@ -122,6 +125,8 @@ function ExpiredNotice() {
 export default function AppShell({ route, children, home = false }) {
   const appearance = useAppearance();
   const christmas = appearance === "christmas";
+  const { epoch } = useAuth();
+  useLayoutEffect(() => listeningSession.setScope(epoch), [epoch]);
   return (
     <div className={`stemforge-app studio-theme inline-studio flex min-h-screen flex-col ${christmas ? "studio-light christmas-theme" : `studio-${appearance}`}`}>
       <a
@@ -171,6 +176,7 @@ export default function AppShell({ route, children, home = false }) {
         tabIndex={-1}
         className={`w-full flex-1 outline-none ${["list", "studio-explore"].includes(route) ? "" : "mx-auto max-w-6xl px-4 pb-16"}`}
       >
+        {!["detail", "studio-explore"].includes(route) && <ContinueListening />}
         {children}
       </main>
       {!christmas && route !== "detail" && <footer className="night-footer"><span>StemForge</span><p>Hear every part. Make it yours.</p></footer>}

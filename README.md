@@ -1,5 +1,46 @@
 # StemForge client
 
+## Explore previews and paused mixer recovery
+
+Only the centered record rotates while the Explore reel is in view. Other
+records, the Home-only viewport and hidden tabs keep their records paused.
+After a short scroll-settling delay, the visible public Track automatically
+requests playback from zero for up to 15 seconds. Scrolling away releases its
+streams; returning starts a fresh preview. Mute previews is an immediate opt-out,
+not a prerequisite for playback. No audio is prefetched for neighboring records.
+
+Previews stream the existing original stems anonymously through media elements,
+with a shared readiness barrier and drift correction. They do not download and
+decode every complete stem into the full mixer. Streaming alignment is
+approximate; the full mixer retains its sample-aligned Web Audio engine. This
+adds no preview asset, API endpoint, upload, or Cloudinary mutation.
+
+Browsers retain control over audible autoplay. In a fresh Chrome profile, a wheel
+scroll without prior user activation is rejected; the UI reports that condition.
+A subsequent normal click/key interaction can retry automatically. There is no
+enable-preview step or autoplay-policy bypass. See the
+[official Chrome autoplay policy](https://developer.chrome.com/blog/autoplay/).
+Media/network errors remain local to previews; Open mixer and the rest of the
+site continue to work.
+
+After leaving a ready Track, Continue listening restores its position, master
+and stem volumes, Mute/Solo and A-B loop in a paused state. The record is held
+only in memory in this tab, disappears on reload, and is cleared on account
+change/sign-out. Old account cleanups cannot overwrite the new scope. The link
+always fetches current Track detail again; it does not grant access to a private
+or deleted Track. Explicit Share Mix links take precedence over resume settings.
+
+Seasonal retains falling snow, without the former white frost strip. Explore's
+garland now fits inside its frame. Dark/Light receive no Christmas decoration.
+
+Reproduce isolated preview/session tests with npm run test:preview. The added
+suite uses fake media/timers and has no external service dependency. Chrome
+probes are separate evidence, not additional automated test cases. Local
+verification on Windows also used public Render metadata/CDN audio read-only:
+mixer restore, actual preview advancement/cutoff, autoplay rejection, route
+changes, mobile widths and Seasonal clipping. Sound was verified through browser
+playback state/timing, not a human listening test.
+
 ## Studio themes and motion
 
 Dark is the default everyday appearance. Near-black surfaces use mint and teal

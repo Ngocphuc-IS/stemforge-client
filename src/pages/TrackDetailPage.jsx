@@ -11,6 +11,8 @@ import ShareMixButton from "../components/ShareMixButton";
 import { ListeningColumns, RelatedTracks, useListeningCatalog } from "../components/ListeningColumns";
 import { decodeSharedMix } from "../lib/sharedMix";
 import { withDemoStemLabels } from "../lib/demoTrack";
+import { useAuth } from "../auth/useAuth";
+import { listeningSession } from "../lib/listeningSession";
 
 function Chip({ children }) {
   return <span className="rounded-sm border border-line px-2.5 py-1 text-xs tracking-wide text-ink">{children}</span>;
@@ -27,10 +29,14 @@ function BackLink() {
   );
 }
 
-export default function TrackDetailPage({ trackId, mixToken = null }) {
-  const { engine, state } = useMixer();
-  const sharedMix = useMemo(() => decodeSharedMix(mixToken), [mixToken]);
+export default function TrackDetailPage({ trackId, mixToken = null, resume = false }) {
+  const { epoch } = useAuth();
   const [view, setView] = useState({ status: "loading", track: null, error: null });
+  const remember = useCallback(currentEngine => {
+    if (view.status === "success") listeningSession.save(epoch, view.track, currentEngine);
+  }, [epoch, view]);
+  const { engine, state } = useMixer(remember);
+  const sharedMix = useMemo(() => decodeSharedMix(mixToken), [mixToken]);
   const [nonce, setNonce] = useState(0);
   const membership = useRef({ generation: 0, abort: null, timer: null, busy: false, alive: false });
   const [membershipRevision, setMembershipRevision] = useState(0);
@@ -49,11 +55,12 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
   }, [cancelMembership]);
   const unavailable = useCallback(() => {
     initialRequest.current?.abort();
+    listeningSession.forget(epoch, trackId);
     cancelMembership();
     // Existing load([]) cancels pending downloads and stops playback; mixer logic is unchanged.
     engine.load([]);
     setView({ status: "error", track: null, error: "This track doesn’t exist, or it is private.", notFound: true });
-  }, [engine, cancelMembership]);
+  }, [engine, cancelMembership, epoch, trackId]);
   const refreshMembership = useCallback(() => {
     const m = membership.current;
     if (!m.alive || m.busy || !getToken()) return;
@@ -102,13 +109,18 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
         const track = withDemoStemLabels(json.data);
         setView({ status: "success", track, error: null });
         // stemId = channel key; keep the API order.
+        const saved = resume && mixToken === null ? listeningSession.read(epoch, trackId) : null;
         engine.load(
           track.stems.map((s) => ({ id: s.stemId, name: s.name, url: s.audioUrl })),
-          track.isPublic ? sharedMix : null,
-        );
+          saved ? decodeSharedMix(saved.mixToken) : track.isPublic ? sharedMix : null,
+        ).then(applied => {
+          if (ctrl.signal.aborted || !applied || !saved || !engine.getSnapshot().mixRestored) return;
+          engine.seek(Math.min(saved.position, engine.duration));
+        });
       })
       .catch((err) => {
         if (err.name === "AbortError" || ctrl.signal.aborted) return;
+        if (err.status === 404) listeningSession.forget(epoch, trackId);
         setView({
           status: "error",
           track: null,
@@ -118,7 +130,7 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
       });
 
     return () => ctrl.abort();
-  }, [trackId, nonce, engine, sharedMix]);
+  }, [trackId, nonce, engine, sharedMix, resume, mixToken, epoch]);
 
   const { status, track, error, notFound } = view;
   const catalog = useListeningCatalog(status === "success");
@@ -200,7 +212,7 @@ export default function TrackDetailPage({ trackId, mixToken = null }) {
               <p role="status" className="text-sm text-graphite">This mix link is unavailable. The track opened with its default settings.</p>
             )}
             {state.mixRestored && (
-              <p role="status" className="text-sm text-graphite">Shared mix loaded. Press Play to listen.</p>
+              <p role="status" className="text-sm text-graphite">{resume && mixToken === null ? "Previous mix restored. Press Play to continue." : "Shared mix loaded. Press Play to listen."}</p>
             )}
             <MixerPanel engine={engine} state={state} stemCount={track.stems.length} navigation={navigation} />
           </div>
