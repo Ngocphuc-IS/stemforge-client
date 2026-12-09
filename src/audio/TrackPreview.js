@@ -101,6 +101,8 @@ export class TrackPreview {
       run.cleanups.push(() => media.removeEventListener("error", failed));
     });
     run.start = setTimeout(() => this.#finish(run, "error"), 12_000);
+    // Start the cap before any stem plays, not after the slowest play acknowledgement.
+    run.end = setTimeout(() => this.#finish(run, "finished"), PREVIEW_SECONDS * 1000);
     await Promise.all(run.media.map(async media => {
       await media.play();
       // A late play resolution cannot resurrect a superseded Track.
@@ -113,7 +115,7 @@ export class TrackPreview {
       Number(stem.duration) > Number(stems[best].duration) ? index : best, 0);
     run.watch = setInterval(() => {
       const leader = run.media[leaderIndex];
-      if (leader.currentTime >= PREVIEW_SECONDS || run.media.every(media => media.ended)) {
+      if (run.media.some(media => media.currentTime >= PREVIEW_SECONDS) || run.media.every(media => media.ended)) {
         this.#finish(run, "finished");
         return;
       }
@@ -124,7 +126,5 @@ export class TrackPreview {
         }
       });
     }, 200);
-    // Bound the preview even if a stream stalls or timeupdate never arrives.
-    run.end = setTimeout(() => this.#finish(run, "finished"), PREVIEW_SECONDS * 1000);
   }
 }
