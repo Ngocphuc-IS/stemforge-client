@@ -96,17 +96,17 @@
 
 /* Keep the glass surface separate from the scene so the moving grid shows through it. */
 .stemforge-app {
-  --studio-glass: rgb(23 36 55 / 53%);
+  --studio-glass: rgb(23 36 55 / 28%);
   --studio-glass-edge: #a4c4e042;
   --studio-scan: #678bc434;
 }
 .stemforge-app.studio-light {
-  --studio-glass: rgb(249 253 255 / 66%);
+  --studio-glass: rgb(249 253 255 / 34%);
   --studio-glass-edge: #607d9d45;
   --studio-scan: #53a8be34;
 }
 .stemforge-app.christmas-theme {
-  --studio-glass: rgb(255 248 229 / 64%);
+  --studio-glass: rgb(255 248 229 / 32%);
   --studio-glass-edge: #9c69445e;
   --studio-scan: #d484602f;
 }
@@ -118,9 +118,9 @@
   margin: 12px auto 9px;
   border: 1px solid var(--studio-glass-edge);
   border-radius: 19px;
-  background: var(--studio-glass);
+  background: linear-gradient(130deg, rgb(255 255 255 / 10%), transparent 52%), var(--studio-glass);
   box-shadow: 0 10px 32px #15283c20, inset 0 1px 0 #ffffff45;
-  backdrop-filter: blur(12px) saturate(142%);
+  backdrop-filter: blur(5px) saturate(128%);
 }
 .stemforge-app.studio-theme .studio-masthead :is(.account-strip,.site-header) {
   background: transparent;
@@ -132,7 +132,19 @@
 .christmas-theme .studio-masthead .account-strip :is(p,a,label,span,button) { color: #213d31; }
 .christmas-theme .studio-masthead .account-strip .theme-picker :is(button,span) { color: var(--picker-ink); }
 .christmas-theme .studio-masthead .account-strip :focus-visible { outline-color: #7b4b22; }
-.studio-masthead .site-nav a { font-weight: 750; }
+.studio-masthead .site-nav a {
+  font-size: clamp(.8125rem, 3.4vw, 1rem);
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.studio-masthead .account-strip :is(p, a, button:not(.theme-trigger,.theme-option), span[class~="tracking-wide"]) {
+  font-size: .875rem;
+  font-weight: 650;
+}
+@media (max-width: 767px) {
+  .studio-masthead .site-nav { grid-template-columns: .82fr 1fr .92fr 1.06fr 1.2fr; }
+}
 @media (max-width: 420px) {
   .studio-masthead { width: calc(100% - 14px); margin-top: 7px; border-radius: 14px; }
   .studio-masthead .site-header > div { padding-inline: 7px; }
