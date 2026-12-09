@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
 import StudioHome from "../components/StudioHome";
+import ContinueListening from "../components/ContinueListening";
 import StudioSeasonalDecor from "../components/StudioSeasonalDecor";
 import { useAppearance } from "../hooks/useChristmasSeason";
+import { useTrackPreview } from "../hooks/useTrackPreview";
 
 const limit = 6;
 let cachedTracks;
@@ -59,6 +61,8 @@ export default function StudioExplorePage({ explore }) {
   const [status, setStatus] = useState(cachedTracks ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
   const [active, setActive] = useState(0);
+  const [inView, setInView] = useState(false);
+  const preview = useTrackPreview(tracks[active], inView);
 
   useEffect(() => {
     if (cachedTracks) return;
@@ -81,10 +85,19 @@ export default function StudioExplorePage({ explore }) {
     const slides = [...frame.querySelectorAll(".reel-slide")];
     let raf = 0;
     let lastSelected = -1;
+    let lastVisible = false;
     let step = getViewportStep();
 
     function update() {
       raf = 0;
+      const frameRect = frame.getBoundingClientRect();
+      const visible = document.visibilityState === "visible" &&
+        frameRect.top <= window.innerHeight * .35 && frameRect.bottom >= window.innerHeight * .65;
+      frame.dataset.inView = String(visible);
+      if (visible !== lastVisible) {
+        lastVisible = visible;
+        setInView(visible);
+      }
       const routeOffset = -reel.getBoundingClientRect().top;
       const progress = clamp(routeOffset / step, 0, tracks.length - 1);
       const selected = Math.round(progress);
@@ -108,6 +121,14 @@ export default function StudioExplorePage({ explore }) {
       if (!raf) raf = requestAnimationFrame(update);
     }
 
+    function visibility() {
+      if (document.visibilityState !== "visible") {
+        frame.dataset.inView = "false";
+        lastVisible = false;
+        setInView(false);
+      } else schedule();
+    }
+
     function resize() {
       step = getViewportStep();
       reel.style.setProperty("--reel-travel", (tracks.length - 1) * step + "px");
@@ -118,10 +139,12 @@ export default function StudioExplorePage({ explore }) {
     update();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", visibility);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", visibility);
     };
   }, [tracks]);
 
@@ -174,11 +197,14 @@ export default function StudioExplorePage({ explore }) {
     <div className="records-preview">
       <StudioHome />
       <section className="record-reel" aria-labelledby="record-reel-heading" ref={zone}>
-        <div className="record-reel-frame" ref={stage} onKeyDown={onKeyDown}>
+        <div className="record-reel-frame" ref={stage} onKeyDown={onKeyDown} data-preview-status={preview.muted ? "muted" : preview.status}>
           {seasonal && <StudioSeasonalDecor place="explore" />}
           <header className="reel-heading">
             <h2 id="record-reel-heading">Explore</h2>
-            <a href="#/catalog">All tracks <span aria-hidden="true">↗</span></a>
+            <div className="reel-heading-actions">
+              <ContinueListening compact />
+              <a href="#/catalog">All tracks <span aria-hidden="true">↗</span></a>
+            </div>
           </header>
           {status === "loading" && <p className="reel-status" role="status">Loading tracks…</p>}
           {status === "error" && <div className="reel-status" role="alert">
@@ -186,6 +212,17 @@ export default function StudioExplorePage({ explore }) {
             <button className="reel-main-link" type="button" onClick={() => { setStatus("loading"); setAttempt(attempt + 1); }}>Try again</button>
           </div>}
           {status === "ready" && !tracks.length && <p className="reel-status">No public tracks yet.</p>}
+          {tracks.length > 0 && <div className="reel-preview-controls">
+            <button type="button" onClick={preview.toggleMuted} aria-pressed={preview.muted}>
+              {preview.muted ? "Unmute previews" : "Mute previews"}
+            </button>
+            <p role="status">{preview.muted ? "Previews muted" :
+              preview.status === "blocked" ? "Your browser paused audio. Click anywhere to allow previews." :
+              preview.status === "loading" ? "Loading preview..." :
+              preview.status === "playing" ? "Playing the first 15 seconds" :
+              preview.status === "finished" ? "Preview finished. Open the mixer to keep listening." :
+              preview.status === "error" ? "Preview unavailable. You can still open the mixer." : "15-second previews"}</p>
+          </div>}
           <div className="reel-ruler" aria-hidden="true" />
           <div className="reel-slides">
             {tracks.map((track, index) => <RecordSlide key={track._id} track={track} index={index} active={index === active} onOpen={event => rememberTrack(event, index)} />)}

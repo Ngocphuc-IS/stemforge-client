@@ -98,9 +98,10 @@
     conic-gradient(from 32deg, #ffffff27, transparent 24%, #c0ffef23 47%, transparent 67%, #ffffff1c 83%, #ffffff27),
     repeating-radial-gradient(circle, #060708 0 3px, #232829 4px, #0c1010 6px, #101515 8px);
   border: 2px solid #0b1012;
-  animation: label-spin 17s linear infinite;
+  animation: label-spin 17s linear infinite paused;
   box-shadow: 0 16px 26px #0006, inset 0 0 0 2px #202222;
 }
+.record-reel-frame[data-in-view="true"] .reel-slide[data-current="true"] .reel-record { animation-play-state: running; }
 .record-label {
   position: absolute;
   width: 58%;

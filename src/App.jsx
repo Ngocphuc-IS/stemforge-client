@@ -64,7 +64,7 @@ function parseRoute(hash) {
   if (m) {
     const mixes = params.getAll("mix");
     const mixToken = mixes.length === 1 && mixes[0].length <= MAX_MIX_TOKEN_LENGTH ? mixes[0] : "";
-    return { name: "detail", trackId: m[1].toLowerCase(), mixToken: mixes.length ? mixToken : null };
+    return { name: "detail", trackId: m[1].toLowerCase(), mixToken: mixes.length ? mixToken : null, resume: params.get("resume") === "1" };
   }
   return { name: "studio-explore", explore: false };
 }
@@ -97,7 +97,7 @@ function Routes() {
           <div className={route.name === "studio-explore" ? "studio-route" : "studio-route studio-reveal"}>
             {route.name === "mixer" && <MixerTestPage />}
             {route.name === "detail" && (
-              <TrackDetailPage key={`${route.trackId}-${who}-${route.mixToken ?? ""}`} trackId={route.trackId} mixToken={route.mixToken} />
+              <TrackDetailPage key={`${route.trackId}-${who}-${route.mixToken ?? ""}`} trackId={route.trackId} mixToken={route.mixToken} resume={route.resume} />
             )}
             {route.name === "studio-explore" && <StudioExplorePage explore={route.explore} />}
             {route.name === "list" && <TrackListPage key={who} />}
