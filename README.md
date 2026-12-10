@@ -17,12 +17,14 @@ animation frames and document visibility. Each new document defaults on and
 starts the selected song at zero, ignoring previously stored off preferences. Turning it off is respected across ordinary
 page changes in that document; reloading or revisiting defaults on again.
 
-Ordinary page changes preserve playback position. A ready Track preview takes
-priority before its first play request; stopping/leaving the preview resumes
-background music at its paused position. Track Detail and the test mixer suppress
-background audio even when the mixer is paused. Leaving either starts the current
-theme from zero if the preference is on. Theme changes start the matching song
-from zero; changing theme inside a mixer defers downloading it until exit.
+Ordinary page changes preserve playback position. While a visible Track is
+selected in Explore, its preview reserves audio continuously, including the
+180ms selection debounce, loading, fast Track switches and playback failures.
+Background music cannot briefly restart between previews. Leaving the selected
+reel for Home/the empty intro releases that reservation and resumes background
+music at its paused position. Track Detail and the test mixer still suppress
+background audio; leaving either restarts the current theme from zero. Theme
+changes start the matching song from zero and defer downloads inside a mixer.
 
 Browser autoplay policies still apply. A blocked first play displays an honest
 start icon and can recover on a user gesture; there is no muted-autoplay workaround.

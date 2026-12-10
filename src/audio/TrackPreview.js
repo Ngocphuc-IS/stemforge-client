@@ -36,6 +36,17 @@ export class TrackPreview {
     });
     run.releaseFocus?.();
   }
+  // The selected reel owns audio through debounce/loading and Track handovers.
+  reserveSelection() {
+    const release = this.focus.acquire();
+    let active = true;
+    return () => {
+      if (!active) return;
+      active = false;
+      this.stop();
+      release();
+    };
+  }
   stop() {
     const previous = this.run;
     this.run = null;
