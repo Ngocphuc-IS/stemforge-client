@@ -10,6 +10,7 @@ function Chip({ children }) {
 export default function TrackCard({ track, showVisibility = false, onLikeSettled, onLikeSuccess }) {
   const authorName = track.artist?.username ?? "Unknown author";
   const avatar = track.artist?.avatarUrl ?? null;
+  const Author = track.artist?._id ? "a" : "div";
 
   return (
     <article className="track-card studio-card-reveal group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-paper transition-colors hover:border-ink">
@@ -42,7 +43,7 @@ export default function TrackCard({ track, showVisibility = false, onLikeSettled
           {track.title}
         </h3>
 
-        <div className="flex min-w-0 items-center gap-2 text-xs text-graphite sm:text-sm">
+        <Author href={track.artist?._id ? "#/users/" + track.artist._id : undefined} className={"flex min-w-0 items-center gap-2 text-xs text-graphite sm:text-sm " + (track.artist?._id ? "relative z-20 hover:underline" : "")}>
           {avatar ? (
             <img src={avatar} alt="" className="h-5 w-5 rounded-full object-cover" />
           ) : (
@@ -54,7 +55,7 @@ export default function TrackCard({ track, showVisibility = false, onLikeSettled
             </span>
           )}
           <span className="truncate">{authorName}</span>
-        </div>
+        </Author>
 
         <div className="flex flex-wrap gap-1.5">
           <Chip>{track.genre}</Chip>

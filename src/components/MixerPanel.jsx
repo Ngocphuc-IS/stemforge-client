@@ -5,6 +5,7 @@ import LoopControls from "./LoopControls";
 import StemRow from "./StemRow";
 import { PlaybackPulse } from "./PlaybackArtwork";
 import MixerDock from "./MixerDock";
+import StemLoadProgress from "./StemLoadProgress";
 import { useAppearance } from "../hooks/useChristmasSeason";
 
 const studioColors = {
@@ -101,7 +102,7 @@ function MixerWorkspace({ engine, state, navigation }) {
   }
   const controls = [
     ...(navigation ? [skip("previous", "Prev", navigation.previous)] : []),
-    { key: "play", icon: state.playing ? <PauseIcon /> : <PlayIcon />, label: playingLabel, onClick: togglePlayback },
+    { key: "play", icon: state.playing ? <PauseIcon /> : <PlayIcon />, label: playingLabel, disabled: Boolean(state.retrying?.length), onClick: togglePlayback },
     ...(navigation ? [skip("next", "Next", navigation.next)] : []),
     { key: "stop", icon: <StopIcon />, label: "Stop", onClick: () => { setScrub(null); engine.stop(); } },
   ];
@@ -164,6 +165,7 @@ function MixerWorkspace({ engine, state, navigation }) {
             time={scrub ?? time}
             loop={loop}
             engine={engine}
+            retrying={state.retrying?.includes(stem.id)}
             onSeek={seekTo}
           />
         ))}
@@ -173,23 +175,12 @@ function MixerWorkspace({ engine, state, navigation }) {
 }
 
 // Transport bar + one channel strip per stem. `engine` and `state` come from useMixer().
-export default function MixerPanel({ engine, state, stemCount = state.stems.length, navigation }) {
+export default function MixerPanel({ engine, state, navigation }) {
   const ready = state.status === "ready";
 
   return (
     <section aria-label="Mixer" className="mixer-panel space-y-3" data-playing={state.playing} data-master-muted={state.masterVolume === 0} data-has-solo={state.stems.some(stem => stem.solo)}>
-      {state.status === "loading" && (
-        <div className="studio-skeleton rounded-xl border border-line bg-paper p-4" aria-busy="true">
-          <p role="status" className="text-sm text-graphite">Loading and decoding stems…</p>
-          <div aria-hidden="true" className="mt-3 space-y-2">
-            {Array.from({ length: stemCount }, (_, index) => (
-              <div key={index} className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-4">
-                <div className="h-3 rounded bg-stone" /><div className="h-9 rounded bg-stone" />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {(state.status === "loading" || state.retrying?.length > 0 || (state.status === "ready" && state.duration === 0 && state.loadingStems?.length > 0)) && <StemLoadProgress state={state} engine={engine} />}
 
       {state.warnings.length > 0 && (
         <ul role="status" className="space-y-1 rounded-md border border-lead/50 bg-white p-3 text-sm text-ink">

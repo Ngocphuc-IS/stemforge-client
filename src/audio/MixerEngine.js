@@ -42,6 +42,11 @@ export class MixerEngine {
     this.loadId = 0; // bumped by every load()/destroy(): lets us ignore stale results
     this.loadAbort = null;
     this.warnings = [];
+    this.loadingStems = [];
+    this.sourceById = new Map();
+    this.retryAbort = new Map();
+    this.settingsRevision = 0;
+    this.retryMix = null;
     this.listeners = new Set();
     this.snapshot = this.#buildSnapshot();
   }
@@ -61,6 +66,8 @@ export class MixerEngine {
   #buildSnapshot() {
     return {
       status: this.status,
+      loadingStems: this.loadingStems.map(row => ({ ...row })),
+      retrying: [...this.retryAbort.keys()],
       playing: this.playing,
       duration: this.duration,
       loop: this.loop,
@@ -141,6 +148,8 @@ export class MixerEngine {
     this.playRequest += 1;
     this.loadAbort?.abort();
     this.loadAbort = null;
+    for (const controller of this.retryAbort.values()) controller.abort();
+    this.retryAbort.clear();
   }
 
   // sources: [{ id, name, url?, file? }]  (max 4, order is kept)
@@ -162,6 +171,9 @@ export class MixerEngine {
     this.stems.forEach((s) => s.gainNode?.disconnect());
     this.stems = [];
     this.warnings = [];
+    this.retryMix = null;
+    this.sourceById = new Map(sources.slice(0, MAX_STEMS).map(src => [src.id, src]));
+    this.loadingStems = sources.slice(0, MAX_STEMS).map(src => ({ id: src.id, name: src.name, phase: "loading", loadedBytes: 0, totalBytes: null, error: null }));
     this.status = "loading";
     this.#emit();
 
@@ -180,25 +192,20 @@ export class MixerEngine {
             volume: 1, muted: false, solo: false, error: null, gainNode: null,
           };
           try {
-            let ab;
-            if (src.file) {
-              ab = await src.file.arrayBuffer();
-            } else {
-              const res = await fetch(src.url, { signal: abort.signal });
-              if (!res.ok) throw new Error(`HTTP ${res.status}`);
-              ab = await res.arrayBuffer();
-            }
+            const ab = await this.#readAudio(src, abort.signal, isStale);
             stem.buffer = await ctx.decodeAudioData(ab);
             stem.duration = stem.buffer.duration;
             stem.peaks = computePeaks(stem.buffer);
+            if (!isStale()) this.#progress(src.id, { phase: "ready", error: null });
           } catch (err) {
             if (isStale() || err.name === "AbortError") return stem; // cancelled: result is dropped below
             stem.error =
               err instanceof TypeError
-                ? "Network/CORS error: the file could not be fetched."
+                ? "Could not fetch the audio. Check your connection or file access."
                 : err.name === "EncodingError" || /decode/i.test(err.message)
                   ? "This browser cannot decode this file (format unsupported?)."
                   : err.message;
+            this.#progress(src.id, { phase: "error", error: stem.error });
           }
           return stem;
         }),
@@ -209,6 +216,7 @@ export class MixerEngine {
 
       this.stems = stems;
       if (mix) this.#restoreMix(mix, warnings);
+      this.retryMix = mix && stems.some(stem => stem.error) ? { mix, revision: this.settingsRevision } : null;
       for (const s of this.stems) this.#attachGain(s);
 
       for (const s of stems.filter((x) => x.error)) {
@@ -225,6 +233,87 @@ export class MixerEngine {
       this.status = "ready";
       this.#emit();
       return false;
+    }
+  }
+
+  #progress(id, patch) {
+    const row = this.loadingStems.find(item => item.id === id);
+    if (!row) return;
+    Object.assign(row, patch);
+    this.#emit();
+  }
+
+  async #readAudio(src, signal, isStale) {
+    const progress = patch => { if (!isStale()) this.#progress(src.id, patch); };
+    let ab;
+    if (src.file) {
+      ab = await src.file.arrayBuffer();
+      progress({ loadedBytes: ab?.byteLength ?? 0, totalBytes: ab?.byteLength ?? null });
+    } else {
+      const res = await fetch(src.url, { signal });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const length = Number(res.headers?.get?.("content-length"));
+      const totalBytes = Number.isFinite(length) && length > 0 ? length : null;
+      progress({ totalBytes });
+      if (res.body?.getReader) {
+        const reader = res.body.getReader(), chunks = [];
+        let size = 0, lastPaint = 0;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value); size += value.byteLength;
+            if (Date.now() - lastPaint >= 100) { progress({ loadedBytes: size }); lastPaint = Date.now(); }
+          }
+        } finally { reader.releaseLock(); }
+        const bytes = new Uint8Array(size);
+        let offset = 0; for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        ab = bytes.buffer;
+      } else ab = await res.arrayBuffer();
+      progress({ loadedBytes: ab?.byteLength ?? 0 });
+    }
+    if (signal.aborted || isStale()) throw new DOMException("Cancelled", "AbortError");
+    progress({ phase: "decoding" });
+    return ab;
+  }
+
+  // Keep successful buffers/settings. Retrying pauses all channels; Play starts them together again.
+  async retryStem(id) {
+    const stem = this.stems.find(item => item.id === id), src = this.sourceById.get(id);
+    if (this.status !== "ready" || !stem?.error || !src || this.retryAbort.has(id)) return false;
+    this.pause();
+    const generation = this.loadId, controller = new AbortController();
+    const ctx = this.ctx;
+    this.retryAbort.set(id, controller);
+    const stale = () => generation !== this.loadId || !ctx || ctx !== this.ctx || controller.signal.aborted;
+    this.#progress(id, { phase: "loading", loadedBytes: 0, totalBytes: null, error: null });
+    try {
+      const data = await this.#readAudio(src, controller.signal, stale);
+      const buffer = await ctx.decodeAudioData(data);
+      if (stale()) return false;
+      stem.buffer = buffer; stem.duration = buffer.duration; stem.peaks = computePeaks(buffer); stem.error = null;
+      this.loopBuffers.delete(stem);
+      this.warnings = this.warnings.filter(warning => !warning.startsWith('"' + stem.name + '":'));
+      if (!this.stems.some(item => item.error) && this.retryMix) {
+        const position = this.baseOffset;
+        if (this.retryMix.revision === this.settingsRevision) {
+          this.warnings = this.warnings.filter(warning => !warning.startsWith("The shared loop falls outside"));
+          this.#restoreMix(this.retryMix.mix, this.warnings);
+          this.#applyGains();
+          this.baseOffset = this.loop.enabled && !this.#insideLoop(position) ? this.loop.start : Math.min(position, this.duration);
+        }
+        this.retryMix = null;
+      }
+      this.#progress(id, { phase: "ready", error: null });
+      return true;
+    } catch (error) {
+      if (stale() || error.name === "AbortError") return false;
+      stem.error = error instanceof TypeError ? "Could not fetch the audio. Check your connection or file access." : "Could not load this stem. Try again.";
+      this.#progress(id, { phase: "error", error: stem.error });
+      return false;
+    } finally {
+      if (this.retryAbort.get(id) === controller) this.retryAbort.delete(id);
+      if (generation === this.loadId) this.#emit();
     }
   }
 
@@ -282,7 +371,7 @@ export class MixerEngine {
   }
 
   async play() {
-    if (this.status !== "ready" || this.duration === 0) return;
+    if (this.status !== "ready" || this.duration === 0 || this.retryAbort.size) return;
     const request = ++this.playRequest;
     const ctx = this.#ensureCtx();
     if (ctx.state === "suspended") await ctx.resume(); // must follow a user gesture
@@ -357,6 +446,7 @@ export class MixerEngine {
   }
 
   #updateLoop(next) {
+    this.settingsRevision += 1;
     const previous = this.loop;
     const position = this.currentTime;
     if (previous.start !== next.start || previous.end !== next.end) this.loopBuffers.clear();
@@ -395,6 +485,7 @@ export class MixerEngine {
   }
 
   setVolume(id, v) {
+    this.settingsRevision += 1;
     const s = this.stems.find((x) => x.id === id);
     if (!s) return;
     s.volume = v;
@@ -403,6 +494,7 @@ export class MixerEngine {
   }
 
   toggleMute(id) {
+    this.settingsRevision += 1;
     const s = this.stems.find((x) => x.id === id);
     if (!s) return;
     s.muted = !s.muted;
@@ -411,6 +503,7 @@ export class MixerEngine {
   }
 
   toggleSolo(id) {
+    this.settingsRevision += 1;
     const s = this.stems.find((x) => x.id === id);
     if (!s) return;
     s.solo = !s.solo;
@@ -419,6 +512,7 @@ export class MixerEngine {
   }
 
   setMasterVolume(v) {
+    this.settingsRevision += 1;
     this.masterVolume = v;
     if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.01);
     this.#emit();
@@ -432,5 +526,8 @@ export class MixerEngine {
     if (this.ctx && this.ctx.state !== "closed") this.ctx.close();
     this.ctx = null;
     this.master = null;
+    this.sourceById.clear();
+    this.loadingStems = [];
+    this.retryMix = null;
   }
 }

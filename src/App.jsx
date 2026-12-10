@@ -14,6 +14,7 @@ const PasswordRecoveryPage = lazy(() => import("./pages/PasswordRecoveryPage"));
 const AccountPage = lazy(() => import("./pages/AccountPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const MyMixesPage = lazy(() => import("./pages/MyMixesPage"));
 const MyTracksPage = lazy(() => import("./pages/MyTracksPage"));
 const UploadPage = lazy(() => import("./pages/UploadPage"));
@@ -48,6 +49,8 @@ function parseRoute(hash) {
   if (path === "#/catalog" || ((!path || path === "#/") && window.location.search)) return { name: "list" };
   if (path === "#/mixer") return { name: "mixer" };
   if (path === "#/upload") return { name: "upload" };
+  const profileRoute = /^#\/users\/([a-f0-9]{24})$/i.exec(path);
+  if (profileRoute) { const n = Number(params.get("page")); return { name: "profile", userId: profileRoute[1].toLowerCase(), page: Number.isSafeInteger(n) && n > 0 ? n : 1 }; }
   if (path === "#/my-mixes") {
     const page = Number(params.get("page"));
     return { name: "my-mixes", page: Number.isSafeInteger(page) && page > 0 ? page : 1 };
@@ -107,6 +110,7 @@ function Routes() {
             )}
             {route.name === "studio-explore" && <StudioExplorePage explore={route.explore} />}
             {route.name === "list" && <TrackListPage key={who} />}
+            {route.name === "profile" && <ProfilePage key={route.userId + "-" + who} userId={route.userId} page={route.page} />}
             {route.name === "my-mixes" && <MyMixesPage key={who} page={route.page} />}
             {route.name === "my-tracks" && <MyTracksPage key={who} page={route.page} />}
             {route.name === "my-collection" && <MyCollectionPage key={who} page={route.page} />}
