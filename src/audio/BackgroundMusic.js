@@ -27,7 +27,12 @@ export class BackgroundMusic {
   mount() {
     if (this.active) return;
     this.active = true;
-    this.unsubscribe = this.focus.subscribe(() => this.sync());
+    this.unsubscribe = this.focus.subscribe(() => {
+      if (this.focus.busy()) this.sync();
+      // React cleans up the old reel before configuring the destination route.
+      // Resume only after that synchronous handoff can suppress audio in mixer.
+      else queueMicrotask(() => this.sync());
+    });
     this.sync();
   }
   configure({ theme, route }) {
