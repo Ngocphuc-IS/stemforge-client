@@ -5,6 +5,7 @@ import ContinueListening from "../components/ContinueListening";
 import StudioSeasonalDecor from "../components/StudioSeasonalDecor";
 import { useAppearance } from "../hooks/useChristmasSeason";
 import { useTrackPreview } from "../hooks/useTrackPreview";
+import { REEL_INTRO, reelProgress, selectedRecord, reelScrollOffset } from "../lib/exploreReel";
 
 const limit = 6;
 let cachedTracks;
@@ -37,7 +38,7 @@ function RecordLabel({ track }) {
 function RecordSlide({ track, index, active, onOpen }) {
   const title = track.title;
   return (
-    <article className="reel-slide" aria-hidden={!active} data-current={active} data-record={track._id} style={{ "--record-tone": index % 6 }}>
+    <article className="reel-slide" aria-hidden={!active} data-current={active} data-record={track._id} style={{ "--record-tone": index % 6, "--offset": index + 1, "--distance": 1, "--tilt": "-24deg" }}>
       <RecordLabel track={track} />
       <div className="reel-track-copy">
         <h3 title={title}>{title}</h3>
@@ -55,13 +56,13 @@ export default function StudioExplorePage({ explore }) {
   const seasonal = useAppearance() === "christmas";
   const zone = useRef(null);
   const stage = useRef(null);
-  const position = useRef(0);
+  const position = useRef(REEL_INTRO);
   const restore = useRef(null);
   const enteringExplore = useRef(explore);
   const [tracks, setTracks] = useState(() => cachedTracks ?? []);
   const [status, setStatus] = useState(cachedTracks ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(REEL_INTRO);
   const [inView, setInView] = useState(false);
   const preview = useTrackPreview(tracks[active], inView);
 
@@ -100,8 +101,8 @@ export default function StudioExplorePage({ explore }) {
         setInView(visible);
       }
       const routeOffset = -reel.getBoundingClientRect().top;
-      const progress = clamp(routeOffset / step, 0, tracks.length - 1);
-      const selected = Math.round(progress);
+      const progress = reelProgress(routeOffset, step, tracks.length);
+      const selected = selectedRecord(progress);
       const slideProgress = reduceMotion() ? selected : progress;
       position.current = progress;
       frame.style.setProperty("--reel-position", slideProgress);
@@ -132,7 +133,7 @@ export default function StudioExplorePage({ explore }) {
 
     function resize() {
       step = getViewportStep();
-      reel.style.setProperty("--reel-travel", (tracks.length - 1) * step + "px");
+      reel.style.setProperty("--reel-travel", tracks.length * step + "px");
       schedule();
     }
 
@@ -159,23 +160,23 @@ export default function StudioExplorePage({ explore }) {
     const returning = reelReturn.index;
     // Show the Explore loading panel immediately; restore its record once data is ready.
     const pendingReturn = status === "loading";
-    const target = tracks.length ? clamp(returning ?? restore.current ?? 0, 0, tracks.length - 1) : 0;
+    const target = tracks.length ? clamp(returning ?? restore.current ?? REEL_INTRO, REEL_INTRO, tracks.length - 1) : REEL_INTRO;
     if (!pendingReturn) {
       rememberReel(null);
       restore.current = target;
     }
     const destination = zone.current;
-    const top = window.scrollY + destination.getBoundingClientRect().top + target * getViewportStep();
+    const top = window.scrollY + destination.getBoundingClientRect().top + reelScrollOffset(target, getViewportStep());
     const instant = enteringExplore.current || returning !== null || reduceMotion();
     window.scrollTo({ top: Math.round(top), behavior: instant ? "instant" : "smooth" });
     if (returning !== null && !pendingReturn) {
       stage.current.classList.add("reel-returning");
-      stage.current.querySelectorAll(".reel-slide a")[target]?.focus({ preventScroll: true });
+      stage.current.querySelectorAll(".reel-slide")[target]?.querySelector(".reel-main-link")?.focus({ preventScroll: true });
     }
   }, [explore, tracks, status]);
 
   function showSlide(index, behavior = "smooth") {
-    const top = window.scrollY + zone.current.getBoundingClientRect().top + index * getViewportStep();
+    const top = window.scrollY + zone.current.getBoundingClientRect().top + reelScrollOffset(index, getViewportStep());
     window.scrollTo({ top: Math.round(top), behavior: reduceMotion() ? "instant" : behavior });
   }
 
@@ -183,9 +184,12 @@ export default function StudioExplorePage({ explore }) {
     const delta = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
     if (!delta) return;
     event.preventDefault();
-    const selected = clamp(Math.round(position.current) + delta, 0, tracks.length - 1);
+    const selected = clamp(selectedRecord(position.current) + delta, REEL_INTRO, tracks.length - 1);
     showSlide(selected, "instant");
-    requestAnimationFrame(() => stage.current.querySelectorAll(".reel-slide a")[selected]?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const focusTarget = selected === REEL_INTRO ? stage.current : stage.current.querySelectorAll(".reel-slide")[selected]?.querySelector(".reel-main-link");
+      focusTarget?.focus({ preventScroll: true });
+    });
   }
 
   function rememberTrack(event, index) {
@@ -198,7 +202,8 @@ export default function StudioExplorePage({ explore }) {
     <div className="records-preview">
       <StudioHome />
       <section className="record-reel" aria-labelledby="record-reel-heading" ref={zone}>
-        <div className="record-reel-frame" ref={stage} onKeyDown={onKeyDown} data-preview-status={preview.status}>
+        <div className="record-reel-frame" ref={stage} onKeyDown={onKeyDown} data-preview-status={preview.status}
+          role="group" aria-roledescription="carousel" aria-label="Explore Tracks. Use Left and Right arrow keys to browse." tabIndex={0}>
           {seasonal && <StudioSeasonalDecor place="explore" />}
           <header className="reel-heading">
             <h2 id="record-reel-heading">Explore</h2>
