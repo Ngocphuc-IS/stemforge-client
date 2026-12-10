@@ -1,5 +1,33 @@
 # StemForge client
 
+## Theme background music
+
+The header has one accessible on/off music icon and no background-volume slider.
+Dark, Light and Seasonal each use the corresponding user-supplied MP3 in
+`src/assets/background`. Fixed levels are 0.08, 0.08 and 0.11 respectively.
+Only the selected source is requested; native media looping is independent of
+animation frames and document visibility. The preference persists locally
+(default on); a new document starts the selected song at zero.
+
+Ordinary page changes preserve playback position. A ready Track preview takes
+priority before its first play request; stopping/leaving the preview resumes
+background music at its paused position. Track Detail and the test mixer suppress
+background audio even when the mixer is paused. Leaving either starts the current
+theme from zero if the preference is on. Theme changes start the matching song
+from zero; changing theme inside a mixer defers downloading it until exit.
+
+Browser autoplay policies still apply. A blocked first play displays an honest
+start icon and can recover on a user gesture; there is no muted-autoplay workaround.
+See [Chrome autoplay policy](https://developer.chrome.com/blog/autoplay/).
+Operating-system suspension or browser media restrictions cannot be overridden.
+
+Run `npm run test:background-music`, `npm run test:preview`, `npm run test:mixer`,
+`npm run test:share-mix` and `npm run test:realtime`. Tests cover audio priority,
+route/theme changes, off preferences, stale play promises and teardown without
+external services. This feature does not change backend APIs, mixer processing,
+Track data or Cloudinary assets.
+
+
 ## Profiles and mixer usability (December 10, 2026 checkpoint)
 
 Creator links open #/users/:id with avatar, display name, bio and visible Tracks. Only owners get Edit profile, Account settings and private Tracks. Public profile edits keep sign-in usernames unchanged. Requires the matching backend /api/users endpoints; no new env/dependency/index.
