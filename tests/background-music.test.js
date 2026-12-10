@@ -130,3 +130,79 @@ test("all three source files have distinct URLs and low fixed gains without a us
   for(const source of Object.values(backgroundSources)){assert.match(source.url,/\.mp3$/);assert.ok(source.volume>0&&source.volume<=.3);}
   assert.equal(typeof BackgroundMusic.prototype.setVolume,"undefined");
 });
+
+
+test("selected Explore holds ambience through the debounce gap and slow next-Track readiness", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const { player, media, focus } = fixture(t); player.mount(); await flush();
+  const streams = [];
+  const preview = new TrackPreview(() => {
+    const a = new Media(); if (streams.length) a.autoReady = false;
+    streams.push(a); return a;
+  }, focus);
+  const leave = preview.reserveSelection(); t.after(leave);
+  preview.select(track); await flush(); assert.equal(streams[0].paused, false);
+  preview.stop(); // Current hook cleanup when the selected Track changes.
+  setTimeout(() => preview.select({ ...track, _id: "next" }), 180);
+  t.mock.timers.tick(179); await flush();
+  assert.equal(media[0].playCount, 1); assert.equal(media[0].paused, true);
+  t.mock.timers.tick(1); await flush();
+  t.mock.timers.tick(5000); await flush();
+  assert.equal(preview.getSnapshot().status, "loading");
+  assert.equal(media[0].playCount, 1); assert.equal(media[0].paused, true);
+  streams[1].dispatchEvent(new Event("canplay")); await flush();
+  assert.equal(preview.getSnapshot().status, "playing");
+  assert.equal(media[0].playCount, 1); assert.equal(media[0].paused, true);
+  leave(); await flush();
+  assert.equal(streams[1].paused, true); assert.equal(media[0].playCount, 2); assert.equal(media[0].paused, false);
+});
+test("rapid Track switches and failed previews cannot insert background playback while a selection remains", async t => {
+  const { player, media, focus } = fixture(t); player.mount(); await flush();
+  const streams = [];
+  const preview = new TrackPreview(() => { const a = new Media(); streams.push(a); return a; }, focus);
+  const leave = preview.reserveSelection(); t.after(leave);
+  for (let index = 0; index < 12; index++) {
+    preview.stop(); preview.select({ ...track, _id: String(index) }); await flush();
+    if (index % 2) streams.at(-1).dispatchEvent(new Event("error"));
+    await flush();
+    assert.equal(media[0].playCount, 1); assert.equal(media[0].paused, true);
+    assert.equal(player.getSnapshot().status, "preview");
+  }
+  leave(); await flush(); assert.equal(focus.busy(), false); assert.equal(media[0].playCount, 2);
+});
+test("old duplicate selection cleanup cannot stop a later Explore selection", async t => {
+  const { player, media, focus } = fixture(t); player.mount(); await flush();
+  const streams = [];
+  const preview = new TrackPreview(() => { const a = new Media(); streams.push(a); return a; }, focus);
+  const oldLeave = preview.reserveSelection(); preview.select(track); await flush(); oldLeave(); await flush();
+  const leave = preview.reserveSelection(); t.after(leave);
+  preview.select({ ...track, _id: "new-visit" }); await flush();
+  oldLeave(); await flush();
+  assert.equal(streams.at(-1).paused, false); assert.equal(media[0].paused, true);
+  assert.equal(focus.busy(), true);
+  leave(); await flush(); assert.equal(focus.busy(), false);
+});
+test("leaving a selected reel stops sources before ambience resumes, and late canplay stays cancelled", async t => {
+  const { player, media, focus } = fixture(t); player.mount(); await flush();
+  const source = new Media(); source.autoReady = false;
+  const preview = new TrackPreview(() => source, focus);
+  const leave = preview.reserveSelection(); preview.select(track); await flush();
+  const backgroundPlay = media[0].play.bind(media[0]);
+  media[0].play = async () => { assert.equal(source.paused, true); assert.equal(source.src, ""); return backgroundPlay(); };
+  leave(); source.dispatchEvent(new Event("canplay")); await flush();
+  assert.equal(source.playCount, 0); assert.equal(media[0].paused, false); assert.equal(focus.busy(), false);
+});
+
+
+test("selection cleanup followed by mixer navigation never briefly restarts ambience", async t => {
+  const { player, media, focus } = fixture(t); player.mount(); await flush();
+  const preview = new TrackPreview(() => new Media(), focus);
+  const leave = preview.reserveSelection(); preview.select(track); await flush();
+  const calls = media[0].playCount;
+  leave(); // Old route layout cleanup happens before the new route layout setup.
+  player.configure({ theme: "dark", route: "detail" });
+  await flush();
+  assert.equal(media[0].playCount, calls); assert.equal(media[0].paused, true);
+  player.configure({ theme: "dark", route: "studio-explore" }); await flush();
+  assert.equal(media[0].playCount, calls + 1);
+});
