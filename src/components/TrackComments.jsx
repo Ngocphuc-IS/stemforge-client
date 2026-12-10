@@ -4,6 +4,7 @@ import { useAuth } from "../auth/useAuth";
 import { useOwnerRequest } from "../hooks/useOwnerRequest";
 import { createComment, deleteComment, fetchComments } from "../lib/commentApi";
 import { formatTime } from "../lib/visual";
+import UserAvatar from "./UserAvatar";
 
 const MAX_LENGTH = 500;
 const primaryButton = "rounded-sm bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-black disabled:opacity-50";
@@ -163,30 +164,33 @@ export default function TrackComments({ trackId, engine, canSeek }) {
           {thread.comments.length > 0 && (
             <ul className="divide-y divide-line border-t border-line">
               {thread.comments.map((comment) => (
-                <li key={comment.id} className="space-y-2 py-3">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                    <span className="min-w-0 font-semibold wrap-anywhere">{comment.author.username}</span>
-                    {comment.atSeconds !== null && (
-                      <button type="button" disabled={!canSeek} onClick={() => engine.seek(comment.atSeconds)}
-                        aria-label={`Seek to ${formatTime(comment.atSeconds)}`}
-                        className="tnum rounded-sm bg-white px-2 py-1 font-semibold text-bass underline disabled:opacity-50">
-                        {formatTime(comment.atSeconds)}
-                      </button>
+                <li key={comment.id} className="flex items-start gap-3 py-3">
+                  <UserAvatar user={comment.author} className="h-10 w-10 text-base" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                      <a href={`#/users/${comment.author.id}`} className="min-w-0 font-semibold wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bass">{comment.author.username}</a>
+                      {comment.atSeconds !== null && (
+                        <button type="button" disabled={!canSeek} onClick={() => engine.seek(comment.atSeconds)}
+                          aria-label={`Seek to ${formatTime(comment.atSeconds)}`}
+                          className="tnum rounded-sm bg-white px-2 py-1 font-semibold text-bass underline disabled:opacity-50">
+                          {formatTime(comment.atSeconds)}
+                        </button>
+                      )}
+                    </div>
+                    <p className="whitespace-pre-wrap text-sm wrap-anywhere">{comment.body}</p>
+                    {viewerId === comment.author.id && (
+                      confirmDelete === comment.id ? (
+                        <div className="flex flex-wrap items-center gap-2 text-sm">
+                          <span>Delete this comment?</span>
+                          <button type="button" className={secondaryButton} disabled={saving || loading} onClick={() => mutate(comment.id)}>Delete</button>
+                          <button type="button" className={secondaryButton} disabled={saving} onClick={() => setConfirmDelete(null)}>Cancel</button>
+                        </div>
+                      ) : (
+                        <button type="button" className="text-xs text-graphite underline" disabled={saving}
+                          onClick={() => { setActionError(""); setConfirmDelete(comment.id); }}>Delete comment</button>
+                      )
                     )}
                   </div>
-                  <p className="whitespace-pre-wrap text-sm wrap-anywhere">{comment.body}</p>
-                  {viewerId === comment.author.id && (
-                    confirmDelete === comment.id ? (
-                      <div className="flex flex-wrap items-center gap-2 text-sm">
-                        <span>Delete this comment?</span>
-                        <button type="button" className={secondaryButton} disabled={saving || loading} onClick={() => mutate(comment.id)}>Delete</button>
-                        <button type="button" className={secondaryButton} disabled={saving} onClick={() => setConfirmDelete(null)}>Cancel</button>
-                      </div>
-                    ) : (
-                      <button type="button" className="text-xs text-graphite underline" disabled={saving}
-                        onClick={() => { setActionError(""); setConfirmDelete(comment.id); }}>Delete comment</button>
-                    )
-                  )}
                 </li>
               ))}
             </ul>
