@@ -3,36 +3,26 @@ import { BackgroundMusic } from "../audio/BackgroundMusic";
 import { backgroundSources } from "../audio/backgroundSources";
 import { useThemePreference } from "../hooks/useChristmasSeason";
 
-const KEY = "stemforge.background-music";
-function readEnabled() {
-  try { return localStorage.getItem(KEY) !== "off"; } catch { return true; }
-}
 export default function BackgroundMusicToggle({ route }) {
   const theme = useThemePreference();
-  const [player] = useState(() => new BackgroundMusic({ sources: backgroundSources, enabled: readEnabled() }));
+  const [player] = useState(() => new BackgroundMusic({ sources: backgroundSources }));
   const { enabled, status } = useSyncExternalStore(player.subscribe, player.getSnapshot);
   useLayoutEffect(() => { player.configure({ theme, route }); }, [player, theme, route]);
   useLayoutEffect(() => { player.mount(); return () => player.unmount(); }, [player]);
   useEffect(() => {
     const unlock = event => {
       if (event.target.closest?.("[data-background-music-toggle]")) return;
-      if (event.type === "keydown" && !["Enter", " "].includes(event.key)) return;
+      if (event.type === "keydown" && (event.repeat || ["Escape", "Shift", "Control", "Alt", "Meta"].includes(event.key))) return;
       if (player.getSnapshot().status === "blocked") player.retry();
     };
-    const storage = event => { if (event.key === KEY || event.key === null) player.setEnabled(readEnabled()); };
-    document.addEventListener("pointerdown", unlock, { passive: true });
-    document.addEventListener("keydown", unlock);
-    window.addEventListener("storage", storage);
-    return () => {
-      document.removeEventListener("pointerdown", unlock);
-      document.removeEventListener("keydown", unlock);
-      window.removeEventListener("storage", storage);
-    };
+    // A touch may grant activation on release rather than pointerdown.
+    const gestures = ["pointerdown", "pointerup", "click", "touchend", "keydown"];
+    gestures.forEach(type => document.addEventListener(type, unlock, { passive: true }));
+    return () => gestures.forEach(type => document.removeEventListener(type, unlock));
   }, [player]);
   function toggle() {
     if (status === "blocked" || status === "error") { player.retry(); return; }
     const next = !enabled;
-    try { localStorage.setItem(KEY, next ? "on" : "off"); } catch { /* Keep an in-memory preference. */ }
     player.setEnabled(next);
   }
   const waiting = status === "blocked" || status === "error";
