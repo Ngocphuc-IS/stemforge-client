@@ -1,5 +1,12 @@
 # StemForge client
 
+## Explore entrance
+
+Explore starts with an empty center and the first record dimmed one slot to the
+right. One scroll step brings it into the center before its preview starts.
+Background music continues through the entrance. Returning from a mixer restores
+the original Track, and arrow-key browsing can move between the intro and Tracks.
+
 ## Theme background music
 
 The header has one accessible on/off music icon and no background-volume slider.
