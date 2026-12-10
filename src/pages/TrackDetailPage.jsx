@@ -7,6 +7,7 @@ import PlaybackArtwork from "../components/PlaybackArtwork";
 import { useTrackRoom } from "../hooks/useTrackRoom";
 import StemDownloads from "../components/StemDownloads";
 import TrackComments from "../components/TrackComments";
+import MixFeedback from "../components/MixFeedback";
 import SaveMixButton from "../components/SaveMixButton";
 import { fetchSavedMix, readSavedMix } from "../lib/savedMixApi";
 import { savedSnapshotToMix } from "../lib/savedMix";
@@ -42,6 +43,8 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
   const { engine, state } = useMixer(remember);
   const sharedMix = useMemo(() => decodeSharedMix(mixToken), [mixToken]);
   const [nonce, setNonce] = useState(0);
+  const [feedback, setFeedback] = useState(null);
+  const dismissFeedback = useCallback(() => setFeedback(null), []);
   const membership = useRef({ generation: 0, abort: null, timer: null, busy: false, alive: false });
   const [membershipRevision, setMembershipRevision] = useState(0);
   const initialRequest = useRef(null);
@@ -181,6 +184,7 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
         </div>
       )}
 
+      <MixFeedback feedback={feedback} onDismiss={dismissFeedback} />
       {status === "success" && (
         <ListeningColumns stemCount={track.stems.length} mixer={<>
           <BackLink />
@@ -215,11 +219,11 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
                 <LikeButton trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount}
                   liveCount={room.status === "connected" ? room.likesCount : null}
                   membershipRevision={membershipRevision} onMutationStart={mutationStart} onMutationSettled={mutationSettled} />
-                <SaveMixButton track={track} engine={engine} savedMix={view.savedMix}
+                <SaveMixButton onFeedback={setFeedback} track={track} engine={engine} savedMix={view.savedMix}
                   ready={state.status === "ready" && state.duration > 0 && state.stems.every(stem => !stem.error)}
                   onSaved={mix => setView(value => value.status === "success" ? { ...value, savedMix: mix } : value)} />
                 {track.isPublic && (
-                  <ShareMixButton trackId={track._id} engine={engine} ready={state.status === "ready" && state.duration > 0} />
+                  <ShareMixButton onFeedback={setFeedback} trackId={track._id} engine={engine} ready={state.status === "ready" && state.duration > 0} />
                 )}
               </div>
             </header>

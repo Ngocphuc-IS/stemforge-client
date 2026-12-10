@@ -88,15 +88,13 @@ function SaveDialog({ track, engine, savedMix, onSaved, onClose }) {
     </form>
   </Modal>;
 }
-export default function SaveMixButton({ track, engine, ready, savedMix, onSaved }) {
+export default function SaveMixButton({ track, engine, ready, savedMix, onSaved, onFeedback }) {
   const { status, epoch } = useAuth();
   const [open, setOpen] = useState(false);
-  const [notice, setNotice] = useState("");
   if (status !== "authed") return <a href={loginHref()} className={button}>Log in to save a mix</a>;
-  return <div className="grid gap-2">
-    <button type="button" disabled={!ready} className={button} onClick={() => { setNotice(""); setOpen(true); }}>Save mix</button>
-    {notice && <p role="status" className="text-sm text-graphite">{notice} <a href="#/my-mixes" className="underline">My mixes</a></p>}
+  return <>
+    <button type="button" disabled={!ready} className={button} onClick={() => { onFeedback(null); setOpen(true); }}>Save mix</button>
     {open && <SaveDialog key={epoch} track={track} engine={engine} savedMix={savedMix}
-      onSaved={mix => { setNotice("Mix saved privately."); onSaved(mix); }} onClose={() => setOpen(false)} />}
-  </div>;
+      onSaved={mix => { onFeedback({ message: "Mix saved privately.", href: "#/my-mixes" }); onSaved(mix); }} onClose={() => setOpen(false)} />}
+  </>;
 }

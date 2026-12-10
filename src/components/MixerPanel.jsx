@@ -111,7 +111,7 @@ function MixerWorkspace({ engine, state, navigation }) {
       <div className="mixer-transport relative z-20 space-y-3 rounded-t-lg bg-ink p-3 text-paper md:sticky md:top-0">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <MixerDock controls={controls} />
-          <div className="flex items-center gap-3">
+          <div className="mixer-time-group">
             <span data-testid="time" className="tnum whitespace-nowrap text-sm">
               {formatTime(scrub ?? time)} / {formatTime(duration)}
             </span>
