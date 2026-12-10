@@ -1,5 +1,37 @@
 # StemForge client
 
+## Save Mix and My Mixes (private MVP; local only)
+
+Sign in, open a Track and wait for all stems. Adjust master/channel volume,
+mute, solo and A-B loop, then choose **Save mix** and a name. **My mixes** in
+the account header opens your saved configurations with the source audio,
+paused at zero or loop A. Rename/Delete are available on the list. Reopen a
+saved mix to replace its settings, or uncheck "Update this saved mix" to save
+another version. The original Track/audio are not modified.
+
+This feature requires the matching backend /api/mixes implementation and its
+three provisioned SavedMix indexes before deployment. It uses the existing
+VITE_API_BASE_URL; no new frontend dependency/environment variable is needed.
+My Mixes is account-private, with 12 entries per page. Missing/inaccessible
+sources remain manageable but cannot be opened; another account cannot read
+the configuration. Existing Share this mix, Continue listening, Upload,
+Download and mixer engine behavior are preserved.
+
+Unconfirmed saves keep their original name/settings/request UUID for a retry
+inside the current tab. After reload/closing the browser, check My mixes before
+manually saving an uncertain result again. Updates/deletes use revision checks
+and stale responses are ignored after navigation or a session change.
+Configurations save settings rather than exported audio or playback position.
+
+Tests: npm run test:saved-mixes (20 tests); the explicit full frontend run
+passed 113 tests, with lint/build passing and 3 preexisting lint warnings.
+Separate Chrome local HTTP/DB checks passed 6 groups, with 2 further focused
+reconciliation checks. Audio responses were generated fixtures, not live CDN
+assets; Render/Vercel acceptance is pending. Backend verification/release
+instructions are in stemforge-server/docs/SAVED_MIXES.md; the overall contract
+remains Draft.
+
+
 ## Explore previews and paused mixer recovery
 
 Only the centered record rotates while the Explore reel is in view. Other

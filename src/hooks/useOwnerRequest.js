@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useAuth } from "../auth/useAuth";
+import { getToken } from "../lib/api";
 
 // One scope per request. `begin()` aborts the previous request of this component and returns
 // { signal, stale }. `stale()` is true once the answer must be ignored completely:
@@ -12,7 +13,7 @@ export function useOwnerRequest() {
   const run = useRef(0);
   const ctrl = useRef(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     epochRef.current = epoch;
   }, [epoch]);
 
@@ -28,11 +29,12 @@ export function useOwnerRequest() {
   return useCallback(() => {
     const mine = ++run.current;
     const epoch0 = epochRef.current;
+    const token0 = getToken();
     ctrl.current?.abort();
     ctrl.current = new AbortController();
     return {
       signal: ctrl.current.signal,
-      stale: () => !mounted.current || mine !== run.current || epochRef.current !== epoch0,
+      stale: () => !mounted.current || mine !== run.current || epochRef.current !== epoch0 || getToken() !== token0,
     };
   }, []);
 }

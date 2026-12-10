@@ -7,6 +7,10 @@ import PlaybackArtwork from "../components/PlaybackArtwork";
 import { useTrackRoom } from "../hooks/useTrackRoom";
 import StemDownloads from "../components/StemDownloads";
 import TrackComments from "../components/TrackComments";
+import SaveMixButton from "../components/SaveMixButton";
+import { fetchSavedMix, readSavedMix } from "../lib/savedMixApi";
+import { savedSnapshotToMix } from "../lib/savedMix";
+import { ApiError } from "../lib/api";
 import ShareMixButton from "../components/ShareMixButton";
 import { ListeningColumns, RelatedTracks, useListeningCatalog } from "../components/ListeningColumns";
 import { decodeSharedMix } from "../lib/sharedMix";
@@ -29,7 +33,7 @@ function BackLink() {
   );
 }
 
-export default function TrackDetailPage({ trackId, mixToken = null, resume = false }) {
+export default function TrackDetailPage({ trackId, mixToken = null, resume = false, savedMixId = null }) {
   const { epoch } = useAuth();
   const [view, setView] = useState({ status: "loading", track: null, error: null });
   const remember = useCallback(currentEngine => {
@@ -103,16 +107,24 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
     engine.stop();
     setView({ status: "loading", track: null, error: null });
 
-    fetchTrack(trackId, ctrl.signal)
-      .then((json) => {
+    const load = async () => {
+      const mix = savedMixId ? readSavedMix(await fetchSavedMix(savedMixId, ctrl.signal)) : null;
+      if (mix && (mix.trackId !== trackId || !mix.source?.available)) {
+        throw new ApiError(409, "This saved mix source changed or is no longer accessible.");
+      }
+      const json = await fetchTrack(trackId, ctrl.signal);
+      return { json, mix };
+    };
+    load()
+      .then(({ json, mix }) => {
         if (ctrl.signal.aborted) return; // page was left before the response was handled
         const track = withDemoStemLabels(json.data);
-        setView({ status: "success", track, error: null });
+        setView({ status: "success", track, savedMix: mix, error: null });
         // stemId = channel key; keep the API order.
-        const saved = resume && mixToken === null ? listeningSession.read(epoch, trackId) : null;
+        const saved = !mix && resume && mixToken === null ? listeningSession.read(epoch, trackId) : null;
         engine.load(
           track.stems.map((s) => ({ id: s.stemId, name: s.name, url: s.audioUrl })),
-          saved ? decodeSharedMix(saved.mixToken) : track.isPublic ? sharedMix : null,
+          mix ? savedSnapshotToMix(mix.snapshot) : saved ? decodeSharedMix(saved.mixToken) : track.isPublic ? sharedMix : null,
         ).then(applied => {
           if (ctrl.signal.aborted || !applied || !saved || !engine.getSnapshot().mixRestored) return;
           engine.seek(Math.min(saved.position, engine.duration));
@@ -130,7 +142,7 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
       });
 
     return () => ctrl.abort();
-  }, [trackId, nonce, engine, sharedMix, resume, mixToken, epoch]);
+  }, [trackId, nonce, engine, sharedMix, resume, mixToken, epoch, savedMixId]);
 
   const { status, track, error, notFound } = view;
   const catalog = useListeningCatalog(status === "success");
@@ -203,6 +215,9 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
                 <LikeButton trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount}
                   liveCount={room.status === "connected" ? room.likesCount : null}
                   membershipRevision={membershipRevision} onMutationStart={mutationStart} onMutationSettled={mutationSettled} />
+                <SaveMixButton track={track} engine={engine} savedMix={view.savedMix}
+                  ready={state.status === "ready" && state.duration > 0 && state.stems.every(stem => !stem.error)}
+                  onSaved={mix => setView(value => value.status === "success" ? { ...value, savedMix: mix } : value)} />
                 {track.isPublic && (
                   <ShareMixButton trackId={track._id} engine={engine} ready={state.status === "ready" && state.duration > 0} />
                 )}
@@ -212,7 +227,7 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
               <p role="status" className="text-sm text-graphite">This mix link is unavailable. The track opened with its default settings.</p>
             )}
             {state.mixRestored && (
-              <p role="status" className="text-sm text-graphite">{resume && mixToken === null ? "Previous mix restored. Press Play to continue." : "Shared mix loaded. Press Play to listen."}</p>
+              <p role="status" className="text-sm text-graphite">{savedMixId ? "Saved mix loaded. Press Play to listen." : resume && mixToken === null ? "Previous mix restored. Press Play to continue." : "Shared mix loaded. Press Play to listen."}</p>
             )}
             <MixerPanel engine={engine} state={state} stemCount={track.stems.length} navigation={navigation} />
           </div>
