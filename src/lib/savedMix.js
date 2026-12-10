@@ -51,3 +51,15 @@ export function confirmsMixWrite(mix, attempt, trackId) {
     (attempt.kind !== "update" || (mix._id === attempt.mixId && mix.revision > attempt.body.revision)) &&
     sameSettings(mix.snapshot, attempt.body.snapshot));
 }
+
+// UI-only comparison: decode sample rounding is not an unsaved edit.
+// Request hashing/reconciliation continue to use exact canonical settings.
+export function hasMixChanges(current, saved) {
+  if (!current) return false;
+  if (!saved) return current.masterVolume !== 1 || current.stems.some(s => s.volume !== 1 || s.muted || s.solo) ||
+    current.loop.start !== null || current.loop.end !== null || current.loop.enabled;
+  const rounded = value => ({ ...value, loop: { ...value.loop,
+    start: value.loop.start === null ? null : Math.round(value.loop.start * 1000) / 1000,
+    end: value.loop.end === null ? null : Math.round(value.loop.end * 1000) / 1000 } });
+  return !sameSettings(rounded(current), rounded(saved));
+}

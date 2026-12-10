@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { snapshotFromMixer, savedSnapshotToMix, sameSettings, createMixIntentStore, confirmsMixWrite } from "../src/lib/savedMix.js";
+import { snapshotFromMixer, savedSnapshotToMix, sameSettings, createMixIntentStore, confirmsMixWrite, hasMixChanges } from "../src/lib/savedMix.js";
 import { MixerEngine } from "../src/audio/MixerEngine.js";
 const id = n => n.toString(16).padStart(24, "0");
 const snapshot = () => ({ version: 1, masterVolume: .65, stems: [
@@ -89,4 +89,10 @@ test("write reconciliation requires the correct source/mix and a newer revision 
   assert.equal(confirmsMixWrite(mix, attempt, id(98)), false);
   assert.equal(confirmsMixWrite({ ...mix, title: "Changed elsewhere" }, attempt, id(99)), false);
   assert.equal(confirmsMixWrite(mix, { kind: "create", body: attempt.body }, id(99)), true);
+});
+
+test("unsaved indicator ignores playback position and detects settings changes", () => {
+ const initial={...snapshot(),masterVolume:1,stems:snapshot().stems.map(s=>({...s,volume:1,muted:false,solo:false})),loop:{start:null,end:null,enabled:false}};
+ assert.equal(hasMixChanges(initial),false);assert.equal(hasMixChanges({...initial,masterVolume:.8}),true);
+ const saved=snapshot();assert.equal(hasMixChanges(saved,saved),false);assert.equal(hasMixChanges({...saved,loop:{...saved.loop,start:3.000001}},saved),false);assert.equal(hasMixChanges({...saved,stems:saved.stems.map(s=>({...s,muted:false}))},saved),true);
 });

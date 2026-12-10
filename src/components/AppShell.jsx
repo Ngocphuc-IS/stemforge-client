@@ -1,3 +1,4 @@
+import UserAvatar from "./UserAvatar";
 import { useLayoutEffect } from "react";
 import { listeningSession } from "../lib/listeningSession";
 import { mixIntents } from "../lib/savedMix";
@@ -41,14 +42,6 @@ function NavItem({ label, href, active, soon }) {
 
 const smallBtn = "inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-lg border border-white/40 px-3 py-1 text-xs font-medium text-paper hover:bg-white/10";
 
-function Avatar({ children }) {
-  return (
-    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-paper text-[9px] font-bold text-ink" aria-hidden="true">
-      {children}
-    </span>
-  );
-}
-
 // Guest, "checking your session", signed in, or "could not check".
 function Account({ route }) {
   const { status, user, error, logout, retry } = useAuth();
@@ -80,8 +73,8 @@ function Account({ route }) {
     const name = user?.username ?? user?.email ?? "Account";
     return (
       <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
-        <Avatar>{name[0]?.toUpperCase()}</Avatar>
-        <a href="#/account" className="max-w-[8rem] truncate text-xs tracking-wide text-paper/90 sm:max-w-[14rem]" title={name}>
+        <a href={"#/users/" + user._id} aria-label="My profile"><UserAvatar user={user} className="account-avatar" /></a>
+        <a href={"#/users/" + user._id} className="max-w-[8rem] truncate text-xs tracking-wide text-paper/90 sm:max-w-[14rem]" title={name}>
           {name}
         </a>
         <a href="#/my-mixes" aria-current={route === "my-mixes" ? "page" : undefined}

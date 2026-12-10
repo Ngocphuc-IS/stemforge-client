@@ -10,7 +10,7 @@ import TrackComments from "../components/TrackComments";
 import MixFeedback from "../components/MixFeedback";
 import SaveMixButton from "../components/SaveMixButton";
 import { fetchSavedMix, readSavedMix } from "../lib/savedMixApi";
-import { savedSnapshotToMix } from "../lib/savedMix";
+import { savedSnapshotToMix, snapshotFromMixer, hasMixChanges } from "../lib/savedMix";
 import { ApiError } from "../lib/api";
 import ShareMixButton from "../components/ShareMixButton";
 import { ListeningColumns, RelatedTracks, useListeningCatalog } from "../components/ListeningColumns";
@@ -43,6 +43,14 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
   const { engine, state } = useMixer(remember);
   const sharedMix = useMemo(() => decodeSharedMix(mixToken), [mixToken]);
   const [nonce, setNonce] = useState(0);
+  const currentMix = snapshotFromMixer(state);
+  const mixDirty = hasMixChanges(currentMix, view.savedMix?.snapshot);
+  useEffect(() => {
+    if (!mixDirty || !getToken()) return;
+    const warn = event => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [mixDirty]);
   const [feedback, setFeedback] = useState(null);
   const dismissFeedback = useCallback(() => setFeedback(null), []);
   const membership = useRef({ generation: 0, abort: null, timer: null, busy: false, alive: false });
@@ -148,6 +156,7 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
   }, [trackId, nonce, engine, sharedMix, resume, mixToken, epoch, savedMixId]);
 
   const { status, track, error, notFound } = view;
+  const Author = track?.artist?._id ? "a" : "p";
   const catalog = useListeningCatalog(status === "success");
   const trackIndex = catalog.findIndex(item => item._id === trackId);
   const navigation = {
@@ -195,7 +204,7 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
                 <div className="min-w-0 space-y-2">
                   <h1 className="text-xl leading-tight font-semibold wrap-anywhere sm:text-3xl">{track.title}</h1>
 
-                  <p className="flex min-w-0 items-center gap-2 text-sm text-graphite">
+                  <Author href={track.artist?._id ? "#/users/" + track.artist._id : undefined} className="flex min-w-0 items-center gap-2 text-sm text-graphite hover:underline">
                     {track.artist?.avatarUrl ? (
                       <img src={track.artist.avatarUrl} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover" />
                     ) : (
@@ -204,7 +213,7 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
                       </span>
                     )}
                     <span className="truncate font-medium text-ink">{track.artist?.username ?? "Unknown author"}</span>
-                  </p>
+                  </Author>
 
                   <div className="flex flex-wrap gap-1.5">
                     <Chip>{track.genre}</Chip>
@@ -233,6 +242,7 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
             {state.mixRestored && (
               <p role="status" className="text-sm text-graphite">{savedMixId ? "Saved mix loaded. Press Play to listen." : resume && mixToken === null ? "Previous mix restored. Press Play to continue." : "Shared mix loaded. Press Play to listen."}</p>
             )}
+            <p className="mix-save-state" role="status">{getToken() && mixDirty ? "Changes not saved" : view.savedMix && !mixDirty ? "Saved to My mixes" : "\u00a0"}</p>
             <MixerPanel engine={engine} state={state} stemCount={track.stems.length} navigation={navigation} />
           </div>
         </>}>

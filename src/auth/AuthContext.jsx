@@ -228,9 +228,17 @@ export function AuthProvider({ children }) {
 
   const dismissNotice = useCallback(() => setNotice(null), []);
 
+  // A successful owner-only profile response can refresh the public avatar without
+  // restarting authentication or accepting private fields from a stale account.
+  const updatePublicProfile = useCallback(profile => {
+    if (getToken() !== sessionToken.current) return;
+    setState(current => current.status === "authed" && current.user?._id === profile._id ?
+      { ...current, user: { ...current.user, avatarUrl: profile.avatarUrl } } : current);
+  }, []);
+
   const value = useMemo(
-    () => ({ ...state, notice, dismissNotice, login, register, googleLogin, linkGoogle, cancelForm, logout, retry }),
-    [state, notice, dismissNotice, login, register, googleLogin, linkGoogle, cancelForm, logout, retry],
+    () => ({ ...state, notice, dismissNotice, login, register, googleLogin, linkGoogle, cancelForm, logout, retry, updatePublicProfile }),
+    [state, notice, dismissNotice, login, register, googleLogin, linkGoogle, cancelForm, logout, retry, updatePublicProfile],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
