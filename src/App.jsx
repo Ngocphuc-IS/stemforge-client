@@ -14,6 +14,7 @@ const PasswordRecoveryPage = lazy(() => import("./pages/PasswordRecoveryPage"));
 const AccountPage = lazy(() => import("./pages/AccountPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const MyMixesPage = lazy(() => import("./pages/MyMixesPage"));
 const MyTracksPage = lazy(() => import("./pages/MyTracksPage"));
 const UploadPage = lazy(() => import("./pages/UploadPage"));
 const MyCollectionPage = lazy(() => import("./pages/MyCollectionPage"));
@@ -47,6 +48,10 @@ function parseRoute(hash) {
   if (path === "#/catalog" || ((!path || path === "#/") && window.location.search)) return { name: "list" };
   if (path === "#/mixer") return { name: "mixer" };
   if (path === "#/upload") return { name: "upload" };
+  if (path === "#/my-mixes") {
+    const page = Number(params.get("page"));
+    return { name: "my-mixes", page: Number.isSafeInteger(page) && page > 0 ? page : 1 };
+  }
   if (path === "#/my-tracks") {
     const n = Number(params.get("page"));
     return { name: "my-tracks", page: Number.isInteger(n) && n >= 1 ? n : 1 };
@@ -64,7 +69,8 @@ function parseRoute(hash) {
   if (m) {
     const mixes = params.getAll("mix");
     const mixToken = mixes.length === 1 && mixes[0].length <= MAX_MIX_TOKEN_LENGTH ? mixes[0] : "";
-    return { name: "detail", trackId: m[1].toLowerCase(), mixToken: mixes.length ? mixToken : null, resume: params.get("resume") === "1" };
+    return { name: "detail", trackId: m[1].toLowerCase(), mixToken: mixes.length ? mixToken : null, resume: params.get("resume") === "1",
+      savedMixId: params.has("savedMix") ? (params.getAll("savedMix").length === 1 && /^[a-f0-9]{24}$/i.test(params.get("savedMix")) ? params.get("savedMix").toLowerCase() : "invalid") : null };
   }
   return { name: "studio-explore", explore: false };
 }
@@ -97,10 +103,11 @@ function Routes() {
           <div className={route.name === "studio-explore" ? "studio-route" : "studio-route studio-reveal"}>
             {route.name === "mixer" && <MixerTestPage />}
             {route.name === "detail" && (
-              <TrackDetailPage key={`${route.trackId}-${who}-${route.mixToken ?? ""}`} trackId={route.trackId} mixToken={route.mixToken} resume={route.resume} />
+              <TrackDetailPage key={`${route.trackId}-${who}-${route.mixToken ?? ""}-${route.savedMixId ?? ""}`} trackId={route.trackId} mixToken={route.mixToken} resume={route.resume} savedMixId={route.savedMixId} />
             )}
             {route.name === "studio-explore" && <StudioExplorePage explore={route.explore} />}
             {route.name === "list" && <TrackListPage key={who} />}
+            {route.name === "my-mixes" && <MyMixesPage key={who} page={route.page} />}
             {route.name === "my-tracks" && <MyTracksPage key={who} page={route.page} />}
             {route.name === "my-collection" && <MyCollectionPage key={who} page={route.page} />}
             {route.name === "upload" && <UploadPage key={who} />}
