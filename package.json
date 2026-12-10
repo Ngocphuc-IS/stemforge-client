@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test:preview": "node --test --test-reporter=spec tests/track-preview.test.js tests/listening-session.test.js",
+    "test:background-music": "node --test --test-reporter=spec tests/background-music.test.js",
     "test:auth": "node --test --test-reporter=spec tests/auth-form.test.js",
     "test:filters": "node --test --test-reporter=spec tests/track-filters.test.js",
     "test:mixer": "node --test --test-reporter=spec tests/mixer-loop.test.js tests/mixer-loading.test.js",

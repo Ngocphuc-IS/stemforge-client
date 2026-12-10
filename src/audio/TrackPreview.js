@@ -1,9 +1,12 @@
+import { previewAudioFocus } from "./AudioFocus.js";
+
 export const PREVIEW_SECONDS = 20;
 
 // Streaming previews are separate from the sample-aligned full mixer.
 // Only the selected public Track owns media elements; stop releases their downloads.
 export class TrackPreview {
-  constructor(makeAudio = () => new Audio()) {
+  constructor(makeAudio = () => new Audio(), focus = previewAudioFocus) {
+    this.focus = focus;
     this.makeAudio = makeAudio;
     this.run = null;
     this.listeners = new Set();
@@ -31,6 +34,7 @@ export class TrackPreview {
         media.load();
       } catch { /* Continue releasing the other streams if one media element failed. */ }
     });
+    run.releaseFocus?.();
   }
   stop() {
     const previous = this.run;
@@ -104,6 +108,7 @@ export class TrackPreview {
     run.leaderIndex = durations.reduce((best, duration, index) => duration > durations[best] ? index : best, 0);
     const longest = Math.max(...durations.filter(value => Number.isFinite(value) && value > 0));
     run.seconds = Math.min(PREVIEW_SECONDS, longest > 0 ? longest : PREVIEW_SECONDS);
+    run.releaseFocus = this.focus.acquire();
     await this.#playCycle(run);
   }
   async #playCycle(run) {
