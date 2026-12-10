@@ -1,3 +1,4 @@
+import { publicName } from "../lib/publicName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchTrack, getToken } from "../lib/api";
 import { useMixer } from "../hooks/useMixer";
@@ -209,10 +210,10 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
                       <img src={track.artist.avatarUrl} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover" />
                     ) : (
                       <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-graphite text-[10px] font-bold text-paper">
-                        {(track.artist?.username ?? "?")[0].toUpperCase()}
+                        {Array.from(publicName(track.artist, "?"))[0].toUpperCase()}
                       </span>
                     )}
-                    <span className="truncate font-medium text-ink">{track.artist?.username ?? "Unknown author"}</span>
+                    <span className="truncate font-medium text-ink">{publicName(track.artist)}</span>
                   </Author>
 
                   <div className="flex flex-wrap gap-1.5">

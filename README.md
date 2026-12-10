@@ -1,5 +1,13 @@
 # StemForge client
 
+## Public author names
+
+Track credits, related Tracks, saved-mix source credits and comments use the current
+profile `displayName`, falling back to `username` for unset names and older API
+responses. Sign-in usernames are unchanged. Saving a profile invalidates the
+Explore metadata cache; the next visit fetches updated names. Run
+`npm run test:public-names` for presentation/fallback and cache checks.
+
 ## Explore entrance
 
 Explore starts with an empty center and the first record dimmed one slot to the

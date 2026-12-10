@@ -1,3 +1,4 @@
+import { publicName } from "../lib/publicName";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { loginHref } from "../auth/next";
@@ -81,7 +82,7 @@ function MixList({ page }) {
       {current?.data?.map(mix => <article key={mix._id} className="min-w-0 rounded-2xl border border-line bg-paper p-5 shadow-sm">
         <div className="mix-card-identity"><CoverArt track={{ _id: mix.trackId, title: mix.source.available ? mix.source.title : mix.title, coverImageUrl: mix.source.available ? mix.source.coverImageUrl : null }} className="mix-card-cover" /><div className="min-w-0"><h2 className="break-words text-lg font-bold">{mix.title}</h2><time className="text-xs text-graphite" dateTime={mix.updatedAt}>{Number.isNaN(Date.parse(mix.updatedAt)) ? "Saved mix" : "Updated " + new Date(mix.updatedAt).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })}</time></div></div>
         <p className="mt-2 truncate text-sm text-graphite">{mix.source.available ? mix.source.title : "Source unavailable"}</p>
-        <p className="mt-1 text-xs text-graphite">{mix.source.available ? mix.source.artist?.username ?? "Unknown author" :
+        <p className="mt-1 text-xs text-graphite">{mix.source.available ? publicName(mix.source.artist) :
           mix.source.reason === "STEMS_CHANGED" ? "The source stems changed." : "The source was removed or is no longer accessible."}</p>
         <div className="mix-card-settings"><span>{mix.snapshot.stems.length} stems</span><span>Master {Math.round(mix.snapshot.masterVolume * 100)}%</span>{mix.snapshot.loop.enabled && <span>Loop {formatTime(mix.snapshot.loop.start)} - {formatTime(mix.snapshot.loop.end)}</span>}</div>
         <div className="mt-4 flex flex-wrap gap-2">

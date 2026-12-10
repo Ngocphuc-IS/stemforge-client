@@ -1,3 +1,4 @@
+import { publicName } from "../lib/publicName";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { loginHref } from "../auth/next";
 import { useAuth } from "../auth/useAuth";
@@ -168,7 +169,7 @@ export default function TrackComments({ trackId, engine, canSeek }) {
                   <UserAvatar user={comment.author} className="h-10 w-10 text-base" />
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                      <a href={`#/users/${comment.author.id}`} className="min-w-0 font-semibold wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bass">{comment.author.username}</a>
+                      <a href={`#/users/${comment.author.id}`} className="min-w-0 font-semibold wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bass">{publicName(comment.author)}</a>
                       {comment.atSeconds !== null && (
                         <button type="button" disabled={!canSeek} onClick={() => engine.seek(comment.atSeconds)}
                           aria-label={`Seek to ${formatTime(comment.atSeconds)}`}
