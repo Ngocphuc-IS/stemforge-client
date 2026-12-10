@@ -9,6 +9,7 @@ import { loginHref, registerHref } from "../auth/next";
 import { useAppearance } from "../hooks/useChristmasSeason";
 import StudioSeasonalDecor, { SeasonalSnow } from "./StudioSeasonalDecor";
 import ThemeSwitcher from "./ThemeSwitcher";
+import BackgroundMusicToggle from "./BackgroundMusicToggle";
 
 function NavItem({ label, href, active, soon }) {
   const base = "inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl px-1 py-2 text-center text-xs leading-tight font-bold min-[360px]:text-[13px] sm:px-3 sm:text-sm";
@@ -142,6 +143,7 @@ export default function AppShell({ route, children, home = false }) {
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-3 px-4 py-1.5 sm:justify-between">
             <p className="hidden text-xs tracking-wide text-paper/70 sm:block">Multi-track stem sharing</p>
             <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1">
+              <BackgroundMusicToggle route={route} />
               <ThemeSwitcher />
               <Account route={route} />
             </div>
