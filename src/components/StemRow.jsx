@@ -86,7 +86,7 @@ function Waveform({ stem, color, totalDuration, time, loop, onSeek }) {
   );
 }
 
-export default function StemRow({ stem, index, channelColor, totalDuration, time, loop, engine, onSeek }) {
+export default function StemRow({ stem, index, channelColor, totalDuration, time, loop, engine, onSeek, retrying = false }) {
   const color = channelColor ?? STEM_COLORS[index % STEM_COLORS.length];
   const toggle =
     "stem-toggle inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-line bg-white px-2.5 text-xs font-semibold text-ink transition-colors hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper";
@@ -142,7 +142,7 @@ export default function StemRow({ stem, index, channelColor, totalDuration, time
 
       {stem.error ? (
         <p role="alert" className="rounded-sm border border-drums/40 bg-white p-3 text-sm text-drums">
-          {stem.error}
+          {stem.error} <button type="button" className="mt-2 block underline font-semibold disabled:opacity-45" disabled={retrying} onClick={() => engine.retryStem(stem.id)} aria-label={"Retry " + stem.name}>{retrying ? "Retrying..." : "Retry this stem"}</button>
         </p>
       ) : (
         <Waveform stem={stem} color={color} totalDuration={totalDuration} time={time} loop={loop} onSeek={onSeek} />

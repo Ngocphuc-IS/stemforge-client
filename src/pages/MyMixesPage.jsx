@@ -3,6 +3,8 @@ import { useAuth } from "../auth/useAuth";
 import { loginHref } from "../auth/next";
 import { useOwnerRequest } from "../hooks/useOwnerRequest";
 import { fetchSavedMixes, updateSavedMix, deleteSavedMix } from "../lib/savedMixApi";
+import CoverArt from "../components/CoverArt";
+import { formatTime } from "../lib/visual";
 import Pagination from "../components/Pagination";
 import Modal from "../components/Modal";
 import TextField from "../components/TextField";
@@ -77,10 +79,11 @@ function MixList({ page }) {
     {current?.data && <p className="mb-4 text-sm text-graphite">{current.pagination.total} saved mixes · Private</p>}
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {current?.data?.map(mix => <article key={mix._id} className="min-w-0 rounded-2xl border border-line bg-paper p-5 shadow-sm">
-        <h2 className="break-words text-lg font-bold">{mix.title}</h2>
+        <div className="mix-card-identity"><CoverArt track={{ _id: mix.trackId, title: mix.source.available ? mix.source.title : mix.title, coverImageUrl: mix.source.available ? mix.source.coverImageUrl : null }} className="mix-card-cover" /><div className="min-w-0"><h2 className="break-words text-lg font-bold">{mix.title}</h2><time className="text-xs text-graphite" dateTime={mix.updatedAt}>{Number.isNaN(Date.parse(mix.updatedAt)) ? "Saved mix" : "Updated " + new Date(mix.updatedAt).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })}</time></div></div>
         <p className="mt-2 truncate text-sm text-graphite">{mix.source.available ? mix.source.title : "Source unavailable"}</p>
         <p className="mt-1 text-xs text-graphite">{mix.source.available ? mix.source.artist?.username ?? "Unknown author" :
           mix.source.reason === "STEMS_CHANGED" ? "The source stems changed." : "The source was removed or is no longer accessible."}</p>
+        <div className="mix-card-settings"><span>{mix.snapshot.stems.length} stems</span><span>Master {Math.round(mix.snapshot.masterVolume * 100)}%</span>{mix.snapshot.loop.enabled && <span>Loop {formatTime(mix.snapshot.loop.start)} - {formatTime(mix.snapshot.loop.end)}</span>}</div>
         <div className="mt-4 flex flex-wrap gap-2">
           {mix.source.available && <a className={button} href={"#/tracks/" + mix.trackId + "?savedMix=" + mix._id}>Open mix</a>}
           <button className={button} onClick={() => setDialog({ mix, kind: "rename" })}>Rename</button>

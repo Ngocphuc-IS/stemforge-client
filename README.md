@@ -1,5 +1,14 @@
 # StemForge client
 
+## Profiles and mixer usability (December 10, 2026 checkpoint)
+
+Creator links open #/users/:id with avatar, display name, bio and visible Tracks. Only owners get Edit profile, Account settings and private Tracks. Public profile edits keep sign-in usernames unchanged. Requires the matching backend /api/users endpoints; no new env/dependency/index.
+
+Mixers show a stable unsaved-settings indicator and actual download/decode progress per stem. Retry pauses playback, reloads only the failed stem and preserves successful buffers/settings; Play resynchronizes channels. My Mixes adds cover/fallback, updated date and saved-setting summaries. Existing Share Mix, loop and private/session protections remain.
+
+Local verification: 123 explicit automated tests; lint/build passed with 3 existing warnings. Separate Chrome local real-API/isolated-DB checks passed 6 groups, including three-theme mobile layouts and old-response/session races. Backend handoff: docs/PROFILES_AND_MIXER.md in stemforge-server; global contract stays Draft. Production acceptance pending at this checkpoint.
+
+
 ## Mixer feedback layout (December 10, 2026)
 
 Save/Share Mix use one dismissible, theme-aware floating notification so feedback

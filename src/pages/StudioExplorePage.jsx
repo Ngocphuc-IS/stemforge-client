@@ -41,7 +41,8 @@ function RecordSlide({ track, index, active, onOpen }) {
       <RecordLabel track={track} />
       <div className="reel-track-copy">
         <h3 title={title}>{title}</h3>
-        <p className="reel-track-meta">{[track.artist?.username, track.genre, track.bpm && track.bpm + " BPM", track.stems?.length && track.stems.length + " stems"].filter(Boolean).join(" · ")}</p>
+        <p className="reel-track-meta">{track.artist?._id && <><a href={"#/users/" + track.artist._id} className="underline-offset-4 hover:underline" onClick={onOpen} tabIndex={active ? undefined : -1}>{track.artist.username}</a>{" · "}</>}
+          {[track.genre, track.bpm && track.bpm + " BPM", track.stems?.length && track.stems.length + " stems"].filter(Boolean).join(" · ")}</p>
         <a className="reel-main-link" href={"#/tracks/" + track._id} onClick={onOpen} tabIndex={active ? undefined : -1} aria-label={"Open mixer for " + title}>
           Open mixer <span aria-hidden="true">↗</span>
         </a>
