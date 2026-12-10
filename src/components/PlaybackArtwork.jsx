@@ -27,16 +27,12 @@ export function PlaybackPulse({ state }) {
 }
 
 export default function PlaybackArtwork({ track, state }) {
-  const { active, audible, playing } = usePlaybackActivity(state);
+  const { active, playing } = usePlaybackActivity(state);
   return (
     <div className="playback-artwork" data-active={active} data-playing={playing}>
       <div className="playback-disc">
         <div className="playback-cover"><CoverArt track={track} className="aspect-square w-full rounded-lg" /></div>
         <span className="playback-orbit" aria-hidden="true" />
-      </div>
-      <div className="playback-atmosphere" aria-hidden="true">
-        <Bars />
-        {playing && !audible && <span>Muted</span>}
       </div>
     </div>
   );
