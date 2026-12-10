@@ -1,3 +1,4 @@
+import { publicName } from "../lib/publicName";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
 import CoverArt from "./CoverArt";
@@ -64,7 +65,7 @@ export function RelatedTracks({ trackId, catalog }) {
               <CoverArt track={track} className="related-cover" />
               <div>
                 <strong>{track.title}</strong>
-                <span>{track.artist?.username ?? "Unknown author"}</span>
+                <span>{publicName(track.artist)}</span>
               </div>
             </a>
           </li>

@@ -1,3 +1,4 @@
+import { invalidateExploreTracks } from "../lib/exploreTracksCache";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { getToken } from "../lib/api";
@@ -57,6 +58,6 @@ export default function ProfilePage({ userId, page }) {
         {own && <a className="profile-button profile-primary" href="#/upload">Upload stems</a>}</div>}
     <Pagination page={page} totalPages={current.pagination.totalPages} onChange={next => { window.location.hash = "#/users/" + userId + "?page=" + next; }} />
     {editing && own && <EditProfileDialog profile={profile} onClose={() => setEditing(false)}
-      onRefresh={() => { setEditing(false); refresh(); }} onSaved={updated => { setEditing(false); setNotice({ message: "Profile updated." }); refresh(); auth.updatePublicProfile(updated); }} />}
+      onRefresh={() => { setEditing(false); refresh(); }} onSaved={updated => { invalidateExploreTracks(); setEditing(false); setNotice({ message: "Profile updated." }); refresh(); auth.updatePublicProfile(updated); }} />}
   </section>;
 }

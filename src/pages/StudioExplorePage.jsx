@@ -1,3 +1,5 @@
+import { getExploreTracks, setExploreTracks } from "../lib/exploreTracksCache";
+import { publicName } from "../lib/publicName";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
 import StudioHome from "../components/StudioHome";
@@ -8,7 +10,7 @@ import { useTrackPreview } from "../hooks/useTrackPreview";
 import { REEL_INTRO, reelProgress, selectedRecord, reelScrollOffset } from "../lib/exploreReel";
 
 const limit = 6;
-let cachedTracks;
+
 const reelReturn = { index: null };
 
 function rememberReel(index) {
@@ -42,7 +44,7 @@ function RecordSlide({ track, index, active, onOpen }) {
       <RecordLabel track={track} />
       <div className="reel-track-copy">
         <h3 title={title}>{title}</h3>
-        <p className="reel-track-meta">{track.artist?._id && <><a href={"#/users/" + track.artist._id} className="underline-offset-4 hover:underline" onClick={onOpen} tabIndex={active ? undefined : -1}>{track.artist.username}</a>{" · "}</>}
+        <p className="reel-track-meta">{track.artist?._id && <><a href={"#/users/" + track.artist._id} className="underline-offset-4 hover:underline" onClick={onOpen} tabIndex={active ? undefined : -1}>{publicName(track.artist)}</a>{" · "}</>}
           {[track.genre, track.bpm && track.bpm + " BPM", track.stems?.length && track.stems.length + " stems"].filter(Boolean).join(" · ")}</p>
         <a className="reel-main-link" href={"#/tracks/" + track._id} onClick={onOpen} tabIndex={active ? undefined : -1} aria-label={"Open mixer for " + title}>
           Open mixer <span aria-hidden="true">↗</span>
@@ -59,21 +61,22 @@ export default function StudioExplorePage({ explore }) {
   const position = useRef(REEL_INTRO);
   const restore = useRef(null);
   const enteringExplore = useRef(explore);
-  const [tracks, setTracks] = useState(() => cachedTracks ?? []);
-  const [status, setStatus] = useState(cachedTracks ? "ready" : "loading");
+  const [tracks, setTracks] = useState(() => getExploreTracks() ?? []);
+  const [status, setStatus] = useState(() => getExploreTracks() ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
   const [active, setActive] = useState(REEL_INTRO);
   const [inView, setInView] = useState(false);
   const preview = useTrackPreview(tracks[active], inView);
 
   useEffect(() => {
-    if (cachedTracks) return;
+    if (getExploreTracks()) return;
     const request = new AbortController();
     apiFetch("/api/tracks?limit=" + limit, { signal: request.signal, auth: "none" })
       .then(response => {
         if (request.signal.aborted) return;
-        cachedTracks = Array.isArray(response.data) ? response.data : [];
-        setTracks(cachedTracks);
+        const records = Array.isArray(response.data) ? response.data : [];
+        setExploreTracks(records);
+        setTracks(records);
         setStatus("ready");
       })
       .catch(() => { if (!request.signal.aborted) setStatus("error"); });
