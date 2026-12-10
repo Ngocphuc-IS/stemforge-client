@@ -1,3 +1,4 @@
+import { publicName } from "../lib/publicName";
 import CoverArt from "./CoverArt";
 import LikeButton from "./LikeButton";
 
@@ -8,7 +9,7 @@ function Chip({ children }) {
 // onLikeSettled: optional, called after a Like/Unlike on this card finished (lists that depend on likes refetch).
 // onLikeSuccess(data, gone): optional, called when the request succeeded, also when this card was already unmounted.
 export default function TrackCard({ track, showVisibility = false, onLikeSettled, onLikeSuccess }) {
-  const authorName = track.artist?.username ?? "Unknown author";
+  const authorName = publicName(track.artist);
   const avatar = track.artist?.avatarUrl ?? null;
   const Author = track.artist?._id ? "a" : "div";
 
