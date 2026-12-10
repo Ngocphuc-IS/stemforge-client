@@ -1,5 +1,21 @@
 # StemForge client
 
+## Mixer feedback layout (December 10, 2026)
+
+Save/Share Mix use one dismissible, theme-aware floating notification so feedback
+and manual clipboard fallback never resize the action row or workbench. Success
+feedback closes after six seconds unless focused; manual-copy feedback stays.
+Late clipboard callbacks are ignored after navigation/session changes.
+Artwork retains its rotating cover but has no duplicate playback bars. One
+centered decorative signal remains beside the time readout; stem waveforms stay.
+
+Local lint/build passed with the same three warnings. Focused Share Mix (4),
+Saved Mix (20), mixer (10) and realtime (28) tests passed. Separate mocked Chrome
+geometry checks passed 18 theme/width/stem combinations and three short-desktop
+cases, including clipboard fallback, Save feedback and a stale clipboard result
+after Sign out. These probes are separate from automated test counts.
+
+
 ## Save Mix and My Mixes (private MVP; local only)
 
 Sign in, open a Track and wait for all stems. Adjust master/channel volume,
