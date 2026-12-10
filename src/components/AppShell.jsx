@@ -1,5 +1,6 @@
 import { useLayoutEffect } from "react";
 import { listeningSession } from "../lib/listeningSession";
+import { mixIntents } from "../lib/savedMix";
 import ContinueListening from "./ContinueListening";
 import Logo from "./Logo";
 import { useAuth } from "../auth/useAuth";
@@ -49,7 +50,7 @@ function Avatar({ children }) {
 }
 
 // Guest, "checking your session", signed in, or "could not check".
-function Account() {
+function Account({ route }) {
   const { status, user, error, logout, retry } = useAuth();
 
   if (status === "checking") {
@@ -78,11 +79,13 @@ function Account() {
   if (status === "authed") {
     const name = user?.username ?? user?.email ?? "Account";
     return (
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
         <Avatar>{name[0]?.toUpperCase()}</Avatar>
         <a href="#/account" className="max-w-[8rem] truncate text-xs tracking-wide text-paper/90 sm:max-w-[14rem]" title={name}>
           {name}
         </a>
+        <a href="#/my-mixes" aria-current={route === "my-mixes" ? "page" : undefined}
+          className="inline-flex min-h-9 items-center rounded-lg border border-current/35 px-3 text-xs font-semibold">My mixes</a>
         <button onClick={logout} className={smallBtn}>
           Sign out
         </button>
@@ -126,7 +129,7 @@ export default function AppShell({ route, children, home = false }) {
   const appearance = useAppearance();
   const christmas = appearance === "christmas";
   const { epoch } = useAuth();
-  useLayoutEffect(() => listeningSession.setScope(epoch), [epoch]);
+  useLayoutEffect(() => { listeningSession.setScope(epoch); mixIntents.setScope(epoch); }, [epoch]);
   return (
     <div className={`stemforge-app studio-theme inline-studio flex min-h-screen flex-col ${christmas ? "studio-light christmas-theme" : `studio-${appearance}`}`}>
       <a
@@ -147,7 +150,7 @@ export default function AppShell({ route, children, home = false }) {
             <p className="hidden text-xs tracking-wide text-paper/70 sm:block">Multi-track stem sharing</p>
             <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1">
               <ThemeSwitcher />
-              <Account />
+              <Account route={route} />
             </div>
           </div>
         </div>
