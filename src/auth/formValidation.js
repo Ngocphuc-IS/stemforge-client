@@ -1,8 +1,9 @@
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const PASSWORD_HINT = "Use at least 8 characters. Maximum 72 UTF-8 bytes.";
+export const PASSWORD_HINT = "Use at least 8 characters.";
 export function passwordError(password) {
   if (!password) return "Enter a password.";
-  if (password.length < 8 || new TextEncoder().encode(password).length > 72) return PASSWORD_HINT;
+  if (password.length < 8) return PASSWORD_HINT;
+  if (new TextEncoder().encode(password).length > 72) return "This password is too long.";
   return "";
 }
 export function validateRegistration({ username, password }) {
