@@ -36,6 +36,7 @@ test("initial navigation starts at zero and uses one fixed-volume looping native
   assert.equal(media.length, 1);
   assert.equal(media[0].src, sources.dark.url);
   assert.equal(media[0].loop, true);
+  assert.equal(media[0].autoplay, true);
   assert.equal(media[0].volume, .08);
   assert.equal(media[0].currentTime, 0);
   assert.equal(player.getSnapshot().status, "playing");
@@ -126,6 +127,6 @@ test("StrictMode mount/cleanup/remount gets a fresh source without an old comple
 });
 test("all three source files have distinct URLs and low fixed gains without a user volume API",()=>{
   assert.equal(new Set(Object.values(backgroundSources).map(s=>s.url)).size,3);
-  for(const source of Object.values(backgroundSources)){assert.match(source.url,/\.mp3$/);assert.ok(source.volume>0&&source.volume<=.12);}
+  for(const source of Object.values(backgroundSources)){assert.match(source.url,/\.mp3$/);assert.ok(source.volume>0&&source.volume<=.3);}
   assert.equal(typeof BackgroundMusic.prototype.setVolume,"undefined");
 });

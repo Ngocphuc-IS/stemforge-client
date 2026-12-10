@@ -4,10 +4,11 @@
 
 The header has one accessible on/off music icon and no background-volume slider.
 Dark, Light and Seasonal each use the corresponding user-supplied MP3 in
-`src/assets/background`. Fixed levels are 0.08, 0.08 and 0.11 respectively.
+`src/assets/background`. Fixed levels are 0.18, 0.18 and 0.25 respectively.
 Only the selected source is requested; native media looping is independent of
-animation frames and document visibility. The preference persists locally
-(default on); a new document starts the selected song at zero.
+animation frames and document visibility. Each new document defaults on and
+starts the selected song at zero, ignoring previously stored off preferences. Turning it off is respected across ordinary
+page changes in that document; reloading or revisiting defaults on again.
 
 Ordinary page changes preserve playback position. A ready Track preview takes
 priority before its first play request; stopping/leaving the preview resumes

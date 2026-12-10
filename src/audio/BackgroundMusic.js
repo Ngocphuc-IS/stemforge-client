@@ -77,6 +77,7 @@ export class BackgroundMusic {
         const media = this.makeAudio(), source = this.sources[this.theme];
         this.media = media;
         media.loop = true;
+        media.autoplay = true;
         media.preload = "none";
         media.volume = source.volume;
         media.src = source.url;
