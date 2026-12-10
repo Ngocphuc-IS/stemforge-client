@@ -39,6 +39,7 @@
     radial-gradient(ellipse at 50% 47%, var(--reel-haze) 0%, transparent 66%),
     var(--reel-paper);
 }
+.record-reel-frame:focus-visible { outline: 2px solid var(--reel-accent); outline-offset: -3px; }
 .reel-heading {
   position: absolute;
   z-index: 3;
