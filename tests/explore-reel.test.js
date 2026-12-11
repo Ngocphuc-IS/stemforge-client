@@ -8,8 +8,8 @@ test("Explore initially has an empty center with the first record one slot to th
   assert.equal(selectedRecord(position), -1);
   assert.equal(0 - position, 1);
 });
-test("entering from Home and scrolling through the intro cannot select or preview a Track early", () => {
-  for (const offset of [-1000, 0, 200, 300, 599]) {
+test("entering from Home and scrolling through the empty intro keeps previews off until the first record approaches center", () => {
+  for (const offset of [-1000, 0, 200, 300, 500]) {
     const position = reelProgress(offset, 600, 6);
     assert.equal(selectedRecord(position), -1);
   }
@@ -49,4 +49,21 @@ test("integer browser scroll rounding still selects the centered first record", 
     assert.equal(reelProgress(offset, 600, 3), 0);
     assert.equal(selectedRecord(reelProgress(offset, 600, 3)), 0);
   }
+});
+
+test("the first record starts within the center band, before needing an extra leftward scroll", () => {
+  for (const step of [310, 612, 680]) {
+    assert.equal(selectedRecord(reelProgress(step * .87, step, 6)), REEL_INTRO);
+    for (const fraction of [.89, .95, .995, 1, 1.05]) {
+      assert.equal(selectedRecord(reelProgress(step * fraction, step, 6)), 0);
+    }
+  }
+});
+
+test("the entry band never yields negative zero or changes later Track handovers", () => {
+  assert.equal(Object.is(selectedRecord(-.01), -0), false);
+  assert.equal(selectedRecord(.49), 0);
+  assert.equal(selectedRecord(.51), 1);
+  assert.equal(selectedRecord(1.49), 1);
+  assert.equal(selectedRecord(1.51), 2);
 });

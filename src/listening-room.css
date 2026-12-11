@@ -122,18 +122,21 @@
 .home-label { background: conic-gradient(#94e7bc 0 23%, #377864 23% 50%, #fdcc8c 50% 75%, #28594b 75%); }
 .record-center { position: absolute; width: 5.2%; aspect-ratio: 1; border: 1px solid #0a100d; border-radius: 50%; background: var(--reel-paper); }
 @keyframes label-spin { to { transform: rotate(1turn); } }
-.reel-track-copy { text-align: center; display: grid; justify-items: center; gap: 8px; }
+.reel-track-copy { width: 100%; min-width: 0; text-align: center; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; }
 .reel-track-copy h3 {
   color: var(--reel-ink);
-  font: 500 clamp(1.65rem, 4.25vw, 4.65rem)/1.01 Georgia, serif;
+  font: 500 clamp(1.35rem, 3.5vw, 3.75rem)/1.18 Georgia, serif;
+  width: 100%;
+  min-width: 0;
+  text-wrap: balance;
   letter-spacing: -.037em;
   overflow-wrap: anywhere;
   margin: 0;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  padding-bottom: .14em;
+  padding: 0;
 }
 .reel-track-meta {
   max-width: min(83vw, 520px);
