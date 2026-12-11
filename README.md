@@ -11,7 +11,9 @@ Explore metadata cache; the next visit fetches updated names. Run
 ## Explore entrance
 
 Explore starts with an empty center and the first record dimmed one slot to the
-right. One scroll step brings it into the center before its preview starts.
+right. Its preview starts as it enters the central 12% of a slot, so no extra leftward
+scroll is needed at center. Long titles use balanced wrapping, up to three lines,
+with responsive type and line spacing that keeps accents readable.
 Background music continues through the entrance. Returning from a mixer restores
 the original Track, and arrow-key browsing can move between the intro and Tracks.
 

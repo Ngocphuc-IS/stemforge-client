@@ -10,7 +10,9 @@ export function reelProgress(scrollOffset, step, count) {
   return Math.min(count - 1, Math.max(REEL_INTRO, position));
 }
 export function selectedRecord(progress) {
-  return progress < 0 ? REEL_INTRO : Math.round(progress);
+  // Start Track zero once it enters the central 12% of a slot. Waiting for
+  // progress >= 0 made a visually centered disc silent until an extra scroll.
+  return progress < -0.12 ? REEL_INTRO : Math.max(0, Math.round(progress));
 }
 export function reelScrollOffset(index, step) {
   return (index + 1) * step;
