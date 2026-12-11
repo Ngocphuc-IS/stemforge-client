@@ -125,11 +125,12 @@
 .reel-track-copy { width: 100%; min-width: 0; text-align: center; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; }
 .reel-track-copy h3 {
   color: var(--reel-ink);
-  font: 500 clamp(1.35rem, 3.5vw, 3.75rem)/1.18 Georgia, serif;
+  /* Use one Vietnamese-capable face: Georgia splits some accent glyphs on Windows. */
+  font: 500 clamp(1.35rem, 3.5vw, 3.75rem)/1.18 "Times New Roman", Times, "Liberation Serif", serif;
   width: 100%;
   min-width: 0;
   text-wrap: balance;
-  letter-spacing: -.037em;
+  letter-spacing: normal;
   overflow-wrap: anywhere;
   margin: 0;
   display: -webkit-box;
