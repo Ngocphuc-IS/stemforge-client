@@ -16,7 +16,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:saved-mixes": "node --test --test-reporter=spec tests/saved-mix.test.js",
-    "test:public-names": "node --test --test-reporter=spec tests/public-name.test.js"
+    "test:public-names": "node --test --test-reporter=spec tests/public-name.test.js",
+    "test:insights": "node --test --test-reporter=spec tests/listening-reporter.test.js tests/insights.test.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

@@ -1,3 +1,4 @@
+import { useListeningCredit } from "../hooks/useListeningCredit";
 import { publicName } from "../lib/publicName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchTrack, getToken } from "../lib/api";
@@ -156,6 +157,7 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
     return () => ctrl.abort();
   }, [trackId, nonce, engine, sharedMix, resume, mixToken, epoch, savedMixId]);
 
+  useListeningCredit(trackId, engine, view.status === "success" && view.track.isPublic);
   const { status, track, error, notFound } = view;
   const Author = track?.artist?._id ? "a" : "p";
   const catalog = useListeningCatalog(status === "success");
