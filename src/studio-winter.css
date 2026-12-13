@@ -416,3 +416,5 @@
 @media (max-height: 560px) {
   .christmas-theme .reel-slide { top: max(135px, 25svh); }
 }
+
+@media (max-width: 767px) { .studio-masthead .site-nav.insights-nav { grid-template-columns: repeat(3, minmax(0,1fr)); } }
