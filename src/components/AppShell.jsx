@@ -78,6 +78,7 @@ function Account({ route }) {
         <a href={"#/users/" + user._id} className="max-w-[8rem] truncate text-xs tracking-wide text-paper/90 sm:max-w-[14rem]" title={name}>
           {name}
         </a>
+        <a href="#/dashboard" className="inline-flex min-h-9 items-center rounded-lg border border-current/35 px-3 text-xs font-semibold" aria-current={route === "dashboard" ? "page" : undefined}>Dashboard</a>
         <a href="#/my-mixes" aria-current={route === "my-mixes" ? "page" : undefined}
           className="inline-flex min-h-9 items-center rounded-lg border border-current/35 px-3 text-xs font-semibold">My mixes</a>
         <button onClick={logout} className={smallBtn}>
@@ -155,9 +156,10 @@ export default function AppShell({ route, children, home = false }) {
             <a href="#/" aria-label="StemForge home" className="relative rounded-sm">
               <Logo />
             </a>
-            <nav aria-label="Main" className="site-nav grid w-full min-w-0 grid-cols-5 gap-1 md:flex md:w-auto md:flex-wrap md:items-center md:gap-2">
+            <nav aria-label="Main" className="site-nav insights-nav grid w-full min-w-0 grid-cols-3 gap-1 md:flex md:w-auto md:flex-wrap md:items-center md:gap-2">
               <NavItem label="Home" href="#/" active={home} />
               <NavItem label="Explore" href="#/explore" active={!home && ["studio-explore", "list", "detail"].includes(route)} />
+              <NavItem label="Charts" href="#/charts" active={route === "charts"} />
               <NavItem label="Upload" href="#/upload" active={route === "upload"} />
               <NavItem label="My tracks" href="#/my-tracks" active={route === "my-tracks"} />
               <NavItem label="My collection" href="#/my-collection" active={route === "my-collection"} />

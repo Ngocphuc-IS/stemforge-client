@@ -15,6 +15,7 @@ const AccountPage = lazy(() => import("./pages/AccountPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const InsightsPage = lazy(() => import("./pages/InsightsPage"));
 const MyMixesPage = lazy(() => import("./pages/MyMixesPage"));
 const MyTracksPage = lazy(() => import("./pages/MyTracksPage"));
 const UploadPage = lazy(() => import("./pages/UploadPage"));
@@ -48,6 +49,8 @@ function parseRoute(hash) {
   if (path === "#/explore") return { name: "studio-explore", explore: true };
   if (path === "#/catalog" || ((!path || path === "#/") && window.location.search)) return { name: "list" };
   if (path === "#/mixer") return { name: "mixer" };
+  if (path === "#/dashboard") return { name: "dashboard" };
+  if (path === "#/charts") return { name: "charts" };
   if (path === "#/upload") return { name: "upload" };
   const profileRoute = /^#\/users\/([a-f0-9]{24})$/i.exec(path);
   if (profileRoute) { const n = Number(params.get("page")); return { name: "profile", userId: profileRoute[1].toLowerCase(), page: Number.isSafeInteger(n) && n > 0 ? n : 1 }; }
@@ -109,6 +112,7 @@ function Routes() {
               <TrackDetailPage key={`${route.trackId}-${who}-${route.mixToken ?? ""}-${route.savedMixId ?? ""}`} trackId={route.trackId} mixToken={route.mixToken} resume={route.resume} savedMixId={route.savedMixId} />
             )}
             {route.name === "studio-explore" && <StudioExplorePage explore={route.explore} />}
+            {["dashboard", "charts"].includes(route.name) && <InsightsPage key={who + route.name} charts={route.name === "charts"} />}
             {route.name === "list" && <TrackListPage key={who} />}
             {route.name === "profile" && <ProfilePage key={route.userId + "-" + who} userId={route.userId} page={route.page} />}
             {route.name === "my-mixes" && <MyMixesPage key={who} page={route.page} />}

@@ -186,8 +186,8 @@ removing a chip cannot leave focus inside hidden controls. Four compact mobile
 navigation items and shorter heroes bring the Track list closer to the top.
 
 Build-size checkpoint against `bcf5d6a` (Node 24.15.0, same API build setting):
-initial static JavaScript **403,674 → 274,276 bytes**; locally calculated gzip
-**120,598 → 86,162 bytes** (about 32% / 29% smaller). This includes shared static
+initial static JavaScript **403,674 â†’ 274,276 bytes**; locally calculated gzip
+**120,598 â†’ 86,162 bytes** (about 32% / 29% smaller). This includes shared static
 imports. All-route JavaScript is slightly larger due to split-module overhead;
 the gain is deferred loading, not deletion of features. This is a byte comparison,
 not a production latency/Lighthouse claim. In isolated built Chrome at 360px with
@@ -344,3 +344,35 @@ If you are developing a production application, we recommend using TypeScript wi
 ## Google sign-in and password recovery
 
 Ordinary Register and Log in use only username/password and do not require an email. The Auth forms validate username/password limits, map backend errors to fields, retain username when switching to Log in, and honor Retry-After. Set VITE_GOOGLE_CLIENT_ID to enable the Google popup button after deploying the matching backend endpoints. Selecting the signed-in name opens Account settings for explicit Google linking. Username-only accounts confirm their password before adding Google as a sign-in/recovery method. Recovery by mail requires a linked email. The matching backend requires the reviewed partial-email/username index migration before enabling new registration. Forgot/reset-password routes require the backend SMTP configuration. Google-only accounts use Continue with Google. Real Google and email delivery acceptance is pending. Run npm run test:auth for form rules. See the backend docs/AUTH_GOOGLE_RECOVERY.md for setup, index requirements, API behavior and release order.
+
+
+## Listening insights (local acceptance, not deployed)
+
+`#/dashboard` is a private Creator Dashboard with current catalogue/Like totals,
+qualified listening over 7/30 UTC days, daily values and top own Tracks. `#/charts`
+is a public seven-day ranking, with direct Like and links to the existing mixer.
+Both use real backend `/api/insights` endpoints; no production statistics are
+invented. Dark, Light and Seasonal share existing tokens and accessible controls.
+
+Only the authenticated Track Detail mixer attaches the best-effort reporter.
+Explore previews, ambience, guests and owner self-plays do not contribute. Audible
+elapsed AudioContext time excludes pause/mute and seek jumps. Session starts and
+heartbeats retain their exact intent after an unknown response; account/route
+changes abort old telemetry. Analytics never starts, retries or stops audio.
+
+Run `npm run test:insights` for the reporter/state/geometry helpers, then the other
+existing suites as appropriate. The matching backend `docs/LISTENING_INSIGHTS.md`
+contains rules, APIs, the isolated review runner, raw-data retention, six-index
+provisioning requirement and release limits. Do not point this new UI at Render
+before the backend has been reviewed, provisioned and deployed. Local review is
+started by the backend proof runner with a loopback API URL; use only fixture
+accounts in its temporary Chrome contexts. No commit/push/deployment is included.
+
+The local Insights follow-up adds numeric, keyboard/touch-accessible daily charts,
+prior-period comparison, distinct listeners, per-Track analysis, performance sorting,
+public sharing links and daily CSV export. Charts support Most listened/Rising,
+literal title search, genre filtering and rank movement. These use the new local
+backend aggregates; there is no fabricated production history or skip/completion
+metric. Local acceptance only; no deploy. Current checks: 179 frontend automated
+tests, lint/build with the same 3 pre-existing warnings; controlled Chrome API
+probes and native-window layout checks are separate evidence.
