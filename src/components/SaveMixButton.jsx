@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import LiquidButton from "./buttons/LiquidButton";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { useOwnerRequest } from "../hooks/useOwnerRequest";
 import { ApiError } from "../lib/api";
@@ -81,7 +82,7 @@ function SaveDialog({ track, engine, savedMix, onSaved, onClose }) {
       {intent && <p className="text-sm text-graphite">Retry keeps the original name and settings until this save is resolved.</p>}
       {error && <p role="alert" className="text-sm text-drums">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        <button className={button + " bg-ink text-paper"} disabled={busy}>{busy ? "Saving..." : intent ? "Retry save" : "Save mix"}</button>
+        <LiquidButton type="submit" state={busy?"loading":"idle"}>{intent ? "Retry save" : "Save mix"}</LiquidButton>
         <button type="button" className={button} onClick={onClose}>Close</button>
         <a href="#/my-mixes" className="self-center text-sm underline">My mixes</a>
       </div>
@@ -90,11 +91,12 @@ function SaveDialog({ track, engine, savedMix, onSaved, onClose }) {
 }
 export default function SaveMixButton({ track, engine, ready, savedMix, onSaved, onFeedback }) {
   const { status, epoch } = useAuth();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), [saved,setSaved] = useState(false);
+  useEffect(()=>{if(!saved)return;const timer=setTimeout(()=>setSaved(false),2500);return()=>clearTimeout(timer);},[saved]);
   if (status !== "authed") return <a href={loginHref()} className={button}>Log in to save a mix</a>;
   return <>
-    <button type="button" disabled={!ready} className={button} onClick={() => { onFeedback(null); setOpen(true); }}>Save mix</button>
+    <LiquidButton disabled={!ready} state={saved?"success":"idle"} onClick={() => { onFeedback(null); setOpen(true); }}>Save mix</LiquidButton>
     {open && <SaveDialog key={epoch} track={track} engine={engine} savedMix={savedMix}
-      onSaved={mix => { onFeedback({ message: "Mix saved privately.", href: "#/my-mixes" }); onSaved(mix); }} onClose={() => setOpen(false)} />}
+      onSaved={mix => { setSaved(true); onFeedback({ message: "Mix saved privately.", href: "#/my-mixes" }); onSaved(mix); }} onClose={() => setOpen(false)} />}
   </>;
 }
