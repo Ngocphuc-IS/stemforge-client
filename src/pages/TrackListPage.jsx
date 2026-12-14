@@ -4,6 +4,9 @@ import { useTrackSearch } from "../hooks/useTrackSearch";
 import { useTrackFilterOptions } from "../hooks/useTrackFilterOptions";
 import { EMPTY_TRACK_FILTERS, removeTrackFilterFields } from "../lib/trackFilters";
 import TrackCard from "../components/TrackCard";
+import NavigationIcon from "../components/NavigationIcon";
+import { readCatalogView } from "../lib/navigation";
+import "../catalog.css";
 
 import Pagination from "../components/Pagination";
 import FilterBar from "../components/FilterBar";
@@ -12,7 +15,7 @@ const LIMIT = 12;
 const FILTER_KEYS = ["q", "genre", "key", "bpmMin", "bpmMax", "tag", "sort"];
 const EMPTY = EMPTY_TRACK_FILTERS;
 
-// Filters and page live in the query string (?q=…&genre=…&page=2) so a reload or a shared link keeps them.
+// Filters and page live in the query string (?q=â€¦&genre=â€¦&page=2) so a reload or a shared link keeps them.
 function readUrl() {
   const sp = new URLSearchParams(window.location.search);
   const filters = { ...EMPTY };
@@ -30,9 +33,9 @@ function writeUrl(filters, page) {
   window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
 }
 
-function Skeleton() {
+function Skeleton({ view }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4" aria-busy="true" aria-label="Loading tracks">
+    <div className={"uCatalog-skeleton " + (view==="list"?"uCatalog-skeleton-list":"")} aria-busy="true" aria-label="Loading tracks">
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="studio-skeleton overflow-hidden rounded-2xl border border-line bg-paper">
           <div className="aspect-square bg-chalk" />
@@ -47,6 +50,8 @@ function Skeleton() {
 }
 
 export default function TrackListPage() {
+  const [view,setView]=useState(()=>readCatalogView());
+  function changeView(next){setView(next);try{localStorage.setItem('stemforge.catalogView',next);}catch{/* Keep the current view usable without storage. */}}
   const initial = useMemo(readUrl, []);
   const { draft, setDraft, page, setPage, applied, bpm } = useTrackSearch(initial);
   const options = useTrackFilterOptions();
@@ -88,7 +93,7 @@ export default function TrackListPage() {
   const loading = status === "loading";
 
   return (
-    <div>
+    <div className="uCatalog" data-view={view}>
       <h1 className="mx-auto max-w-6xl px-4 pt-6 text-3xl font-bold">All tracks</h1>
 
       <div className="mx-auto max-w-6xl px-4 pb-16">
@@ -114,19 +119,20 @@ export default function TrackListPage() {
       </div>
 
       <section id="tracks" className="mt-6 scroll-mt-4 sm:mt-8" aria-live="polite">
-        <div className="mb-4 flex items-baseline justify-between">
+        <div className="uCatalog-result-heading">
           <h2 id="tracks-heading" tabIndex={-1} className="text-xl font-semibold tracking-tight sm:text-2xl">All tracks</h2>
           {status === "success" && pagination && (
             <p className="tnum text-sm text-graphite">
               {pagination.total} {pagination.total === 1 ? "track" : "tracks"}
             </p>
           )}
+          <div className="uCatalog-view-switch" role="group" aria-label="Track layout">{['list','grid'].map(layout=><button key={layout} type="button" aria-label={layout==='list'?'List view':'Grid view'} aria-pressed={view===layout} title={layout==='list'?'List view':'Grid view'} onClick={()=>changeView(layout)}><NavigationIcon name={layout}/></button>)}</div>
         </div>
         {loading && tracks.length > 0 && <div className="studio-loading-line" role="status" aria-label="Updating tracks" />}
 
         {loading && tracks.length === 0 && (
           <>
-            <Skeleton />
+            <Skeleton view={view}/>
             {slow && (
               <p className="mt-4 text-center text-sm text-graphite">
                 The server is waking up. This can take up to a minute.
@@ -137,7 +143,7 @@ export default function TrackListPage() {
 
         {status === "error" && (
           <div role="alert" className="rounded-md border border-drums/40 bg-white p-6 text-center">
-            <p className="font-bold text-drums">Couldn’t load tracks</p>
+            <p className="font-bold text-drums">Couldnâ€™t load tracks</p>
             <p className="mt-1 text-sm text-graphite">{error}</p>
             <button onClick={reload} className="mt-4 rounded-sm bg-ink px-5 py-2 text-sm font-medium text-paper hover:bg-black">
               Try again
@@ -166,10 +172,10 @@ export default function TrackListPage() {
 
         {tracks.length > 0 && status !== "error" && (
           <div
-            className={`studio-track-grid grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 ${loading ? "opacity-70" : ""}`}
+            className={`studio-track-grid uCatalog-results ${loading ? "opacity-70" : ""}`}
           >
             {tracks.map((t) => (
-              <TrackCard key={t._id} track={t} />
+              <TrackCard key={t._id} track={t} catalog />
             ))}
           </div>
         )}
