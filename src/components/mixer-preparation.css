@@ -1,0 +1,28 @@
+/* The #256 curtain covers only the mixer; the rest of the page stays usable. */
+.u256 { position:relative;min-width:0;border-radius:14px; }
+.u256 .u256-ld { position:absolute;inset:0;z-index:25;overflow:clip;border-radius:14px;pointer-events:none; }
+.u256 .u256-hf { position:absolute;left:0;right:0;height:50.5%;background:var(--studio-transport,var(--color-paper));transition:transform .9s cubic-bezier(.76,0,.24,1); }
+.u256 .u256-a { top:0; }.u256 .u256-b { bottom:0; }
+.u256[data-stage="opening"] .u256-a { transform:translateY(-101%); }.u256[data-stage="opening"] .u256-b { transform:translateY(101%); }
+.u256 .u256-bn { position:absolute;left:18px;right:18px;top:16px;display:flex;justify-content:space-between;gap:12px;font-size:.85rem;font-weight:800;color:var(--color-ink);transition:opacity .3s; }
+.u256 .u256-bn span { font-size:.75rem;font-weight:600;color:var(--color-graphite); }
+.u256 .u256-ct { position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%;padding:54px 18px 16px;color:var(--color-ink);transition:opacity .3s; }
+.u256 .u256-number { font-size:clamp(48px,8vw,80px);line-height:.95;font-weight:850;letter-spacing:-.065em;font-variant-numeric:tabular-nums;color:var(--studio-signal); }
+.u256 .u256-number i { font-style:normal;font-size:28px;vertical-align:top;letter-spacing:-.02em;margin-left:4px; }
+.u256 .u256-ready-count { margin-top:10px;font-size:.8rem;color:var(--color-graphite); }
+.u256 .u256-br { height:2px;margin-block:14px 16px;background:var(--color-line); }
+.u256 .u256-br i { display:block;height:100%;background:var(--studio-signal);transition:width .24s cubic-bezier(.2,.8,.2,1); }
+.u256[data-stage="opening"] :is(.u256-bn,.u256-ct) { opacity:0; }
+.u256 .u256-ld .stem-load-progress { padding:0;border:0;background:none;box-shadow:none; }
+.u256 .u256-ld .stem-load-progress li { min-height:24px; }
+.u256 .u256-ld .stem-load-progress ul { margin:0;gap:8px; }
+@media(max-width:600px) { .u256 .u256-ct { padding-inline:16px; }.u256 .u256-bn { left:16px;right:16px; } }
+@media(prefers-reduced-motion:reduce) { .u256 * { transition:none!important;animation:none!important; } }
+
+.u256 .stem-load-progress progress { accent-color:var(--studio-signal); }
+
+/* Native progress bars are reserved for reduced motion/retries, with the same theme. */
+.u256 .stem-load-progress progress { appearance:none;border:0;border-radius:3px;overflow:hidden;background:var(--color-line); }
+.u256 .stem-load-progress progress::-webkit-progress-bar { background:var(--color-line); }
+.u256 .stem-load-progress progress::-webkit-progress-value { background:var(--studio-signal); }
+.u256 .stem-load-progress progress::-moz-progress-bar { background:var(--studio-signal); }
