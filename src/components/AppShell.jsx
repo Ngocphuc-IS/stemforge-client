@@ -1,5 +1,5 @@
 import UserAvatar from "./UserAvatar";
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useId } from "react";
 import { listeningSession } from "../lib/listeningSession";
 import { mixIntents } from "../lib/savedMix";
 import ContinueListening from "./ContinueListening";
@@ -10,41 +10,18 @@ import { useAppearance } from "../hooks/useChristmasSeason";
 import StudioSeasonalDecor, { SeasonalSnow } from "./StudioSeasonalDecor";
 import ThemeSwitcher from "./ThemeSwitcher";
 import BackgroundMusicToggle from "./BackgroundMusicToggle";
-
-function NavItem({ label, href, active, soon }) {
-  const base = "inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl px-1 py-2 text-center text-xs leading-tight font-bold min-[360px]:text-[13px] sm:px-3 sm:text-sm";
-  if (soon) {
-    return (
-      <span
-        aria-disabled="true"
-        title={`${label} is coming soon`}
-        className={`${base} flex cursor-not-allowed items-center gap-2 text-ink/40`}
-      >
-        {label}
-        <span className="sr-only sm:not-sr-only sm:rounded-sm sm:border sm:border-ink/20 sm:px-1 sm:py-px sm:text-[9px] sm:normal-case sm:leading-none sm:tracking-normal">
-          <span className="sr-only sm:hidden">(coming soon)</span>
-          <span className="hidden sm:inline">Soon</span>
-        </span>
-      </span>
-    );
-  }
-  return (
-    <a
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={`${base} transition-colors ${
-        active ? "bg-ink text-paper shadow-sm" : "text-graphite hover:bg-stone hover:text-ink"
-      }`}
-    >
-      {label}
-    </a>
-  );
-}
+import CollapsibleSidebar from "./CollapsibleSidebar";
+import NavigationIcon from "./NavigationIcon";
+import { readSidebarPreference } from "../lib/navigation";
+import "./navigation.css";
+const mobileQuery=window.matchMedia('(max-width: 767px)');
+const subscribeMobile=listener=>{mobileQuery.addEventListener('change',listener);return()=>mobileQuery.removeEventListener('change',listener);};
+const mobileSnapshot=()=>mobileQuery.matches;
 
 const smallBtn = "inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-lg border border-white/40 px-3 py-1 text-xs font-medium text-paper hover:bg-white/10";
 
 // Guest, "checking your session", signed in, or "could not check".
-function Account({ route }) {
+function Account() {
   const { status, user, error, logout, retry } = useAuth();
 
   if (status === "checking") {
@@ -61,7 +38,7 @@ function Account({ route }) {
     return (
       <div className="flex items-center gap-2">
         <span className="text-xs text-paper/80" title={error}>
-          Can’t check your session
+          CanÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢t check your session
         </span>
         <button onClick={retry} className={smallBtn}>
           Retry
@@ -78,9 +55,6 @@ function Account({ route }) {
         <a href={"#/users/" + user._id} className="max-w-[8rem] truncate text-xs tracking-wide text-paper/90 sm:max-w-[14rem]" title={name}>
           {name}
         </a>
-        <a href="#/dashboard" className="inline-flex min-h-9 items-center rounded-lg border border-current/35 px-3 text-xs font-semibold" aria-current={route === "dashboard" ? "page" : undefined}>Dashboard</a>
-        <a href="#/my-mixes" aria-current={route === "my-mixes" ? "page" : undefined}
-          className="inline-flex min-h-9 items-center rounded-lg border border-current/35 px-3 text-xs font-semibold">My mixes</a>
         <button onClick={logout} className={smallBtn}>
           Sign out
         </button>
@@ -123,10 +97,16 @@ function ExpiredNotice() {
 export default function AppShell({ route, children, home = false }) {
   const appearance = useAppearance();
   const christmas = appearance === "christmas";
-  const { epoch } = useAuth();
+  const { epoch, status } = useAuth();
+  const mobile=useSyncExternalStore(subscribeMobile,mobileSnapshot,()=>false),[savedRail,setSavedRail]=useState(()=>readSidebarPreference()),[drawer,setDrawer]=useState(null);
+  const menuTrigger=useRef(null),id=useId(),routeKey=route+String(home),open=drawer===routeKey;
+  const collapsed=savedRail??(['studio-explore','detail','mixer'].includes(route));
+  useEffect(()=>{const changed=()=>setDrawer(null);mobileQuery.addEventListener('change',changed);return()=>mobileQuery.removeEventListener('change',changed);},[]);
+  function toggleRail(){const next=!collapsed;setSavedRail(next);try{localStorage.setItem('stemforge.sidebar',next?'rail':'expanded');}catch{/* Preference remains usable in memory. */}}
+  function closeDrawer(restore){setDrawer(null);requestAnimationFrame(()=>{if(restore)menuTrigger.current?.focus();else document.getElementById('main')?.focus();});}
   useLayoutEffect(() => { listeningSession.setScope(epoch); mixIntents.setScope(epoch); }, [epoch]);
   return (
-    <div className={`stemforge-app studio-theme inline-studio flex min-h-screen flex-col ${christmas ? "studio-light christmas-theme" : `studio-${appearance}`}`}>
+    <div className={`stemforge-app studio-theme inline-studio u417-shell flex min-h-screen flex-col ${christmas ? "studio-light christmas-theme" : `studio-${appearance}`}`}>
       <a
         href="#main"
         onClick={(e) => {
@@ -139,34 +119,21 @@ export default function AppShell({ route, children, home = false }) {
       </a>
 
       {christmas && <SeasonalSnow />}
-      <div className="studio-masthead">
+      <CollapsibleSidebar route={route} home={home} collapsed={collapsed} onToggle={toggleRail} mobile={mobile} open={open} onClose={closeDrawer} signedIn={status==='authed'} id={id}/>
+      <div className={'u417-content '+(collapsed?'u417-content-rail':'')} inert={mobile&&open?true:undefined}>
+      <div className="studio-masthead u417-masthead">
         <div className="account-strip bg-ink text-paper">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-3 px-4 py-1.5 sm:justify-between">
-            <p className="hidden text-xs tracking-wide text-paper/70 sm:block">Multi-track stem sharing</p>
+          <div className="u417-toolbar">
+            <div className="u417-mobile-brand"><button type="button" className="u417-menu-button" ref={menuTrigger} aria-label="Open navigation" aria-expanded={mobile&&open} aria-controls={id} onClick={()=>setDrawer(routeKey)}><NavigationIcon name="menu"/></button><a href="#/" aria-label="StemForge home"><Logo/></a></div>
             <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1">
               <BackgroundMusicToggle route={route} />
               <ThemeSwitcher />
-              <Account route={route} />
+              <Account />
             </div>
           </div>
         </div>
 
-        <header className="site-header relative border-b border-line bg-chalk">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-4 md:py-5">
-            <a href="#/" aria-label="StemForge home" className="relative rounded-sm">
-              <Logo />
-            </a>
-            <nav aria-label="Main" className="site-nav insights-nav grid w-full min-w-0 grid-cols-3 gap-1 md:flex md:w-auto md:flex-wrap md:items-center md:gap-2">
-              <NavItem label="Home" href="#/" active={home} />
-              <NavItem label="Explore" href="#/explore" active={!home && ["studio-explore", "list", "detail"].includes(route)} />
-              <NavItem label="Charts" href="#/charts" active={route === "charts"} />
-              <NavItem label="Upload" href="#/upload" active={route === "upload"} />
-              <NavItem label="My tracks" href="#/my-tracks" active={route === "my-tracks"} />
-              <NavItem label="My collection" href="#/my-collection" active={route === "my-collection"} />
-            </nav>
-          </div>
-          {christmas && <StudioSeasonalDecor />}
-        </header>
+        {christmas && <div className="u417-seasonal-decor"><StudioSeasonalDecor/></div>}
       </div>
       <ExpiredNotice />
 
@@ -180,6 +147,7 @@ export default function AppShell({ route, children, home = false }) {
         {children}
       </main>
       {!christmas && route !== "detail" && <footer className="night-footer"><span>StemForge</span><p>Hear every part. Make it yours.</p></footer>}
+      </div>
     </div>
   );
 }

@@ -1,0 +1,6 @@
+/* Opt-in root snapshots only while element #219 is changing the existing theme. */
+html.u219-transition::view-transition-old(root),html.u219-transition::view-transition-new(root) { animation:none;mix-blend-mode:normal; }
+html.u219-transition::view-transition-new(root) { z-index:1; }
+.u219 .u219-current-icon { display:inline-flex;animation:u219-turn .6s cubic-bezier(.3,1.4,.5,1); }
+@keyframes u219-turn { from{transform:rotate(-90deg);opacity:.3} to{transform:rotate(0);opacity:1} }
+@media(prefers-reduced-motion:reduce) { .u219 .u219-current-icon { animation:none; } }

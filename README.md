@@ -376,3 +376,50 @@ backend aggregates; there is no fabricated production history or skip/completion
 metric. Local acceptance only; no deploy. Current checks: 179 frontend automated
 tests, lint/build with the same 3 pre-existing warnings; controlled Chrome API
 probes and native-window layout checks are separate evidence.
+
+
+## Navigation and compact catalogue preview (December 14, 2026)
+
+Prepared on `ui/navigation-catalog-refresh`, based on `f2ce1ff`, and accepted
+locally for release. This change requires no backend/API change or new application
+dependency. Initial local acceptance and production deployment are separate checkpoints.
+
+- Lucian #417 replaces the horizontal navigation in AppShell with a 224px sidebar,
+  collapsible to a 64px icon rail. Original width/highlight/label timing and curves
+  are retained; real destinations, account guards and active routes replace demo
+  content. Rows have 44px targets, auto height and scrolling at short viewport heights.
+  Immersive Home/Explore/mixer routes initially use the rail; an explicit user
+  choice is remembered. Mobile uses a focus-contained drawer with Escape/return focus.
+- Lucian #219 maps onto the existing Dark/Light/Seasonal preference. Native View
+  Transitions snapshots reveal from the theme control with the original 700ms curve;
+  the application, audio engine and socket tree are never duplicated. The narrowly
+  opt-in `html.u219-transition` pseudo-element rules are necessary for document
+  snapshots; all other new navigation styles stay under `.u417`/`.u417-shell`.
+  Reduced motion or unsupported browsers apply the final theme immediately.
+- All Tracks defaults to compact rows with 48/56px covers, title/artist, metadata,
+  duration and existing Like control. Optional compact grid adapts to available
+  content width (up to six columns). The view preference is local; filters, URL,
+  pagination, TrackCard callbacks and other Track lists retain their behavior.
+
+Sources: [Lucian gallery](https://lucianlabs.dev/en/uxui-prompt/introducing/),
+[sidebar #417](https://lucianlabs.dev/uxui-prompt/#417),
+[theme reveal #219](https://lucianlabs.dev/uxui-prompt/#219),
+[Spotify layout reference](https://community.spotify.com/forum/en/discussion/5571384/desktop-new-your-library-sidebar).
+The one-line MIT attribution is retained in adapted component/helper files.
+
+```powershell
+npm.cmd ci
+npm.cmd run test:navigation
+npm.cmd run lint
+npm.cmd run build
+npm.cmd run test:mixer
+npm.cmd run test:share-mix
+npm.cmd run test:realtime
+$env:VITE_API_BASE_URL = "https://stemforge-server.onrender.com"
+npm.cmd run dev -- --host localhost --port 5173 --strictPort
+```
+
+Use `http://localhost:5173`, whose origin is already allowed by Render. `127.0.0.1`
+and other ports are distinct origins. Local viewing with the real API is read-only;
+use controlled API responses and synthetic audio for account, Like and playback
+regressions instead of modifying production data.
