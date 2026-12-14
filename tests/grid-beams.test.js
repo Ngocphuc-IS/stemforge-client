@@ -43,3 +43,11 @@ test('small viewports still produce finite coordinates and supported palette ind
     assert.ok(beam.color >= 0 && beam.color <= 2);
   }
 });
+
+
+test('grid camera motion is continuous, bounded and returns to its original phase', async () => {
+ const { gridOffset } = await import('../src/lib/gridBeams.js');
+ assert.equal(gridOffset(0),0);assert.ok(Math.abs(gridOffset(3.5)-24)<1e-10);
+ assert.ok(Math.abs(gridOffset(10.5)+24)<1e-10);assert.ok(Math.abs(gridOffset(14))<1e-10);
+ for(let t=0;t<28;t+=.1){assert.ok(Math.abs(gridOffset(t))<=24);assert.ok(Math.abs(gridOffset(t+.01)-gridOffset(t))<.12);}
+});

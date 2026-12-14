@@ -33,7 +33,7 @@ test('a lost heartbeat response retries identical sequence/body despite further 
 test('a qualified receipt ends reporting, and repeated loops cannot add counts',async()=>{
  const f=fixture((id,body)=>({data:{eligible:true,sessionId:'session',seq:body.seq??0,qualified:Boolean(id)}}));await f.advance(1000);await f.advance(5000);await f.advance(60000);assert.equal(f.calls.length,2);
 });
-test('owner playback and expired sessions end telemetry without touching audio',async()=>{
+test('legacy ineligible responses and expired sessions end telemetry without touching audio',async()=>{
  const f=fixture(()=>({data:{eligible:false}}));await f.advance(1000);await f.advance(5000);assert.equal(f.calls.length,1);assert.equal(f.state.playing,true);
  const g=fixture(()=>{throw Object.assign(new Error('expired'),{status:410});});await g.advance(1000);await g.advance(5000);assert.equal(g.calls.length,1);assert.equal(g.state.playing,true);
 });

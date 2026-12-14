@@ -355,7 +355,8 @@ Both use real backend `/api/insights` endpoints; no production statistics are
 invented. Dark, Light and Seasonal share existing tokens and accessible controls.
 
 Only the authenticated Track Detail mixer attaches the best-effort reporter.
-Explore previews, ambience, guests and owner self-plays do not contribute. Audible
+Explore previews, ambience and guests do not contribute. Own public Track playback
+can qualify under the same one-account/Track/UTC-day rule. Audible
 elapsed AudioContext time excludes pause/mute and seek jumps. Session starts and
 heartbeats retain their exact intent after an unknown response; account/route
 changes abort old telemetry. Analytics never starts, retries or stops audio.
@@ -465,3 +466,21 @@ remain intact. Track detail aligns the workbench into view on entry, and the tit
 and actions use separate rows so the left mixer can stay pinned while notes scroll.
 The preloader has no native per-stem bars to flash before its first frame. Chart
 navigation remains available on the guest/checking Creator dashboard screen.
+
+
+### Listening and Charts follow-up
+
+Public Track owner playback is eligible under the existing audible threshold and
+one listen per account/Track/UTC day. Past excluded self-plays are not backfilled.
+Charts and Creator Dashboard refresh on tab focus/return and every 30 seconds
+while visible, keeping the current data during refresh and rejecting stale answers.
+Chart counts use singular/plural units and separate distinct-listener counts from
+weekly movement. Primary actions retain their theme contrast. The shared grid now
+moves with its beams; hidden tabs pause both and reduced motion keeps a static grid.
+
+
+Local verification for this follow-up: 216 automated tests passed, with lint/build
+and seven separate controlled Chrome groups for count/CTA contrast, refresh and
+error recovery, stale search/account responses, moving-grid lifecycle, and mobile
+layouts. The backend's separate real-Mongo/HTTP/Chrome owner-playback proof is
+recorded in its listening handoff; these layers are not added to the test total.
