@@ -435,6 +435,8 @@ regressions instead of modifying production data.
   pointer spotlight. Rendering is capped at 30 FPS and DPR 2 (four beams on small
   screens, nine on desktop). Hidden tabs pause this canvas, without affecting
   background music or mixer playback. Reduced motion retains only the static grid.
+  Seasonal Explore uses dark green text on the shared cream canvas and a contrasting
+  red mixer action; it no longer inherits white text from the old burgundy panel.
 - Adapted [preloader #256](https://lucianlabs.dev/uxui-prompt/#256) is confined to
   the mixer. The overall percentage is the fraction of decoded, ready stems:
   2/4 means 50%. Each row retains real download bytes/percentage and decoding state;
