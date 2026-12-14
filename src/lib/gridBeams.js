@@ -12,3 +12,8 @@ export function advanceBeams(beams,elapsed,width,height) {
   return beams.map(beam=>({...beam,position:beam.position+beam.direction*beam.speed*dt}))
     .filter(beam=>beam.direction>0?beam.position<(beam.vertical?height:width)+70:beam.position>-70);
 }
+
+// Shared grid/beam camera motion stays continuous and pauses with the render loop.
+export function gridOffset(seconds) {
+  return Math.sin(seconds * Math.PI / 7) * 24;
+}

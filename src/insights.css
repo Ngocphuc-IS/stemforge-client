@@ -22,7 +22,7 @@
 .insight-panel { padding:24px; min-width:0; }
 .insight-panel-title { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:20px; }
 .insight-panel-title h2 { font-size:1.05rem; font-weight:750; }
-.insight-panel-title>a { color:var(--color-graphite); font-size:.75rem; padding-block:4px; text-decoration:underline; text-underline-offset:4px; }
+.insight-panel-title>a:not(.profile-primary) { color:var(--color-graphite); font-size:.75rem; padding-block:4px; text-decoration:underline; text-underline-offset:4px; }
 .insight-badge { flex-shrink:0; padding:6px 9px; border-radius:7px; background:var(--studio-nav); font-size:.65rem; font-weight:750; }
 .insight-trend { color:var(--studio-signal); }
 .insight-trend svg { width:100%; height:auto; overflow:visible; }
@@ -138,7 +138,7 @@
 .performance-actions a { font-size:.78rem; padding-block:10px; font-weight:650; text-decoration:underline; text-underline-offset:4px; }
 .insight-data-note { display:block; color:var(--color-graphite); font-size:.75rem; margin-top:8px; }
 .insight-notice { min-height:28px; margin-top:12px; font-size:.8rem; }
-.insight-ranking-row { display:grid; grid-template-columns:64px 56px minmax(0,1fr) 110px 95px; align-items:center; gap:16px; border-top:1px dotted var(--color-line); padding:20px 0; }
+.insight-ranking-row { display:grid; grid-template-columns:52px 56px minmax(0,1fr) minmax(110px,max-content) max-content; align-items:center; gap:16px; border-top:1px dotted var(--color-line); padding:20px 0; }
 .insight-ranking-row .insight-cover { width:56px; height:56px; }
 .insight-ranking-row .insight-rank strong { display:block; font-size:1.15rem; }
 .insight-ranking-row .insight-rank small { display:block; font-size:.65rem; margin-top:4px; }
@@ -166,4 +166,16 @@
   .listening-chart-legend { justify-content:flex-start; }
   .insight-table-filters>label,.insight-table-filters :is(input,select) { width:100%; }
   .insight-table-filters { width:100%; }
+}
+
+/* Keep the count, unit and distinct-listener line aligned, without duplicate New labels. */
+.insight-ranking-numbers { display:grid;justify-items:end;gap:5px; }
+.insight-listen-count { display:flex;align-items:baseline;gap:6px;white-space:nowrap; }
+.insight-listen-count strong { color:var(--color-ink);font-size:1.3rem;font-weight:800;line-height:1.1; }
+.insight-listen-count>span { color:var(--color-graphite);font-size:.8rem; }
+.insight-ranking-numbers>small { margin:0;font-size:.75rem; }
+.insight-ranking-numbers>.insight-change { margin:0;font-size:.72rem;font-weight:700; }
+.insight-refresh-error { margin-bottom:16px;color:var(--color-graphite);font-size:.85rem; }
+@media(max-width:700px) {
+  .insight-ranking-numbers { display:flex;justify-content:flex-start;align-items:baseline;gap:6px 14px; }
 }

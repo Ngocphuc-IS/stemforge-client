@@ -10,3 +10,11 @@ test('Track analysis literal search and sort supports increases and decreases wi
 test('data-derived actions select evidence-backed changes and never share a private Track',()=>{const a=actionTracks(rows);assert.equal(a.growing._id,'1');assert.equal(a.declining._id,'2');assert.equal(a.share._id,'3');assert.deepEqual(actionTracks([]),{growing:undefined,declining:undefined,share:undefined});});
 test('daily CSV has dates and both metrics and prevents spreadsheet formula injection',()=>{const csv=dailyCsv([{day:'=malicious()',listens:2,listeners:1,previousDay:'2026-12-01',previousListens:1,previousListeners:1}]);assert.ok(csv.startsWith('\uFEFF'));assert.ok(csv.includes('"\'=malicious()"'));assert.ok(csv.includes('Unique listeners'));assert.equal(csv.split('\r\n').length,3);});
 test('charts query encodes literal filters and preserves view and pagination',()=>{const url=new URL(chartsQuery({page:2,view:'rising',genre:'R&B',q:'[mix] +'}),'http://fixture.invalid');assert.equal(url.searchParams.get('q'),'[mix] +');assert.equal(url.searchParams.get('genre'),'R&B');assert.equal(url.searchParams.get('view'),'rising');assert.equal(url.searchParams.get('limit'),'12');});
+
+
+test('chart count units distinguish one listen/listener from plural values', async () => {
+ const { countLabel } = await import('../src/lib/insights.js');
+ assert.equal(countLabel(1,'listen'),'1 listen');assert.equal(countLabel(2,'listen'),'2 listens');
+ assert.equal(countLabel(1,'listener'),'1 listener');assert.equal(countLabel(0,'listener'),'0 listeners');
+ assert.equal(countLabel(1250,'listen'),'1,250 listens');
+});

@@ -61,3 +61,8 @@ export function chartsQuery({page=1,view='popular',genre='',q=''}) {
   if(genre.trim())query.set('genre',genre.trim());if(q.trim())query.set('q',q.trim());
   return '/api/insights/charts?'+query;
 }
+
+
+export function countLabel(value, singular, plural = singular + 's') {
+  return `${number(value)} ${value === 1 ? singular : plural}`;
+}

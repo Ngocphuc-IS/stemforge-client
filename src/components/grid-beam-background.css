@@ -26,3 +26,8 @@
 .christmas-theme.u226-scene .reel-main-link:hover {
   color:var(--studio-on-action);background:var(--studio-hover);border-color:var(--studio-hover);
 }
+
+/* Move the lattice itself with the beams; cursor coordinates remain in viewport space. */
+.u226-background .u226-gd { inset:-48px;transform:translate3d(var(--u226-shift,0px),var(--u226-shift,0px),0);will-change:transform; }
+.u226-background .u226-gl { background-position:calc(-1px + var(--u226-shift,0px)) calc(-1px + var(--u226-shift,0px)); }
+@media(prefers-reduced-motion:reduce) { .u226-background .u226-gd { transform:none;will-change:auto; } }
