@@ -1,3 +1,5 @@
+import ErrorSummary from "../components/forms/ErrorSummary";
+import { focusFirstError } from "../lib/formFeedback";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { takeUsername } from "../auth/handoff";
@@ -18,6 +20,7 @@ export default function LoginPage({ next, registered, reset }) {
   useEffect(() => cancelForm, [cancelForm]); // leaving the form cancels a pending request
   const busyRef = useRef(false); // blocks a second submit before React has re-rendered
   const formRef = useRef(null);
+  const handledFocus=useRef(0);
   const [focusTick, setFocusTick] = useState(0); // bumps when a submit found errors, to move focus after they render
 
   // Already signed in (or just became signed in): leave this page.
@@ -27,8 +30,8 @@ export default function LoginPage({ next, registered, reset }) {
 
   // Focus the first invalid field once its error is on screen (a screen reader then reads the message).
   useEffect(() => {
-    if (focusTick) formRef.current?.querySelector("[aria-invalid=true]")?.focus();
-  }, [focusTick]);
+    if (focusTick !== handledFocus.current) { handledFocus.current=focusTick;focusFirstError(formRef.current,errors); }
+  }, [focusTick,errors]);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -66,7 +69,7 @@ export default function LoginPage({ next, registered, reset }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md py-8 md:py-14">
+    <div className="u244-auth">
       <h1 className="caps text-2xl">Log in</h1>
       <p className="mt-2 text-sm text-graphite">Log in to manage your tracks and collection. You can browse and listen as a guest.</p>
 
@@ -82,13 +85,14 @@ export default function LoginPage({ next, registered, reset }) {
             {formError}
           </p>
         )}
+        <ErrorSummary errors={errors} labels={{username:"Username",password:"Password"}} scope={formRef}/>
         <TextField
           label="Username"
           name="username"
           autoComplete="username"
           autoCapitalize="none"
           value={username}
-          onChange={(e) => setUsername(e.target.value)}
+          onChange={(e) => {setUsername(e.target.value);setErrors(old=>({...old,username:undefined}));setFormError("");}}
           error={errors.username}
           disabled={busy}
         />
@@ -98,7 +102,7 @@ export default function LoginPage({ next, registered, reset }) {
           name="password"
           autoComplete="current-password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {setPassword(e.target.value);setErrors(old=>({...old,password:undefined}));setFormError("");}}
           error={errors.password}
           disabled={busy}
         />
