@@ -18,10 +18,11 @@
     "test:saved-mixes": "node --test --test-reporter=spec tests/saved-mix.test.js",
     "test:public-names": "node --test --test-reporter=spec tests/public-name.test.js",
     "test:navigation": "node --test --test-reporter=spec tests/navigation.test.js tests/theme-reveal.test.js",
-    "test:insights": "node --test --test-reporter=spec tests/listening-reporter.test.js tests/insights.test.js tests/insight-refresh.test.js",
+    "test:insights": "node --test --test-reporter=spec tests/listening-reporter.test.js tests/insights.test.js tests/insight-refresh.test.js tests/chart-transition.test.js",
     "test:hero": "node --test --test-reporter=spec tests/grid-beams.test.js tests/stem-preparation.test.js tests/appearance.test.js",
     "test:buttons": "node --test --test-reporter=spec tests/deferred-delete.test.js",
-    "test:forms": "node --test --test-reporter=spec tests/form-feedback.test.js"
+    "test:forms": "node --test --test-reporter=spec tests/form-feedback.test.js",
+    "test:input-menus": "node --test --test-reporter=spec tests/input-menus.test.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

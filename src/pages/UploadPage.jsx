@@ -1,3 +1,5 @@
+import AudioDropZone,{UploadMotion} from "../components/inputs/AudioDropZone";
+import TagInput from "../components/inputs/TagInput";
 import VisibilityField from "../components/forms/VisibilityField";
 import ErrorSummary from "../components/forms/ErrorSummary";
 import { focusFirstError } from "../lib/formFeedback";
@@ -65,7 +67,6 @@ function UploadForm() {
   const formRef=useRef(null),handledJump=useRef(0);
   const [errorJump,setErrorJump]=useState(0);
   useEffect(()=>{if(errorJump!==handledJump.current){handledJump.current=errorJump;const found=validate(meta,q.items);focusFirstError(formRef.current,{...found.e,...found.stems});}},[errorJump,meta,q.items]);
-  const fileInput = useRef(null);
   const busyRef = useRef(false);
   // The ONE create intent: { key, payload, startedAt }. Once a request went out and its outcome is unclear, the
   // key and the body are never replaced behind the person's back: retry sends exactly these, anything else is explicit.
@@ -128,10 +129,6 @@ function UploadForm() {
   const set = (name) => (ev) => setMeta({ ...meta, [name]: ev.target.type === "checkbox" ? ev.target.checked : ev.target.value });
   const show = (name) => (touched ? e[name] : undefined);
 
-  function onPick(ev) {
-    setRejected(q.addFiles(ev.target.files));
-    ev.target.value = ""; // the same file can be chosen again after removing it
-  }
 
   // Sends the intent. An answer that arrives after the page was left, the account changed, or the attempt was
   // discarded is ignored completely: no redirect, no state change.
@@ -243,10 +240,7 @@ function UploadForm() {
           Add 1 to {L.maxFiles} audio files ({L.extensions.join(", ")}, up to {Math.round(L.maxFileBytes / 1024 / 1024)} MiB each). The order below is the order in the mixer.
         </p>
 
-        <input ref={fileInput} type="file" multiple accept={L.extensions.join(",")} onChange={onPick} className="sr-only" aria-label="Choose stem files" tabIndex={-1} />
-        <button type="button" onClick={() => fileInput.current?.click()} disabled={locked || q.items.length >= L.maxFiles} className={`mt-4 ${btn}`}>
-          Choose files
-        </button>
+        <AudioDropZone limits={L} disabled={locked || q.items.length >= L.maxFiles} onFiles={files=>setRejected(q.addFiles(files))}/>
 
         {rejected.length > 0 && (
           <ul role="alert" className="mt-3 space-y-1 text-sm text-drums">
@@ -259,7 +253,7 @@ function UploadForm() {
         {q.items.length > 0 && (
           <ol className="mt-5 space-y-3" aria-label="Stems in mixer order">
             {q.items.map((it, i) => (
-              <li key={it.id} className="rounded-md border border-line bg-paper p-3 sm:p-4">
+              <li key={it.id} data-status={it.status} className="u032-row rounded-md border border-line bg-paper p-3 sm:p-4">
                 <div className="flex flex-wrap items-start gap-3">
                   <span className="tnum mt-2.5 w-5 shrink-0 text-sm text-graphite" aria-hidden="true">{i + 1}</span>
                   <div className="min-w-0 flex-1 basis-48">
@@ -275,7 +269,7 @@ function UploadForm() {
                   </div>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-3 pl-8 text-sm" role="status">
-                  <span className={`font-medium ${STATUS_TONE[it.status]}`}>{STATUS[it.status]}</span>
+                  <UploadMotion status={it.status}/><span className={`font-medium ${STATUS_TONE[it.status]}`}>{STATUS[it.status]}</span>
                   {it.status === "error" && (
                     <>
                       <span className="text-drums">{it.error}</span>
@@ -299,7 +293,7 @@ function UploadForm() {
           <TextField fieldKey="genre" label="Genre" value={meta.genre} onChange={set("genre")} error={show("genre")} disabled={locked} placeholder="Electronic" />
           <TextField fieldKey="bpm" label="BPM" type="number" inputMode="numeric" value={meta.bpm} onChange={set("bpm")} error={show("bpm")} disabled={locked} placeholder="120" />
           <TextField fieldKey="key" label="Key" value={meta.key} onChange={set("key")} error={show("key")} disabled={locked} placeholder="Am" />
-          <TextField fieldKey="tags" label="Tags" value={meta.tags} onChange={set("tags")} error={show("tags")} disabled={locked} hint="Separate with commas. Optional." />
+          <TagInput value={meta.tags} onChange={tags=>setMeta(m=>({...m,tags}))} error={show("tags")} disabled={locked} max={L.tagsMax}/>
           <div className="sm:col-span-2">
             <TextField label="Description (optional)" fieldKey="description" multiline rows={3} counterLimit={L.descriptionMax} trimCount={false} value={meta.description} onChange={set("description")} disabled={locked} error={show("description")}/>
           </div>
