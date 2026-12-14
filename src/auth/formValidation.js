@@ -8,10 +8,16 @@ export function passwordError(password) {
 }
 export function validateRegistration({ username, password }) {
   const errors = {};
-  const name = username.trim();
-  if (name.length < 2 || name.length > 50) errors.username = "Use between 2 and 50 characters.";
-  if (name.length >= 2 && name.length <= 50 && !/^[A-Za-z0-9_.-]+$/.test(name)) errors.username = "Use letters, numbers, dots, underscores, or hyphens.";
+  const usernameIssue = usernameError(username);
+  if (usernameIssue) errors.username = usernameIssue;
   const error = passwordError(password);
   if (error) errors.password = error;
   return errors;
+}
+
+export function usernameError(username) {
+  const name=username.trim();
+  if(name.length<2||name.length>50)return "Use between 2 and 50 characters.";
+  if(!/^[A-Za-z0-9_.-]+$/.test(name))return "Use letters, numbers, dots, underscores, or hyphens.";
+  return "";
 }

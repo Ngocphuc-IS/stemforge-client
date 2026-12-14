@@ -1,3 +1,4 @@
+import { fieldRules } from "../lib/formFeedback";
 import LiquidButton from "./buttons/LiquidButton";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/useAuth";
@@ -74,7 +75,7 @@ function SaveDialog({ track, engine, savedMix, onSaved, onClose }) {
   return <Modal title="Save mix" onClose={onClose}>
     <form onSubmit={submit} className="space-y-4">
       <p className="text-sm text-graphite">Private to your account. Audio stays with the original Track.</p>
-      <TextField label="Mix name" value={title} onChange={event => setTitle(event.target.value)} disabled={Boolean(intent) || busy} maxLength={100} required />
+      <TextField counterLimit={100} validate={fieldRules.mixTitle} label="Mix name" value={title} onChange={event => setTitle(event.target.value)} disabled={Boolean(intent) || busy} maxLength={100} required />
       {savedMix && <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={replace} disabled={Boolean(intent) || busy} onChange={event => setReplace(event.target.checked)} />
         Update this saved mix instead of creating a new one
@@ -82,7 +83,7 @@ function SaveDialog({ track, engine, savedMix, onSaved, onClose }) {
       {intent && <p className="text-sm text-graphite">Retry keeps the original name and settings until this save is resolved.</p>}
       {error && <p role="alert" className="text-sm text-drums">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        <LiquidButton type="submit" state={busy?"loading":"idle"}>{intent ? "Retry save" : "Save mix"}</LiquidButton>
+        <LiquidButton type="submit" state={busy?"loading":"idle"} disabled={Boolean(fieldRules.mixTitle(title))}>{intent ? "Retry save" : "Save mix"}</LiquidButton>
         <button type="button" className={button} onClick={onClose}>Close</button>
         <a href="#/my-mixes" className="self-center text-sm underline">My mixes</a>
       </div>

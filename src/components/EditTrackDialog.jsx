@@ -1,9 +1,12 @@
+import VisibilityField from "./forms/VisibilityField";
+import ErrorSummary from "./forms/ErrorSummary";
+import { focusFirstError } from "../lib/formFeedback";
 import { useEffect, useRef, useState } from "react";
 import Modal from "./Modal";
 import TextField from "./TextField";
 import { useOwnerRequest } from "../hooks/useOwnerRequest";
 import { fetchTrackForEdit, isDone, readTrack, updateTrack } from "../lib/manageApi";
-import { buildPatch, serverFieldErrors, STEM_NAME_MAX, toForm, validateFields } from "../lib/trackFields";
+import { buildPatch, serverFieldErrors, META_LIMITS, STEM_NAME_MAX, toForm, validateFields } from "../lib/trackFields";
 
 const btn = "rounded-sm bg-ink px-5 py-2 text-sm font-medium text-paper hover:bg-black disabled:cursor-not-allowed disabled:opacity-50";
 const ghost = "rounded-sm border border-ink px-5 py-2 text-sm font-medium text-ink hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:border-line disabled:text-graphite/60 disabled:hover:bg-transparent";
@@ -53,6 +56,7 @@ export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
   const fieldError = (name) => local[name] ?? server.fields[name];
   const patch = original && form ? buildPatch(original, form) : {};
   const dirty = Object.keys(patch).length > 0;
+  const overBudget = patch.title?.length > META_LIMITS.titleMax || patch.description?.length > META_LIMITS.descriptionMax || patch.stemNames?.some(stem => stem.name.length > STEM_NAME_MAX);
 
   const set = (name) => (ev) => {
     const value = ev.target.type === "checkbox" ? ev.target.checked : ev.target.value;
@@ -73,7 +77,7 @@ export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
     if (busyRef.current || load.state !== "ready" || gone) return; // a second click or Enter while saving does nothing
     setTouched(true);
     if (Object.keys(validateFields(form, original)).length > 0) {
-      requestAnimationFrame(() => formEl.current?.querySelector('[aria-invalid="true"]')?.focus());
+      requestAnimationFrame(() => focusFirstError(formEl.current, validateFields(form, original)));
       return;
     }
     const body = buildPatch(original, form);
@@ -98,7 +102,7 @@ export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
         const parsed = serverFieldErrors(err);
         setServer(parsed);
         if (Object.keys(parsed.fields).length)
-          requestAnimationFrame(() => formEl.current?.querySelector('[aria-invalid="true"]')?.focus());
+          requestAnimationFrame(() => focusFirstError(formEl.current, parsed.fields));
       } else if (err.status === 403) {
         setServer({ fields: {}, general: "You can only edit your own tracks." });
       } else {
@@ -138,44 +142,32 @@ export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
 
       {load.state === "ready" && (
         <form ref={formEl} onSubmit={submit} noValidate className="space-y-4">
-          <TextField label="Title" value={form.title} onChange={set("title")} error={fieldError("title")} disabled={saving || gone} autoComplete="off" />
+          <ErrorSummary errors={{...server.fields,...local}} labels={{title:"Title",genre:"Genre",bpm:"BPM",key:"Key",tags:"Tags",description:"Description",coverImageUrl:"Cover image URL",...Object.fromEntries(form.stemNames.map((stem,i)=>[stem.stemId,`Stem ${i+1} name`]))}} scope={formEl}/>
+          <TextField fieldKey="title" counterLimit={META_LIMITS.titleMax} label="Title" value={form.title} onChange={set("title")} error={fieldError("title")} disabled={saving || gone} autoComplete="off" />
           {form.stemNames.length > 0 && (
             <fieldset className="rounded-xl border border-line px-3 pb-3">
               <legend className="px-1 text-sm font-semibold text-ink">Stem names</legend>
               <p className="mb-3 text-xs text-graphite">Rename the channels shown in your mixer.</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 {form.stemNames.map(({ stemId, name }, index) => (
-                  <TextField key={stemId} label={`Stem ${index + 1} name`} value={name}
+                  <TextField fieldKey={stemId} counterLimit={STEM_NAME_MAX} key={stemId} label={`Stem ${index + 1} name`} value={name}
                     onChange={event => setStemName(stemId, event.target.value)} error={fieldError(stemId)}
                     maxLength={STEM_NAME_MAX} disabled={saving || gone} autoComplete="off" />
                 ))}
               </div>
             </fieldset>
           )}
-          <TextField label="Cover image URL" type="url" value={form.coverImageUrl} onChange={set("coverImageUrl")} error={fieldError("coverImageUrl")} disabled={saving || gone} hint="Use an HTTPS image link, or leave blank for a generated cover." autoComplete="off" />
-          <TextField label="Genre" value={form.genre} onChange={set("genre")} error={fieldError("genre")} disabled={saving || gone} autoComplete="off" />
+          <TextField fieldKey="coverImageUrl" label="Cover image URL" type="url" value={form.coverImageUrl} onChange={set("coverImageUrl")} error={fieldError("coverImageUrl")} disabled={saving || gone} hint="Use an HTTPS image link, or leave blank for a generated cover." autoComplete="off" />
+          <TextField fieldKey="genre" label="Genre" value={form.genre} onChange={set("genre")} error={fieldError("genre")} disabled={saving || gone} autoComplete="off" />
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="BPM" inputMode="decimal" value={form.bpm} onChange={set("bpm")} error={fieldError("bpm")} disabled={saving || gone} autoComplete="off" />
-            <TextField label="Key" value={form.key} onChange={set("key")} error={fieldError("key")} disabled={saving || gone} autoComplete="off" />
+            <TextField fieldKey="bpm" label="BPM" inputMode="decimal" value={form.bpm} onChange={set("bpm")} error={fieldError("bpm")} disabled={saving || gone} autoComplete="off" />
+            <TextField fieldKey="key" label="Key" value={form.key} onChange={set("key")} error={fieldError("key")} disabled={saving || gone} autoComplete="off" />
           </div>
-          <TextField label="Tags" hint="Separate tags with commas." value={form.tags} onChange={set("tags")} error={fieldError("tags")} disabled={saving || gone} autoComplete="off" />
+          <TextField fieldKey="tags" label="Tags" hint="Separate tags with commas." value={form.tags} onChange={set("tags")} error={fieldError("tags")} disabled={saving || gone} autoComplete="off" />
           <div>
-            <label htmlFor="edit-desc" className="mb-1 block text-xs tracking-wide text-graphite">Description</label>
-            <textarea
-              id="edit-desc"
-              rows={3}
-              value={form.description}
-              onChange={set("description")}
-              disabled={saving || gone}
-              aria-invalid={fieldError("description") ? "true" : undefined}
-              className={`w-full rounded-sm border bg-white px-3 py-2.5 text-sm text-ink focus:border-ink disabled:opacity-60 ${fieldError("description") ? "border-drums" : "border-line"}`}
-            />
-            {fieldError("description") && <p className="mt-1 text-xs text-drums">{fieldError("description")}</p>}
+            <TextField label="Description" fieldKey="description" multiline rows={3} counterLimit={META_LIMITS.descriptionMax} value={form.description} onChange={set("description")} disabled={saving || gone} error={fieldError("description")}/>
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={form.isPublic} onChange={set("isPublic")} disabled={saving || gone} />
-            Public (anyone can find this track)
-          </label>
+          <VisibilityField value={form.isPublic} onChange={checked=>set("isPublic")({target:{type:"checkbox",checked}})} disabled={saving || gone}/>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={form.isDownloadable} onChange={set("isDownloadable")} disabled={saving || gone} />
             Allow downloads
@@ -194,7 +186,7 @@ export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
               <>
                 {!dirty && !saving && <span className="mr-auto text-xs text-graphite">No changes yet.</span>}
                 <button type="button" className={ghost} onClick={onClose} disabled={saving}>Cancel</button>
-                <button type="submit" className={btn} disabled={saving || !dirty}>{saving ? "Saving…" : "Save changes"}</button>
+                <button type="submit" className={btn} disabled={saving || !dirty || Boolean(overBudget)}>{saving ? "Saving…" : "Save changes"}</button>
               </>
             )}
           </div>

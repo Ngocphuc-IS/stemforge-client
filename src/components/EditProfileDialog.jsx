@@ -1,3 +1,5 @@
+import ErrorSummary from "./forms/ErrorSummary";
+import { fieldRules, httpsImageError, focusFirstError } from "../lib/formFeedback";
 import { useRef, useState } from "react";
 import Modal from "./Modal";
 import TextField from "./TextField";
@@ -6,6 +8,7 @@ import { fetchProfile, updateProfile } from "../lib/profileApi";
 export default function EditProfileDialog({ profile, onClose, onSaved, onRefresh }) {
   const [name, setName] = useState(profile.displayName), [bio, setBio] = useState(profile.bio), [avatar, setAvatar] = useState(profile.avatarUrl ?? "");
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const formRef=useRef(null), [errors,setErrors]=useState({});
   const lock = useRef(false), begin = useOwnerRequest();
   const patch = { revision: profile.revision };
   if (name.trim() !== profile.displayName) patch.displayName = name.trim();
@@ -15,11 +18,9 @@ export default function EditProfileDialog({ profile, onClose, onSaved, onRefresh
   async function submit(event) {
     event.preventDefault();
     if (lock.current || !changed) return;
-    if (name.trim().length > 80 || bio.trim().length > 280) { setError("Keep the display name within 80 characters and bio within 280."); return; }
-    if (avatar.trim()) {
-      try { const url = new URL(avatar.trim()); if (url.protocol !== "https:" || url.username || url.password) throw new Error(); }
-      catch { setError("Use an HTTPS image URL, or clear it to restore your initial."); return; }
-    }
+    const found={displayName:fieldRules.displayName(name),bio:fieldRules.bio(bio),avatarUrl:httpsImageError(avatar)};
+    setErrors(found);
+    if(Object.values(found).some(Boolean)){requestAnimationFrame(()=>focusFirstError(formRef.current,found));return;}
     lock.current = true; setBusy(true); setError("");
     const request = begin();
     try {
@@ -40,18 +41,17 @@ export default function EditProfileDialog({ profile, onClose, onSaved, onRefresh
     } finally { lock.current = false; if (!request.stale()) setBusy(false); }
   }
   return <Modal title="Edit profile" onClose={onClose} busy={busy}>
-    <form onSubmit={submit} className="space-y-4">
-      <TextField label="Display name" value={name} onChange={event => setName(event.target.value)} maxLength={80} disabled={busy}
+    <form ref={formRef} onSubmit={submit} noValidate className="space-y-4">
+      <ErrorSummary errors={errors} labels={{displayName:"Display name",bio:"Bio",avatarUrl:"Avatar image URL"}} scope={formRef}/>
+      <TextField fieldKey="displayName" counterLimit={80} validate={fieldRules.displayName} label="Display name" value={name} onChange={event => {setName(event.target.value);setErrors(old=>({...old,displayName:fieldRules.displayName(event.target.value)}));}} maxLength={80} disabled={busy}
         hint={"Your sign-in username stays " + profile.username + "."} />
-      <TextField label="Avatar image URL" type="url" value={avatar} onChange={event => setAvatar(event.target.value)} maxLength={2048} disabled={busy}
+      <TextField fieldKey="avatarUrl" validate={httpsImageError} error={errors.avatarUrl} label="Avatar image URL" type="url" value={avatar} onChange={event => {setAvatar(event.target.value);setErrors(old=>({...old,avatarUrl:undefined}));}} maxLength={2048} disabled={busy}
         hint="HTTPS image URL. Clear it to use your initial. No image upload is needed." />
-      <label className="grid gap-2 text-sm font-semibold">Bio
-        <textarea rows={4} maxLength={280} value={bio} disabled={busy} onChange={event => setBio(event.target.value)} className="rounded-lg border border-line bg-paper p-3 font-normal" />
-        <span className="text-xs font-normal text-graphite">{bio.length}/280 characters. Public on your profile.</span>
-      </label>
+      <TextField label="Bio" fieldKey="bio" multiline rows={4} counterLimit={280} validate={fieldRules.bio} value={bio} disabled={busy}
+        onChange={event=>{setBio(event.target.value);setErrors(old=>({...old,bio:fieldRules.bio(event.target.value)}));}} hint="Public on your profile. Leave blank to remove your bio." />
       {error && <p role="alert" className="text-sm text-drums">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        <button className="profile-button profile-primary" disabled={!changed || busy}>{busy ? "Saving..." : "Save profile"}</button>
+        <button className="profile-button profile-primary" disabled={!changed || busy || Boolean(fieldRules.bio(bio) || fieldRules.displayName(name))}>{busy ? "Saving..." : "Save profile"}</button>
         <button type="button" className="profile-button" onClick={onClose} disabled={busy}>Cancel</button>
         {error && <button type="button" className="profile-button" onClick={onRefresh} disabled={busy}>Reload profile</button>}
       </div>
