@@ -1,6 +1,6 @@
 import BackToTop from "./buttons/BackToTop";
 import GridBeamBackground from "./GridBeamBackground";
-import UserAvatar from "./UserAvatar";
+import AccountMenu from "./menus/AccountMenu";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useId } from "react";
 import { listeningSession } from "../lib/listeningSession";
 import { mixIntents } from "../lib/savedMix";
@@ -24,7 +24,7 @@ const smallBtn = "inline-flex min-h-9 items-center justify-center whitespace-now
 
 // Guest, "checking your session", signed in, or "could not check".
 function Account() {
-  const { status, user, error, logout, retry } = useAuth();
+  const { status, error, retry } = useAuth();
 
   if (status === "checking") {
     return (
@@ -49,20 +49,7 @@ function Account() {
     );
   }
 
-  if (status === "authed") {
-    const name = user?.username ?? user?.email ?? "Account";
-    return (
-      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
-        <a href={"#/users/" + user._id} aria-label="My profile"><UserAvatar user={user} className="account-avatar" /></a>
-        <a href={"#/users/" + user._id} className="max-w-[8rem] truncate text-xs tracking-wide text-paper/90 sm:max-w-[14rem]" title={name}>
-          {name}
-        </a>
-        <button onClick={logout} className={smallBtn}>
-          Sign out
-        </button>
-      </div>
-    );
-  }
+  if (status === "authed") return <AccountMenu/>;
 
   return (
     <div className="flex items-center gap-2 sm:gap-3">

@@ -1,3 +1,4 @@
+import TagInput from "./inputs/TagInput";
 import VisibilityField from "./forms/VisibilityField";
 import ErrorSummary from "./forms/ErrorSummary";
 import { focusFirstError } from "../lib/formFeedback";
@@ -163,7 +164,7 @@ export default function EditTrackDialog({ track, onClose, onSaved, onGone }) {
             <TextField fieldKey="bpm" label="BPM" inputMode="decimal" value={form.bpm} onChange={set("bpm")} error={fieldError("bpm")} disabled={saving || gone} autoComplete="off" />
             <TextField fieldKey="key" label="Key" value={form.key} onChange={set("key")} error={fieldError("key")} disabled={saving || gone} autoComplete="off" />
           </div>
-          <TextField fieldKey="tags" label="Tags" hint="Separate tags with commas." value={form.tags} onChange={set("tags")} error={fieldError("tags")} disabled={saving || gone} autoComplete="off" />
+          <TagInput value={form.tags} onChange={value=>set("tags")({target:{value}})} error={fieldError("tags")} disabled={saving || gone} max={META_LIMITS.tagsMax}/>
           <div>
             <TextField label="Description" fieldKey="description" multiline rows={3} counterLimit={META_LIMITS.descriptionMax} value={form.description} onChange={set("description")} disabled={saving || gone} error={fieldError("description")}/>
           </div>
