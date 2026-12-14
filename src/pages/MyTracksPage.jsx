@@ -158,7 +158,7 @@ function MyTrackList({ page }) {
         <div className={`studio-track-grid grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 ${loading ? "opacity-50" : ""}`}>
           {tracks.map((t) => (
             <div key={t._id} className="flex flex-col gap-2">
-              <TrackCard track={t} showVisibility />
+              <TrackCard track={t} showVisibility onEdit={()=>open("edit",t)} onDelete={()=>open("delete",t)} />
               <div className="flex gap-2">
                 <button type="button" onClick={() => open("edit", t)} aria-label={`Edit ${t.title}`} className={`${small} border-ink text-ink hover:bg-ink hover:text-paper`}>
                   Edit

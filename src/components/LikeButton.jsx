@@ -12,7 +12,7 @@ function Heart({ filled }) {
 
 // compact: small heart + count for cards. Default: labelled button for the detail page.
 export default function LikeButton({ trackId, initialLiked, initialCount, compact = false,
-  liveCount = null, membershipRevision = 0, onMutationStart, onMutationSettled, onMutationSuccess }) {
+  liveCount = null, membershipRevision = 0, onMutationStart, onMutationSettled, onMutationSuccess, renderControl: Control, controlProps }) {
   const serverLiked = Boolean(initialLiked);
   const serverCount = Number.isFinite(initialCount) ? initialCount : 0;
   const [liked, setLiked] = useState(serverLiked);
@@ -85,6 +85,8 @@ export default function LikeButton({ trackId, initialLiked, initialCount, compac
     ? "border-drums bg-drums text-white"
     : "border-line bg-paper text-ink hover:border-ink";
   const displayedCount = realtimeCount ?? count;
+
+  if (Control) return <Control {...controlProps} liked={liked} count={displayedCount} busy={busy} toggle={toggle} message={msg}/>;
 
   return (
     <div className={compact ? "" : "relative"}>

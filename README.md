@@ -528,3 +528,21 @@ three baseline warnings; production verification is pending. The optional email
 helper is development-only, enabled with `VITE_FORMS_PREVIEW=1` at
 `#/forms-preview`; it does not send email, verify an address or register accounts.
 See [Forms input preview](docs/FORMS_INPUT_PREVIEW.md) for scope and reproduction.
+
+
+## Input and menu interactions (December 15, 2026 checkpoint)
+
+Upload accepts drag-and-drop through the existing four-stem/two-request queue.
+Per-stem activity is indeterminate until the server confirms upload; no simulated
+percentage is shown. Upload/Edit Track use colored, keyboard-accessible tag chips
+and the existing tags payload/limits. All Tracks keeps Like/Unlike inside its menu, without
+a separate overlapping heart; My Tracks/Collection keep their direct buttons.
+The account avatar opens Profile, Settings,
+My mixes and Sign out. Shared Track cards expose a context/ellipsis menu that
+reuses Like and owner edit/delete flows. Charts/Dashboard have animated 7/30-day
+radio controls, response-backed number transitions and a 750ms SVG chart morph,
+retaining request/session guards and exact final data.
+
+Run `npm run test:input-menus`, `npm run test:forms`, lint/build and the explicit
+frontend tests. See [Input and menu prototype](docs/INPUT_MENUS_PREVIEW.md) for
+verification, limitations and the local-only provider handoff. Production verification is pending release at this source checkpoint. No new dependency, API or schema is introduced.

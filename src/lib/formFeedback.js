@@ -23,7 +23,7 @@ export function httpsImageError(value) {
 export const fieldRules={displayName:v=>lengthError(v,80),bio:v=>lengthError(v,280),mixTitle:v=>lengthError(v,100,{required:true,label:"a mix name"})};
 export function focusField(scope, key) {
   const wrapper=[...scope?.querySelectorAll("[data-field]")??[]].find(el=>el.dataset.field===key);
-  const target=wrapper?.querySelector("input:not([disabled]),textarea:not([disabled]),select:not([disabled]),button:not([disabled])")??wrapper;
+  const target=wrapper?.querySelector("input:not([disabled]),textarea:not([disabled]),select:not([disabled])")??wrapper?.querySelector("button:not([disabled])")??wrapper;
   if(!target)return false;
   target.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});target.focus({preventScroll:true});return true;
 }
