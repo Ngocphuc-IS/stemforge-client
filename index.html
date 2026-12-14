@@ -3,14 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b0c10" />
+    <meta name="theme-color" content="#f2f6fa" />
     <script>
       // Resolve only the visual preference before paint; never read session data.
       (() => {
-        let theme = "dark";
+        let theme = "light";
         try {
           const saved = localStorage.getItem("stemforge.appearance");
           if (["dark", "light", "seasonal"].includes(saved)) theme = saved;
+          else if (saved === "studio") theme = "dark";
           else if (saved === "standard") theme = "light";
           else if (saved === "auto" || saved === "christmas") theme = "seasonal";
         } catch { /* The default remains usable when storage is blocked. */ }

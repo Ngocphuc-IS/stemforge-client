@@ -1,3 +1,4 @@
+import GridBeamBackground from "./GridBeamBackground";
 import UserAvatar from "./UserAvatar";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useId } from "react";
 import { listeningSession } from "../lib/listeningSession";
@@ -106,7 +107,7 @@ export default function AppShell({ route, children, home = false }) {
   function closeDrawer(restore){setDrawer(null);requestAnimationFrame(()=>{if(restore)menuTrigger.current?.focus();else document.getElementById('main')?.focus();});}
   useLayoutEffect(() => { listeningSession.setScope(epoch); mixIntents.setScope(epoch); }, [epoch]);
   return (
-    <div className={`stemforge-app studio-theme inline-studio u417-shell flex min-h-screen flex-col ${christmas ? "studio-light christmas-theme" : `studio-${appearance}`}`}>
+    <div className={`stemforge-app studio-theme inline-studio u417-shell u226-scene flex min-h-screen flex-col ${christmas ? "studio-light christmas-theme" : `studio-${appearance}`}`}>
       <a
         href="#main"
         onClick={(e) => {
@@ -118,6 +119,7 @@ export default function AppShell({ route, children, home = false }) {
         Skip to content
       </a>
 
+      <GridBeamBackground route={route} home={home}/>
       {christmas && <SeasonalSnow />}
       <CollapsibleSidebar route={route} home={home} collapsed={collapsed} onToggle={toggleRail} mobile={mobile} open={open} onClose={closeDrawer} signedIn={status==='authed'} id={id}/>
       <div className={'u417-content '+(collapsed?'u417-content-rail':'')} inert={mobile&&open?true:undefined}>

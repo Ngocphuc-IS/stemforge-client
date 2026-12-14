@@ -13,6 +13,13 @@ import ListeningChart from "../components/insights/ListeningChart";
 import TrackPerformance from "../components/insights/TrackPerformance";
 import "../insights.css";
 
+function InsightNavigation({ charts }) {
+  return <nav className="insight-tabs" aria-label="Listening insights">
+    <a href="#/charts" aria-current={charts ? 'page' : undefined}>Top Tracks</a>
+    <a href="#/dashboard" aria-current={!charts ? 'page' : undefined}>Creator dashboard</a>
+  </nav>;
+}
+
 function Metric({ label, value, caption, icon }) {
   return <article className="insight-metric"><div><span>{label}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d={icon}/></svg></div><strong>{number(value)}</strong>{caption&&<p>{caption}</p>}</article>;
 }
@@ -43,7 +50,7 @@ function Insights({ charts }) {
   function exportData(){const url=URL.createObjectURL(new Blob([dailyCsv(data.daily)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='stemforge-listening-'+days+'-days'+(selected?'-'+selected:'')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),0);}
   return <section className="insights-page">
     <header className="insights-heading"><h1>{charts?'Find your next repeat.':'Your sound, in numbers.'}</h1><div className="insight-heading-actions"><button className="profile-button insight-help-button" type="button" aria-label="About listening stats" title="About listening stats" aria-haspopup="dialog" onClick={()=>setHelp(true)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg></button><button className="profile-button" onClick={()=>setNonce(n=>n+1)}>Refresh</button>{!charts&&<a className="profile-button profile-primary" href="#/upload">Upload a Track &#8599;</a>}</div></header>
-    <nav className="insight-tabs" aria-label="Listening insights"><a href="#/charts" aria-current={charts?'page':undefined}>Top Tracks</a><a href="#/dashboard" aria-current={!charts?'page':undefined}>Creator dashboard</a></nav>
+    <InsightNavigation charts={charts}/>
     {!charts&&<div className="insight-toolbar"><label>Track<select aria-label="Analyze Track" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">All your Tracks</option>{options.map(row=><option key={row._id} value={row._id}>{row.title}{row.isPublic?'':' (private)'}</option>)}{selected&&!options.some(row=>row._id===selected)&&<option value={selected}>Selected Track</option>}</select></label><div className="insight-period-buttons" role="group" aria-label="Statistics period">{[7,30].map(n=><button key={n} aria-pressed={days===n} onClick={()=>setDays(n)}>Last {n} days</button>)}</div></div>}
     {charts&&<div className="insight-discovery-controls"><div className="insight-period-buttons" role="group" aria-label="Chart view">{['popular','rising'].map(v=><button key={v} aria-pressed={view===v} onClick={()=>{setView(v);setPage(1);}}>{v==='popular'?'Most listened':'Rising Tracks'}</button>)}</div><form onSubmit={e=>{e.preventDefault();setQ(search.trim());setPage(1);}}><label><span className="sr-only">Search chart by title</span><input type="search" maxLength={100} placeholder="Search by title" value={search} onChange={e=>setSearch(e.target.value)}/></label><button className="profile-button" type="submit">Search</button></form><label><span className="sr-only">Filter chart by genre</span><select aria-label="Filter chart by genre" value={genre} onChange={e=>{setGenre(e.target.value);setPage(1);}}><option value="">All genres</option>{genres.map(g=><option key={g}>{g}</option>)}</select></label>{(genre||q)&&<button className="insight-text-button" onClick={()=>{setGenre('');setQ('');setSearch('');setPage(1);}}>Clear filters</button>}</div>}
     {!current&&<div role="status" aria-busy="true" className="insight-loading"><span className="studio-skeleton"/><span className="studio-skeleton"/><span className="studio-skeleton"/><p>Gathering listening insights...</p></div>}
@@ -75,6 +82,6 @@ function Insights({ charts }) {
 }
 export default function InsightsPage({charts=false}) {
   const{status,epoch}=useAuth();
-  if(!charts&&status!=='authed')return <section className="insights-page insight-empty"><h1>Creator dashboard</h1><p>{status==='checking'?'Checking your session...':'Log in to see the listening activity on your own Tracks.'}</p>{status!=='checking'&&<a href={loginHref()} className="profile-button profile-primary">Log in</a>}</section>;
+  if(!charts&&status!=='authed')return <section className="insights-page insight-empty"><h1>Creator dashboard</h1><InsightNavigation charts={false}/><p>{status==='checking'?'Checking your session...':'Log in to see the listening activity on your own Tracks.'}</p>{status!=='checking'&&<a href={loginHref()} className="profile-button profile-primary">Log in</a>}</section>;
   return <Insights key={String(charts)+epoch} charts={charts}/>;
 }

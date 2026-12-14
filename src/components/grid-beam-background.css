@@ -1,0 +1,12 @@
+/* One shared lattice replaces the old grid/sweep only inside this scene. */
+.stemforge-app.u226-scene::before,.stemforge-app.u226-scene::after,.u226-scene .record-reel-frame::before,.u226-scene .record-reel-frame::after { content:none; }
+.u226-scene .record-reel-frame { background:transparent; }
+.u226-background { --u226-beam-1:9,209,199;--u226-beam-2:70,223,177;--u226-beam-3:128,238,152;--mx:-200px;--my:-200px;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:clip;contain:strict; }
+.studio-light .u226-background { --u226-beam-1:8,125,131;--u226-beam-2:12,100,120;--u226-beam-3:15,138,103; }
+.christmas-theme .u226-background { --u226-beam-1:184,126,28;--u226-beam-2:191,43,58;--u226-beam-3:39,114,78; }
+.u226-background :is(.u226-gd,.u226-gl) { position:absolute;inset:0;background-image:linear-gradient(var(--studio-grid-ink) 1px,transparent 1px),linear-gradient(90deg,var(--studio-grid-ink) 1px,transparent 1px);background-size:48px 48px;background-position:-1px -1px; }
+.u226-background .u226-gd { opacity:.55;mask-image:radial-gradient(100% 110% at 50% 45%,#000 15%,#000b 75%,transparent); }
+.u226-background .u226-gl { background-image:linear-gradient(rgba(var(--u226-beam-1),.55) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--u226-beam-1),.55) 1px,transparent 1px);mask-image:radial-gradient(90px 90px at var(--mx) var(--my),#000,transparent);transition:opacity .4s; }
+.u226-background .u226-cv { position:absolute;inset:0;width:100%;height:100%;opacity:var(--u226-strength); }
+.u226-background .u226-glow { position:absolute;inset:0;background:radial-gradient(ellipse at 64% 36%,var(--studio-grid-glow),transparent 65%);opacity:.6; }
+@media(prefers-reduced-motion:reduce) { .u226-background .u226-cv,.u226-background .u226-gl { display:none; }.u226-background * { transition:none; } }
