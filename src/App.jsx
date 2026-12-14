@@ -43,7 +43,10 @@ function PageLoading() {
 //   #/my-tracks?page=N   the signed-in account's tracks
 //   #/my-collection?page=N   the tracks the signed-in account liked
 //   #/login, #/register  account forms (optional ?next=<hash> to return to)
+const FormsPreviewPage=import.meta.env.DEV && import.meta.env.VITE_FORMS_PREVIEW === "1" ? lazy(()=>import("./pages/FormsPreviewPage")) : null;
+
 function parseRoute(hash) {
+  if(import.meta.env.DEV && import.meta.env.VITE_FORMS_PREVIEW === "1" && hash.split("?")[0] === "#/forms-preview")return {name:"forms-preview"};
   const [path, query = ""] = hash.split("?");
   const params = new URLSearchParams(query);
   if (path === "#/explore") return { name: "studio-explore", explore: true };
@@ -107,6 +110,7 @@ function Routes() {
       <RouteBoundary key={route.name}>
         <Suspense fallback={<PageLoading />}>
           <div className={route.name === "studio-explore" ? "studio-route" : "studio-route studio-reveal"}>
+            {route.name === "forms-preview" && FormsPreviewPage && <FormsPreviewPage/>}
             {route.name === "mixer" && <MixerTestPage />}
             {route.name === "detail" && (
               <TrackDetailPage key={`${route.trackId}-${who}-${route.mixToken ?? ""}-${route.savedMixId ?? ""}`} trackId={route.trackId} mixToken={route.mixToken} resume={route.resume} savedMixId={route.savedMixId} />

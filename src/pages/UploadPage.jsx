@@ -1,3 +1,6 @@
+import VisibilityField from "../components/forms/VisibilityField";
+import ErrorSummary from "../components/forms/ErrorSummary";
+import { focusFirstError } from "../lib/formFeedback";
 import { useEffect, useRef, useState } from "react";
 import TextField from "../components/TextField";
 import { useAuth } from "../auth/useAuth";
@@ -59,6 +62,9 @@ function UploadForm() {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [waitLeft, setWaitLeft] = useState(0); // seconds until the same request may be sent again (Retry-After)
   const retryAt = useRef(0); // the same wait as a timestamp: the handlers read this, the button only shows it
+  const formRef=useRef(null),handledJump=useRef(0);
+  const [errorJump,setErrorJump]=useState(0);
+  useEffect(()=>{if(errorJump!==handledJump.current){handledJump.current=errorJump;const found=validate(meta,q.items);focusFirstError(formRef.current,{...found.e,...found.stems});}},[errorJump,meta,q.items]);
   const fileInput = useRef(null);
   const busyRef = useRef(false);
   // The ONE create intent: { key, payload, startedAt }. Once a request went out and its outcome is unclear, the
@@ -177,7 +183,7 @@ function UploadForm() {
     ev.preventDefault();
     if (busyRef.current || locked) return;
     setTouched(true);
-    if (!valid || !allDone) return;
+    if (!valid || !allDone) { setErrorJump(n=>n+1);return; }
     const payload = buildTrackPayload(meta, q.items.map((it) => ({ name: it.name, ...it.result, duration: it.result?.duration ?? it.duration })));
     intent.current = { key: crypto.randomUUID(), payload, startedAt: null };
     send();
@@ -230,7 +236,7 @@ function UploadForm() {
         : "";
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-10">
+    <form ref={formRef} onSubmit={submit} noValidate className="space-y-10">
       <section aria-labelledby="stems-h">
         <h2 id="stems-h" className="caps text-lg">Stems</h2>
         <p className="mt-1 text-sm text-graphite">
@@ -257,7 +263,7 @@ function UploadForm() {
                 <div className="flex flex-wrap items-start gap-3">
                   <span className="tnum mt-2.5 w-5 shrink-0 text-sm text-graphite" aria-hidden="true">{i + 1}</span>
                   <div className="min-w-0 flex-1 basis-48">
-                    <TextField label={`Stem ${i + 1} name`} value={it.name} onChange={(ev) => q.rename(it.id, ev.target.value)} error={touched ? stems[it.id] : undefined} disabled={locked} maxLength={L.stemNameMax + 20} />
+                    <TextField fieldKey={it.id} counterLimit={L.stemNameMax} label={`Stem ${i + 1} name`} value={it.name} onChange={(ev) => q.rename(it.id, ev.target.value)} error={touched ? stems[it.id] : undefined} disabled={locked} maxLength={L.stemNameMax + 20} />
                     <p className="mt-1 truncate text-xs text-graphite" title={it.file.name}>
                       {it.file.name} · {size(it.file.size)}
                     </p>
@@ -283,25 +289,21 @@ function UploadForm() {
         )}
       </section>
 
+      {touched && <ErrorSummary scope={formRef} errors={{...e,...stems}} labels={{title:"Title",genre:"Genre",bpm:"BPM",key:"Key",tags:"Tags",description:"Description",...Object.fromEntries(q.items.map((it,i)=>[it.id,`Stem ${i+1} name`]))}}/>}
       <section aria-labelledby="meta-h">
         <h2 id="meta-h" className="caps text-lg">Track details</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <TextField label="Title" value={meta.title} onChange={set("title")} error={show("title")} disabled={locked} maxLength={L.titleMax + 20} />
+            <TextField fieldKey="title" counterLimit={L.titleMax} label="Title" value={meta.title} onChange={set("title")} error={show("title")} disabled={locked} maxLength={L.titleMax + 20} />
           </div>
-          <TextField label="Genre" value={meta.genre} onChange={set("genre")} error={show("genre")} disabled={locked} placeholder="Electronic" />
-          <TextField label="BPM" type="number" inputMode="numeric" value={meta.bpm} onChange={set("bpm")} error={show("bpm")} disabled={locked} placeholder="120" />
-          <TextField label="Key" value={meta.key} onChange={set("key")} error={show("key")} disabled={locked} placeholder="Am" />
-          <TextField label="Tags" value={meta.tags} onChange={set("tags")} error={show("tags")} disabled={locked} hint="Separate with commas. Optional." />
+          <TextField fieldKey="genre" label="Genre" value={meta.genre} onChange={set("genre")} error={show("genre")} disabled={locked} placeholder="Electronic" />
+          <TextField fieldKey="bpm" label="BPM" type="number" inputMode="numeric" value={meta.bpm} onChange={set("bpm")} error={show("bpm")} disabled={locked} placeholder="120" />
+          <TextField fieldKey="key" label="Key" value={meta.key} onChange={set("key")} error={show("key")} disabled={locked} placeholder="Am" />
+          <TextField fieldKey="tags" label="Tags" value={meta.tags} onChange={set("tags")} error={show("tags")} disabled={locked} hint="Separate with commas. Optional." />
           <div className="sm:col-span-2">
-            <label htmlFor="desc" className="mb-1 block text-xs tracking-wide text-graphite">Description (optional)</label>
-            <textarea id="desc" rows={3} value={meta.description} onChange={set("description")} disabled={locked} aria-invalid={show("description") ? "true" : undefined} className="w-full rounded-sm border border-line bg-white px-3 py-2.5 text-sm text-ink focus:border-ink disabled:opacity-60" />
-            {show("description") && <p className="mt-1 text-xs text-drums">{e.description}</p>}
+            <TextField label="Description (optional)" fieldKey="description" multiline rows={3} counterLimit={L.descriptionMax} trimCount={false} value={meta.description} onChange={set("description")} disabled={locked} error={show("description")}/>
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={meta.isPublic} onChange={set("isPublic")} disabled={locked} />
-            Public (anyone can find this track)
-          </label>
+          <VisibilityField value={meta.isPublic} onChange={isPublic=>setMeta(current=>({...current,isPublic}))} disabled={locked}/>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={meta.isDownloadable} onChange={set("isDownloadable")} disabled={locked} />
             Allow downloads

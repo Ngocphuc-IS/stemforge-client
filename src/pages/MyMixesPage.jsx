@@ -1,3 +1,4 @@
+import { fieldRules } from "../lib/formFeedback";
 import useUndoMixDelete from "../hooks/useUndoMixDelete";
 import UndoDelete, { DeleteMixButton } from "../components/buttons/UndoDelete";
 import { publicName } from "../lib/publicName";
@@ -37,9 +38,9 @@ function ManageMix({ mix, onClose, onDone }) {
   }
   return <Modal title="Rename saved mix" onClose={onClose}>
     <form onSubmit={submit} className="space-y-4">
-      <TextField label="Mix name" value={title} onChange={event => setTitle(event.target.value)} required maxLength={100} disabled={busy} />
+      <TextField counterLimit={100} validate={fieldRules.mixTitle} label="Mix name" value={title} onChange={event => setTitle(event.target.value)} required maxLength={100} disabled={busy} />
       {error && <p role="alert" className="text-sm text-drums">{error}</p>}
-      <div className="flex gap-3"><button className={button} disabled={busy}>{busy ? "Working..." : "Save name"}</button>
+      <div className="flex gap-3"><button className={button} disabled={busy || Boolean(fieldRules.mixTitle(title))}>{busy ? "Working..." : "Save name"}</button>
         <button type="button" className={button} onClick={onClose}>Close</button></div>
     </form>
   </Modal>;

@@ -511,3 +511,20 @@ three existing warnings. The ten Buttons Chrome groups above retain their
 isolated mock scope; monthly Charts browser acceptance is reported separately.
 No backend Follow, Support chat, file-transfer percent/ETA, dependency update or
 mixer-engine change is included. Release Production smoke follows deployment.
+
+
+## Forms and input preview (December 15, 2026; local only)
+
+Shared fields now show accessible focus, local format feedback and existing server
+errors. Profile Bio/Display name and mix/Track names have counters using existing
+limits; overflow is retained for correction and blocks saving. Error summaries
+focus real fields without changing the hash route. Upload/Edit Track expose a
+keyboard-operated Public/Private lock that saves only with Create/Save; downloads
+remain independent. Registration keeps username/password and existing Google auth.
+
+Run `npm run test:forms` (14 unit tests). All explicit frontend test files passed
+242 tests; 12 separate Chrome/localhost provider groups passed. Lint has the same
+three baseline warnings; production verification is pending. The optional email
+helper is development-only, enabled with `VITE_FORMS_PREVIEW=1` at
+`#/forms-preview`; it does not send email, verify an address or register accounts.
+See [Forms input preview](docs/FORMS_INPUT_PREVIEW.md) for scope and reproduction.

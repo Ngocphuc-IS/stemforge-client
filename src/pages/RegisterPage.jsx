@@ -1,8 +1,10 @@
+import ErrorSummary from "../components/forms/ErrorSummary";
+import { focusFirstError } from "../lib/formFeedback";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { rememberUsername } from "../auth/handoff";
 import { duplicateField, fieldErrorsFrom } from "../auth/authErrors";
-import { PASSWORD_HINT, validateRegistration } from "../auth/formValidation";
+import { PASSWORD_HINT, validateRegistration, usernameError, passwordError } from "../auth/formValidation";
 import useAuthCooldown from "../auth/useAuthCooldown";
 import GoogleSignIn from "../components/GoogleSignIn";
 import TextField from "../components/TextField";
@@ -19,6 +21,8 @@ export default function RegisterPage({ next }) {
   useEffect(() => cancelForm, [cancelForm]); // leaving the form cancels a pending request
   const busyRef = useRef(false);
   const formRef = useRef(null);
+  const [tried,setTried]=useState(false);
+  const handledFocus=useRef(0);
   const [focusTick, setFocusTick] = useState(0); // bumps when a submit found errors, to move focus after they render
 
   useEffect(() => {
@@ -27,13 +31,14 @@ export default function RegisterPage({ next }) {
 
   // Focus the first invalid field once its error is on screen (a screen reader then reads the message).
   useEffect(() => {
-    if (focusTick) formRef.current?.querySelector("[aria-invalid=true]")?.focus();
-  }, [focusTick]);
+    if (focusTick !== handledFocus.current) { handledFocus.current=focusTick;focusFirstError(formRef.current,errors); }
+  }, [focusTick,errors]);
 
   async function onSubmit(e) {
     e.preventDefault();
     if (busyRef.current || cooldown.isWaiting()) return;
 
+    setTried(true);
     const found = validateRegistration({ username, password });
     setErrors(found);
     setFormError("");
@@ -70,9 +75,15 @@ export default function RegisterPage({ next }) {
     }
   }
 
+  function edit(field,value) {
+    if(field==="username")setUsername(value);else setPassword(value);
+    setFormError("");
+    if(tried)setErrors(current=>({...current,[field]:validateRegistration({username,password,[field]:value})[field]}));
+  }
+
   return (
-    <div className="mx-auto w-full max-w-md py-8 md:py-14">
-      <h1 className="caps text-2xl">Register</h1>
+    <div className="u244-auth">
+      <h1>Create your account</h1>
       <p className="mt-2 text-sm text-graphite">Save your favourites, upload stems, and share your mixes.</p>
 
       <p className="mt-2 text-sm text-graphite">Create a username and password. An email address is not required.</p>
@@ -82,25 +93,28 @@ export default function RegisterPage({ next }) {
             {formError}
           </p>
         )}
+        <ErrorSummary errors={errors} labels={{username:"Username",password:"Password"}} scope={formRef}/>
         <TextField
+          validate={usernameError}
           label="Username"
           name="username"
           hint="Use 2-50 letters, numbers, dots, underscores, or hyphens. No email is required."
           autoComplete="username"
           autoCapitalize="none"
           value={username}
-          onChange={(e) => setUsername(e.target.value)}
+          onChange={(e) => edit("username",e.target.value)}
           error={errors.username}
           disabled={busy}
         />
         <TextField
+          validate={passwordError}
           label="Password"
           type="password"
           name="password"
           hint={PASSWORD_HINT}
           autoComplete="new-password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => edit("password",e.target.value)}
           error={errors.password}
           disabled={busy}
         />
@@ -109,7 +123,7 @@ export default function RegisterPage({ next }) {
           disabled={busy || cooldown.seconds > 0}
           className="w-full rounded-sm bg-ink px-5 py-3 text-xs tracking-[0.2em] text-paper uppercase hover:bg-black disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {busy ? "Creating account…" : cooldown.seconds > 0 ? "Try again in " + cooldown.seconds + "s" : "Register"}
+          {busy ? "Creating account…" : cooldown.seconds > 0 ? "Try again in " + cooldown.seconds + "s" : "Create account"}
         </button>
       </form>
       {import.meta.env.VITE_GOOGLE_CLIENT_ID && <p className="mt-4 text-center text-sm text-graphite">Or use your Google account</p>}
