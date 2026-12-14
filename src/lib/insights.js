@@ -56,8 +56,9 @@ export function dailyCsv(daily) {
     ...daily.map(row=>[row.day,row.listens??0,row.listeners??0,row.previousDay??'',row.previousListens??0,row.previousListeners??0])];
   return '\uFEFF' + rows.map(row=>row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
-export function chartsQuery({page=1,view='popular',genre='',q=''}) {
-  const query=new URLSearchParams({page:String(page),limit:'12',view});
+export const DEFAULT_CHART_DAYS = 30;
+export function chartsQuery({page=1,view='popular',genre='',q='',days=DEFAULT_CHART_DAYS}) {
+  const query=new URLSearchParams({page:String(page),limit:'12',view,days:String(days)});
   if(genre.trim())query.set('genre',genre.trim());if(q.trim())query.set('q',q.trim());
   return '/api/insights/charts?'+query;
 }
@@ -65,4 +66,9 @@ export function chartsQuery({page=1,view='popular',genre='',q=''}) {
 
 export function countLabel(value, singular, plural = singular + 's') {
   return `${number(value)} ${value === 1 ? singular : plural}`;
+}
+
+export function confirmChartPeriod(json, days) {
+  if (json?.period?.days !== days) throw new Error('The chart period could not be confirmed. Please refresh.');
+  return json;
 }

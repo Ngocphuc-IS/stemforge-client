@@ -1,9 +1,12 @@
-import { useRef, useState } from "react";
+import LiquidButton from "./buttons/LiquidButton";
+import { useEffect, useRef, useState } from "react";
 import { sharedMixHash } from "../lib/sharedMix";
 import { useOwnerRequest } from "../hooks/useOwnerRequest";
 
 export default function ShareMixButton({ trackId, engine, ready, onFeedback }) {
   const [busy, setBusy] = useState(false);
+  const [copied,setCopied] = useState(false);
+  useEffect(()=>{if(!copied)return;const timer=setTimeout(()=>setCopied(false),2500);return()=>clearTimeout(timer);},[copied]);
   const lock = useRef(false);
   const begin = useOwnerRequest();
   async function share() {
@@ -19,7 +22,7 @@ export default function ShareMixButton({ trackId, engine, ready, onFeedback }) {
     setBusy(true);
     try {
       await navigator.clipboard.writeText(url.href);
-      if (!request.stale()) onFeedback({ message: "Mix link copied." });
+      if (!request.stale()) { setCopied(true); onFeedback({ message: "Mix link copied." }); }
     } catch {
       if (!request.stale()) onFeedback({ message: "Select and copy the mix link below.", copyLink: url.href });
     } finally {
@@ -27,7 +30,5 @@ export default function ShareMixButton({ trackId, engine, ready, onFeedback }) {
       if (!request.stale()) setBusy(false);
     }
   }
-  return <button type="button" disabled={!ready || busy}
-    className="min-h-11 rounded-sm border border-ink px-4 py-2 text-sm font-semibold text-ink enabled:hover:bg-ink enabled:hover:text-paper disabled:opacity-45"
-    onClick={share}>Share this mix</button>;
+  return <LiquidButton disabled={!ready} state={busy?"loading":copied?"success":"idle"} successLabel="Copied" onClick={share}>Share this mix</LiquidButton>;
 }

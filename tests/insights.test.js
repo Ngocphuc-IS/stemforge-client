@@ -18,3 +18,16 @@ test('chart count units distinguish one listen/listener from plural values', asy
  assert.equal(countLabel(1,'listener'),'1 listener');assert.equal(countLabel(0,'listener'),'0 listeners');
  assert.equal(countLabel(1250,'listen'),'1,250 listens');
 });
+
+
+test('charts query defaults to 30 days and preserves an explicit weekly choice',()=>{
+  assert.equal(new URL(chartsQuery({}),'http://fixture.invalid').searchParams.get('days'),'30');
+  const q=new URL(chartsQuery({days:7,page:2,view:'rising',q:'[mix]',genre:'R&B'}),'http://fixture.invalid').searchParams;
+  assert.equal(q.get('days'),'7');assert.equal(q.get('page'),'2');assert.equal(q.get('view'),'rising');assert.equal(q.get('genre'),'R&B');assert.equal(q.get('q'),'[mix]');
+});
+test('a mismatched or unreadable period cannot be labelled as the requested chart',async()=>{
+ const {confirmChartPeriod}=await import('../src/lib/insights.js');
+ const monthly={period:{days:30},data:[]};assert.equal(confirmChartPeriod(monthly,30),monthly);
+ assert.throws(()=>confirmChartPeriod({period:{days:7},data:[]},30),/period could not be confirmed/);
+ assert.throws(()=>confirmChartPeriod({data:[]},30),/period could not be confirmed/);
+});

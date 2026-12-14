@@ -1,3 +1,4 @@
+import BackToTop from "./buttons/BackToTop";
 import GridBeamBackground from "./GridBeamBackground";
 import UserAvatar from "./UserAvatar";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useId } from "react";
@@ -119,6 +120,7 @@ export default function AppShell({ route, children, home = false }) {
         Skip to content
       </a>
 
+      <BackToTop />
       <GridBeamBackground route={route} home={home}/>
       {christmas && <SeasonalSnow />}
       <CollapsibleSidebar route={route} home={home} collapsed={collapsed} onToggle={toggleRail} mobile={mobile} open={open} onClose={closeDrawer} signedIn={status==='authed'} id={id}/>
