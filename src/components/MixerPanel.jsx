@@ -5,7 +5,7 @@ import LoopControls from "./LoopControls";
 import StemRow from "./StemRow";
 import { PlaybackPulse } from "./PlaybackArtwork";
 import MixerDock from "./MixerDock";
-import StemLoadProgress from "./StemLoadProgress";
+import MixerPreparation from "./MixerPreparation";
 import { useAppearance } from "../hooks/useChristmasSeason";
 
 const studioColors = {
@@ -180,26 +180,27 @@ export default function MixerPanel({ engine, state, navigation }) {
 
   return (
     <section aria-label="Mixer" className="mixer-panel space-y-3" data-playing={state.playing} data-master-muted={state.masterVolume === 0} data-has-solo={state.stems.some(stem => stem.solo)}>
-      {(state.status === "loading" || state.retrying?.length > 0 || (state.status === "ready" && state.duration === 0 && state.loadingStems?.length > 0)) && <StemLoadProgress state={state} engine={engine} />}
+      <MixerPreparation state={state} engine={engine}>
 
-      {state.warnings.length > 0 && (
-        <ul role="status" className="space-y-1 rounded-md border border-lead/50 bg-white p-3 text-sm text-ink">
-          {state.warnings.map((w, i) => (
-            <li key={i} className="flex gap-2">
-              <span aria-hidden="true" className="text-lead">⚠</span>
-              <span>{w}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+        {state.warnings.length > 0 && (
+          <ul role="status" className="space-y-1 rounded-md border border-lead/50 bg-white p-3 text-sm text-ink">
+            {state.warnings.map((w, i) => (
+              <li key={i} className="flex gap-2">
+                <span aria-hidden="true" className="text-lead">⚠</span>
+                <span>{w}</span>
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {ready && state.duration > 0 && <MixerWorkspace engine={engine} state={state} navigation={navigation} />}
+        {ready && state.duration > 0 && <MixerWorkspace engine={engine} state={state} navigation={navigation} />}
 
-      {ready && state.duration === 0 && (
-        <p role="alert" className="rounded-md border border-drums/40 bg-white p-4 text-sm text-drums">
-          None of the stems could be loaded, so there is nothing to play. Check the messages above.
-        </p>
-      )}
+        {ready && state.duration === 0 && (
+          <p role="alert" className="rounded-md border border-drums/40 bg-white p-4 text-sm text-drums">
+            None of the stems could be loaded, so there is nothing to play. Check the messages above.
+          </p>
+        )}
+      </MixerPreparation>
     </section>
   );
 }

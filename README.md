@@ -423,3 +423,38 @@ Use `http://localhost:5173`, whose origin is already allowed by Render. `127.0.0
 and other ports are distinct origins. Local viewing with the real API is read-only;
 use controlled API responses and synthetic audio for account, Like and playback
 regressions instead of modifying production data.
+
+
+### Hero backgrounds and mixer preparation
+
+- Adapted Lucian [grid beams #226](https://lucianlabs.dev/uxui-prompt/#226)
+  use the existing 48px lattice across routes, with theme-specific colors and a
+  pointer spotlight. Rendering is capped at 30 FPS and DPR 2 (four beams on small
+  screens, nine on desktop). Hidden tabs pause this canvas, without affecting
+  background music or mixer playback. Reduced motion retains only the static grid.
+- Adapted [preloader #256](https://lucianlabs.dev/uxui-prompt/#256) is confined to
+  the mixer. The overall percentage is the fraction of decoded, ready stems:
+  2/4 means 50%. Each row retains real download bytes/percentage and decoding state;
+  unknown Content-Length is not replaced by simulated progress. 100% requires
+  all stems and the engine to be ready. A split curtain reveals the workspace;
+  playback controls are usable as soon as the engine is ready. The curtain covers
+  the first loading frame; reduced motion uses inline progress. Failed stems retain
+  existing retry controls; retrying one stem never hides or resets the successful channels.
+- No dependency, API, engine, audio routing or persisted mix settings change.
+  Source attribution is retained in adapted component/helper files.
+
+```powershell
+npm.cmd run test:hero
+npm.cmd run lint
+npm.cmd run build
+npm.cmd run test:mixer
+npm.cmd run test:share-mix
+npm.cmd run test:realtime
+```
+
+
+Release follow-up: new visitors start in Light; saved Dark/Light/Seasonal preferences
+remain intact. Track detail aligns the workbench into view on entry, and the title
+and actions use separate rows so the left mixer can stay pinned while notes scroll.
+The preloader has no native per-stem bars to flash before its first frame. Chart
+navigation remains available on the guest/checking Creator dashboard screen.

@@ -12,9 +12,9 @@ function resolveAppearance(selected) {
 function readPreference() {
   try {
     const value = window.localStorage.getItem(STORAGE_KEY);
-    return choices.has(value) ? value : legacy.get(value) ?? "dark";
+    return choices.has(value) ? value : legacy.get(value) ?? "light";
   } catch {
-    return "dark";
+    return "light";
   }
 }
 
@@ -28,7 +28,7 @@ function syncDocumentAppearance() {
   if (meta) meta.content = active === "dark" ? "#0b0c10" : active === "light" ? "#f2f6fa" : "#1f3345";
 }
 const getSnapshot = () => preference;
-const getServerSnapshot = () => "dark";
+const getServerSnapshot = () => "light";
 
 function notify() {
   for (const listener of listeners) listener();

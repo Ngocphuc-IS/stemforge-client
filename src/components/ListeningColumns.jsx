@@ -19,6 +19,9 @@ export function ListeningColumns({ mixer, children, stemCount }) {
     resize.observe(column);
     window.addEventListener("resize", fit);
     fit();
+    // A new Track opens at the workbench, rather than underneath the page masthead.
+    // Do this once per mount; later loading/resize updates must not fight user scrolling.
+    column.scrollIntoView({ block: "start", behavior: "instant" });
     return () => {
       resize.disconnect();
       window.removeEventListener("resize", fit);
