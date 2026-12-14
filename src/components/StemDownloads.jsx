@@ -1,3 +1,4 @@
+import DownloadAction from "./buttons/DownloadAction";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { loginHref } from "../auth/next";
@@ -5,8 +6,6 @@ import { fetchStemDownload, isSafeDownloadUrl } from "../lib/downloadApi";
 
 const SAFETY_MS = 10_000; // a link counts as expired this long before the server's time, so nobody clicks a dying link
 const TTL_MS = 300_000; // the server signs links for 5 minutes; a link can never outlive this, whatever this device's clock says
-const btn = "rounded-sm bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-black disabled:cursor-not-allowed disabled:opacity-50";
-const link = "inline-block rounded-sm border border-ink px-4 py-2 text-sm font-medium text-ink hover:bg-ink hover:text-paper";
 
 const mmss = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -31,28 +30,17 @@ function explain(err) {
   }
 }
 
-function Row({ stem, item, now, onPrepare, onUsed }) {
+function Row({ stem, item, now, onPrepare, onCancel, onUsed }) {
   const expired = item?.phase === "ready" && now >= item.deadline;
   const ready = item?.phase === "ready" && !expired;
   const used = item?.phase === "used";
-  const preparing = item?.phase === "preparing";
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md border border-line bg-paper p-3">
       <span className="min-w-0 break-words font-medium">{stem.name}</span>
       <div className="flex flex-wrap items-center justify-end gap-3">
-        {ready && (
-          <>
-            <span className="tnum text-xs text-graphite">Link expires in {mmss(item.deadline - now)}</span>
-            <a href={item.url} target="_blank" rel="noreferrer noopener" aria-label={`Download ${stem.name}`} className={link} onClick={() => onUsed(stem)} onAuxClick={() => onUsed(stem)}>
-              Download
-            </a>
-          </>
-        )}
-        {!ready && (
-          <button type="button" className={btn} disabled={preparing} onClick={() => onPrepare(stem)} aria-label={`${expired || used ? "Prepare again" : item?.phase === "error" && item.retry ? "Try again" : "Prepare download"}: ${stem.name}`}>
-            {preparing ? "Preparing…" : expired || used ? "Prepare again" : item?.phase === "error" && item.retry ? "Try again" : "Prepare download"}
-          </button>
-        )}
+        <DownloadAction stem={stem} phase={expired?"expired":item?.phase ?? "idle"} url={ready?item.url:null} retry={item?.retry !== false}
+          onPrepare={()=>onPrepare(stem)} onCancel={()=>onCancel(stem)} onUsed={()=>onUsed(stem)} />
+        {ready && <span className="tnum text-xs text-graphite">Link expires in {mmss(item.deadline - now)}</span>}
       </div>
       {expired && (
         <p role="status" className="basis-full text-xs text-graphite">
@@ -133,6 +121,8 @@ function Downloads({ track }) {
 
   // Once a download has been started the signed link is dropped: the next copy needs a fresh descriptor.
   // Deferred a tick so the browser still follows the link that was just clicked.
+  const cancel = stem => { const ctrl=inflight.current.get(stem.stemId);ctrl?.abort();inflight.current.delete(stem.stemId);put(stem.stemId,{phase:"idle"}); };
+
   const used = useCallback(
     (stem) => {
       const id = stem.stemId;
@@ -147,7 +137,7 @@ function Downloads({ track }) {
   return (
     <ul className="space-y-2">
       {track.stems.map((s) => (
-        <Row key={s.stemId} stem={s} item={items[s.stemId]} now={now} onPrepare={prepare} onUsed={used} />
+        <Row key={s.stemId} stem={s} item={items[s.stemId]} now={now} onPrepare={prepare} onCancel={cancel} onUsed={used} />
       ))}
     </ul>
   );

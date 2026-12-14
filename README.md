@@ -484,3 +484,30 @@ and seven separate controlled Chrome groups for count/CTA contrast, refresh and
 error recovery, stale search/account responses, moving-grid lifecycle, and mobile
 layouts. The backend's separate real-Mongo/HTTP/Chrome owner-playback proof is
 recorded in its listening handoff; these layers are not added to the test total.
+
+
+### Buttons prototype (local only)
+
+A review worktree adds Back to top, deferred Undo for My mixes, liquid Save/Share,
+and original-download preparation motion. Follow is a labelled, development-only
+UI simulation, not a backend feature. See [Buttons preview](docs/BUTTONS_PREVIEW.md)
+for insertion points, lifecycle rules and isolated preview commands.
+Run `npm run test:buttons` for the countdown/mutation regressions.
+
+
+### Buttons and monthly Charts release preparation (December 15, 2026)
+
+Four functional button patterns are ready for release: Back to top, five-second
+Undo for My mixes, liquid Save/Share and original-download preparation. The
+Follow prototype remains development-only; it does not appear in Production.
+Charts default to **Last 30 days** (rolling UTC dates), with Last 7 days still
+available. Both views and filters use the selected period and reset to page one
+when it changes. An unreadable/mismatched response period is rejected instead of
+labelling weekly data as monthly. Creator Dashboard keeps its existing default.
+
+Actual local source checks: **228 automated tests passed**, including 10 Undo
+regressions and two monthly-query/response regressions. Lint/build passed with
+three existing warnings. The ten Buttons Chrome groups above retain their
+isolated mock scope; monthly Charts browser acceptance is reported separately.
+No backend Follow, Support chat, file-transfer percent/ETA, dependency update or
+mixer-engine change is included. Release Production smoke follows deployment.

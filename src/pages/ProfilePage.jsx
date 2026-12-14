@@ -1,3 +1,5 @@
+import FollowPreview from "../components/buttons/FollowPreview";
+import { loginHref } from "../auth/next";
 import { invalidateExploreTracks } from "../lib/exploreTracksCache";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../auth/useAuth";
@@ -45,6 +47,7 @@ export default function ProfilePage({ userId, page }) {
             {!Number.isNaN(+joined) && <span>Joined {joined.toLocaleDateString("en", { month: "short", year: "numeric" })}</span>}</div>
         </div>
       </div>
+      {import.meta.env.DEV && import.meta.env.VITE_BUTTONS_PREVIEW === "1" && !own && <FollowPreview key={userId+auth.epoch} signedIn={auth.status === "authed"} loginUrl={loginHref()} />}
       {profile.bio && <p className="profile-bio">{profile.bio}</p>}
       {own && <div className="profile-actions"><button className="profile-button profile-primary" onClick={() => { setNotice(null); setEditing(true); }}>Edit profile</button>
         <a className="profile-button" href="#/account">Account settings</a><a className="profile-button" href="#/my-tracks">Manage tracks</a></div>}
