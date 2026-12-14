@@ -1,7 +1,7 @@
 /* Lucian #417 motion, scoped to the new StemForge navigation shell. */
-/* Reserve only the collapsed rail: expansion overlays content without resizing it. */
-.u417-shell .u417-content { display:flex;flex-direction:column;flex:1;min-width:0;margin-left:104px; }
-.u417-shell .u417-content-rail { margin-left:104px; }
+/* Both sidebar states overlay a full-width scene; only readable content gets safe insets. */
+.u417-shell .u417-content { display:flex;flex-direction:column;flex:1;min-width:0;margin-left:0; }
+.u417-shell .u417-content-rail { margin-left:0; }
 .u417 { --ux-surface:var(--color-paper);--ux-surface-2:var(--studio-nav);--ux-ink:var(--color-ink);--ux-ink-3:var(--color-graphite);--ux-line:var(--color-line);--ux-accent:var(--studio-signal);--ux-ease:cubic-bezier(.2,.8,.2,1);--ux-spring:cubic-bezier(.34,1.45,.64,1);position:fixed;z-index:50;left:16px;top:18px;bottom:18px;width:224px;transition:width .6s cubic-bezier(.3,1.3,.45,1);color:var(--ux-ink); }
 .u417.is-rail { width:64px; }
 .u417 .u417-sb { position:relative;width:100%;height:100%;padding:12px 10px;border-radius:20px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 1px 2px var(--studio-shadow),0 20px 40px -24px var(--studio-shadow);display:flex;flex-direction:column; }
@@ -54,3 +54,19 @@
   .u417-shell .u417-mobile-brand .brand-mark { width:44px;height:38px; }
 }
 @media(prefers-reduced-motion:reduce) { .u417,.u417 *,.u417::before,.u417-shell .u417-content { transition:none!important;animation:none!important; } }
+
+@media(min-width:768px) {
+  /* Keep backgrounds, the ticker and Explore edge-to-edge, without hiding controls under the rail. */
+  .u417-shell main:not([data-route="studio-explore"]) {
+    width:min(1152px,calc(100% - 104px));
+    margin-left:max(104px,calc((100% - 1152px)/2));
+    margin-right:auto;
+  }
+  .u417-shell .studio-home .opening-inner.wrap {
+    width:min(var(--window),calc(100% - 126px));
+    margin-left:max(104px,calc((100% - var(--window))/2));
+    margin-right:auto;
+  }
+  .u417-shell .reel-heading { margin-left:104px; }
+  .u417-shell .night-footer { padding-left:104px; }
+}

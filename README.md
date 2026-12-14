@@ -390,8 +390,10 @@ dependency. Initial local acceptance and production deployment are separate chec
   content. Rows have 44px targets, auto height and scrolling at short viewport heights.
   Immersive Home/Explore/mixer routes initially use the rail; an explicit user
   choice is remembered. Mobile uses a focus-contained drawer with Escape/return focus.
-- Desktop always reserves the 104px collapsed-rail gutter. Expanding the sidebar
-  overlays the page; Home, catalogue, and mixer never narrow or shift on toggle.
+- Both desktop sidebar states overlay a full-width scene. Home's ticker, transition
+  and Explore background reach both viewport edges; no page-wide rail gutter remains.
+  Only the hero copy, Explore heading and bounded app pages retain safe content
+  insets for the collapsed rail. Expansion never shifts or narrows the scene.
   Mobile retains its modal drawer and focus handling.
 - Lucian #219 maps onto the existing Dark/Light/Seasonal preference. Native View
   Transitions snapshots reveal from the theme control with the original 700ms curve;
