@@ -1,3 +1,4 @@
+import { activePlayer } from "../lib/activePlayer";
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { TrackPreview } from "../audio/TrackPreview";
 
@@ -5,7 +6,8 @@ export function useTrackPreview(track, visible) {
   const [preview] = useState(() => new TrackPreview());
   const snapshot = useSyncExternalStore(preview.subscribe, preview.getSnapshot);
 
-  const selected = visible && Boolean(track);
+  const active = useSyncExternalStore(activePlayer.subscribe, activePlayer.getSnapshot);
+  const selected = visible && Boolean(track) && !active;
   // This reservation depends on being in the reel, not on the current Track ID.
   // A Track switch must never briefly hand audio back to background music.
   useLayoutEffect(() => {

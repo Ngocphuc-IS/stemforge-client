@@ -1,3 +1,7 @@
+import { readCatalogView } from "../lib/navigation";
+import NavigationIcon from "../components/NavigationIcon";
+import "../catalog.css";
+import MixFeedback from "../components/MixFeedback";
 import { useEffect, useRef, useState } from "react";
 import TrackCard from "../components/TrackCard";
 import EditTrackDialog from "../components/EditTrackDialog";
@@ -15,7 +19,7 @@ const goToPage = (p) => {
 
 function Skeleton() {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4" aria-busy="true" aria-label="Loading your tracks">
+    <div className="studio-track-grid uCatalog-results" aria-busy="true" aria-label="Loading your tracks">
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="studio-skeleton overflow-hidden rounded-2xl border border-line bg-paper">
           <div className="aspect-square bg-chalk" />
@@ -35,7 +39,7 @@ const small = "min-h-10 flex-1 rounded-sm border px-3 py-2 text-sm font-medium";
 function Heading({ count }) {
   return (
     <div className="mb-4 flex items-baseline justify-between gap-4">
-      <h1 className="caps text-lg">My tracks</h1>
+      <h1 className="text-3xl font-bold">My tracks</h1>
       {count != null && (
         <p className="tnum text-sm text-graphite">
           {count} {count === 1 ? "track" : "tracks"}
@@ -119,14 +123,7 @@ function MyTrackList({ page }) {
     <section aria-live="polite">
       <Heading count={status === "success" && pagination ? pagination.total : null} />
 
-      {notice && (
-        <p role="status" className="mb-4 flex items-start justify-between gap-3 rounded-md border border-line bg-paper px-4 py-3 text-sm">
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice("")} className="shrink-0 text-xs text-graphite underline">
-            Dismiss
-          </button>
-        </p>
-      )}
+      <MixFeedback feedback={notice ? { message: notice } : null} onDismiss={() => setNotice("")}/>
 
       {loading && tracks.length === 0 && (
         <>
@@ -147,7 +144,7 @@ function MyTrackList({ page }) {
 
       {status === "success" && tracks.length === 0 && totalPages === 0 && (
         <Notice title="No tracks yet">
-          <p>Tracks you upload show up here, public and private.</p>
+          <p>Your uploaded tracks appear here.</p>
           <a href="#/" className={`mt-4 inline-block ${btn}`}>
             Browse Explore
           </a>
@@ -155,11 +152,11 @@ function MyTrackList({ page }) {
       )}
 
       {tracks.length > 0 && status !== "error" && (
-        <div className={`studio-track-grid grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 ${loading ? "opacity-50" : ""}`}>
+        <div className={`studio-track-grid uCatalog-results transition-opacity ${loading ? "opacity-50" : ""}`}>
           {tracks.map((t) => (
-            <div key={t._id} className="flex flex-col gap-2">
-              <TrackCard track={t} showVisibility onEdit={()=>open("edit",t)} onDelete={()=>open("delete",t)} />
-              <div className="flex gap-2">
+            <div key={t._id} className="my-track-item flex flex-col gap-2">
+              <TrackCard track={t} catalog showVisibility onEdit={()=>open("edit",t)} onDelete={()=>open("delete",t)} />
+              <div className="my-track-actions flex gap-2">
                 <button type="button" onClick={() => open("edit", t)} aria-label={`Edit ${t.title}`} className={`${small} border-ink text-ink hover:bg-ink hover:text-paper`}>
                   Edit
                 </button>
@@ -182,6 +179,8 @@ function MyTrackList({ page }) {
 }
 
 export default function MyTracksPage({ page }) {
+  const [view,setView]=useState(()=>readCatalogView());
+  function chooseView(value){setView(value);try{localStorage.setItem("stemforge.catalogView",value);}catch{/* In-memory preference remains usable. */}}
   const { status, error, retry } = useAuth();
   let body;
   if (status === "checking") {
@@ -196,7 +195,7 @@ export default function MyTracksPage({ page }) {
       <>
         <Heading />
         <Notice title="Log in to see your tracks">
-          <p>My tracks lists everything you uploaded, public and private. Log in or create an account to continue.</p>
+          <p>Your public and private tracks, in one place.</p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <a href={loginHref()} className={btn}>
               Log in
@@ -224,5 +223,6 @@ export default function MyTracksPage({ page }) {
   } else {
     body = <MyTrackList page={page} />;
   }
-  return <div className="mx-auto max-w-6xl px-4 py-10">{body}</div>;
+  return <div className="uCatalog" data-view={view}><div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="uCatalog-view-switch mb-4 w-fit" role="group" aria-label="My Tracks view">{["list","grid"].map(value=><button key={value} type="button" aria-label={value==='list'?'List view':'Grid view'} aria-pressed={view===value} onClick={()=>chooseView(value)}><NavigationIcon name={value==='list'?'list':'grid'}/></button>)}</div>{body}</div></div>;
 }

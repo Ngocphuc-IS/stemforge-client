@@ -1,3 +1,4 @@
+import { activePlayer } from "../lib/activePlayer";
 import { useListeningCredit } from "../hooks/useListeningCredit";
 import { publicName } from "../lib/publicName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -36,7 +37,7 @@ function BackLink() {
   );
 }
 
-export default function TrackDetailPage({ trackId, mixToken = null, resume = false, savedMixId = null }) {
+export default function TrackDetailPage({ trackId, mixToken = null, resume = false, savedMixId = null, active = true }) {
   const { epoch } = useAuth();
   const [view, setView] = useState({ status: "loading", track: null, error: null });
   const remember = useCallback(currentEngine => {
@@ -159,6 +160,11 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
 
   useListeningCredit(trackId, engine, view.status === "success" && view.track.isPublic);
   const { status, track, error, notFound } = view;
+  useEffect(() => {
+    if (status !== 'success') return;
+    const href = '#/tracks/'+trackId+(savedMixId ? '?savedMix='+savedMixId : mixToken ? '?mix='+encodeURIComponent(mixToken) : '');
+    return activePlayer.attach(engine, track, epoch, href);
+  }, [engine, track, epoch, status, trackId, savedMixId, mixToken]);
   const Author = track?.artist?._id ? "a" : "p";
   const catalog = useListeningCatalog(status === "success");
   const trackIndex = catalog.findIndex(item => item._id === trackId);
@@ -231,9 +237,9 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
                 <LikeButton trackId={track._id} initialLiked={track.likedByMe} initialCount={track.likesCount}
                   liveCount={room.status === "connected" ? room.likesCount : null}
                   membershipRevision={membershipRevision} onMutationStart={mutationStart} onMutationSettled={mutationSettled} />
-                <SaveMixButton onFeedback={setFeedback} track={track} engine={engine} savedMix={view.savedMix}
+                {active && <SaveMixButton onFeedback={setFeedback} track={track} engine={engine} savedMix={view.savedMix}
                   ready={state.status === "ready" && state.duration > 0 && state.stems.every(stem => !stem.error)}
-                  onSaved={mix => setView(value => value.status === "success" ? { ...value, savedMix: mix } : value)} />
+                  onSaved={mix => setView(value => value.status === "success" ? { ...value, savedMix: mix } : value)} />}
                 {track.isPublic && (
                   <ShareMixButton onFeedback={setFeedback} trackId={track._id} engine={engine} ready={state.status === "ready" && state.duration > 0} />
                 )}
@@ -267,7 +273,7 @@ export default function TrackDetailPage({ trackId, mixToken = null, resume = fal
           {track.isPublic && (
             <TrackComments trackId={track._id} engine={engine} canSeek={state.status === "ready" && state.duration > 0} />
           )}
-          <StemDownloads track={track} />
+          {active && <StemDownloads track={track} />}
           <RelatedTracks trackId={trackId} catalog={catalog} />
         </ListeningColumns>
       )}
