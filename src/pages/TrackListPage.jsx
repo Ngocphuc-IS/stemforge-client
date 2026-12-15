@@ -1,3 +1,4 @@
+import FollowingFeed from "../components/FollowingFeed";
 import { useEffect, useMemo, useState } from "react";
 import { useTracks } from "../hooks/useTracks";
 import { useTrackSearch } from "../hooks/useTrackSearch";
@@ -97,6 +98,7 @@ export default function TrackListPage() {
       <h1 className="mx-auto max-w-6xl px-4 pt-6 text-3xl font-bold">All tracks</h1>
 
       <div className="mx-auto max-w-6xl px-4 pb-16">
+      {<FollowingFeed/>}
       <div className="browse-workspace space-y-3 pt-5 sm:pt-6">
         <label htmlFor="track-search-title" className="block text-sm font-semibold text-ink">Find a track</label>
         <div className="relative">

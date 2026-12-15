@@ -1,0 +1,90 @@
+const http=require('node:http');
+const A='507f1f77bcf86cd799439011',B='507f1f77bcf86cd799439012',T='507f1f77bcf86cd799439020';
+const users={[A]:{_id:A,username:'forms_preview',displayName:'Forms Preview',avatarUrl:null,createdAt:'2026-10-01T00:00:00Z',bio:'Your isolated Buttons preview account.'},[B]:{_id:B,username:'studio_creator',displayName:'Midnight Sessions',avatarUrl:null,createdAt:'2026-10-01T00:00:00Z',bio:'Four stems. One late-night idea. Follow this creator in the local UI prototype.'}};
+function wav(index=0){const rate=8000,n=rate*45,b=Buffer.alloc(44+n*2);b.write('RIFF');b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++){const fade=Math.min(1,i/2000,(n-i)/2000),silent=i/rate>10&&i/rate<11.25;b.writeInt16LE(silent?0:Math.round(Math.sin(i*2*Math.PI*[110,165,220,330][index%4]/rate)*220*fade),44+i*2);}return b;}
+const track={_id:T,artistId:A,artist:users[A],title:'After Hours - Forms Session',genre:'Electronic',bpm:96,key:'Am',coverImageUrl:null,isPublic:true,isDownloadable:true,tags:['local-forms-preview'],description:'A local technical session for previewing Save, Share, original downloads and button motion. No Production data is changed.',likesCount:8,likedByMe:false,createdAt:'2026-12-14T00:00:00Z',stems:['Drums','Bass','Chords','Vocals'].map((name,i)=>({stemId:(200+i).toString(16).padStart(24,'0'),name,audioUrl:'http://localhost:5192/audio/'+i+'.wav',duration:45,fileSize:wav().length}))};
+const snapshot={version:1,masterVolume:1,stems:track.stems.map(s=>({stemId:s.stemId,volume:1,muted:false,solo:false})),loop:{start:null,end:null,enabled:false}};
+function start(){let activeUploads=0,maxUploads=0,failOnce=new Set(),rateOnce=new Set();let mixes=[],receipts=new Map(),next=900,failDelete=false,failDownload=false,delayDownload=800,delayDelete=0,delayAuth=0;const requests=[];const follows=new Set(),reactions=new Map(),memberships=new Set();let comments=[{id:'507f1f77bcf86cd799439080',trackId:T,author:{id:B,...users[B]},body:'The keys sit beautifully behind the rhythm.',atSeconds:12,createdAt:new Date().toISOString()}];const tracks=Array.from({length:13},(_,i)=>({...structuredClone(track),_id:i===0?T:(1000+i).toString(16).padStart(24,'0'),title:i===0?'After Hours - Four Stem Session':'Studio Session '+(i+1),isPublic:i<10}));const creatorTrack={...structuredClone(track),_id:'507f1f77bcf86cd799439021',artistId:B,artist:users[B],title:'Midnight Sessions - Slow Motion'};tracks.push(creatorTrack);const reset=()=>{mixes=Array.from({length:13},(_,i)=>({_id:(500+i).toString(16).padStart(24,'0'),trackId:T,title:['After Hours - Vocal focus','After Hours - Rhythm room','After Hours - Soft keys'][i%3]+' '+(i+1),revision:1,snapshot:structuredClone(snapshot),source:{available:true,title:track.title,artist:users[B],coverImageUrl:null},createdAt:'2026-12-14T00:00:00Z',updatedAt:'2026-12-14T00:00:00Z'}));receipts.clear();};reset();
+const server=http.createServer(async(req,res)=>{const u=new URL(req.url,'http://localhost:5192'),origin=req.headers.origin;res.setHeader('Access-Control-Allow-Origin',origin==='http://localhost:5173'?origin:'http://localhost:5173');res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, Idempotency-Key');res.setHeader('Access-Control-Allow-Methods','GET, POST, PUT, PATCH, DELETE, OPTIONS');res.setHeader('Cache-Control','no-store');res.setHeader('Access-Control-Expose-Headers','Retry-After');if(req.method==='OPTIONS'){res.writeHead(204).end();return;}const send=(status,body)=>{if(res.destroyed)return;res.writeHead(status,{'Content-Type':'application/json'}).end(body===undefined?'':JSON.stringify(body));};if(u.pathname==='/api/uploads/audio'&&req.method==='POST'){const chunks=[];for await(const part of req)chunks.push(part);const name=Buffer.concat(chunks).toString('latin1').match(/filename="([^"]+)"/)?.[1]??'Stem.wav';activeUploads++;maxUploads=Math.max(maxUploads,activeUploads);requests.push({method:req.method,path:u.pathname,fileName:name,at:Date.now()});await new Promise(r=>setTimeout(r,name.includes('Drums')?1200:600));activeUploads--;if(name.includes('Retry')&&!failOnce.has(name)){failOnce.add(name);send(503,{message:'Local simulated upload failure. Retry this stem.'});return;}if(name.includes('Rate')&&!rateOnce.has(name)){rateOnce.add(name);res.setHeader('Retry-After','1');send(429,{message:'Local countdown fixture'});return;}send(200,{data:{audioUrl:'http://localhost:5192/audio/'+encodeURIComponent(name),duration:45,fileSize:wav().length,publicId:'local-fixture-only'}});return;}let raw='';for await(const part of req)raw+=part;let body;try{body=raw?JSON.parse(raw):{};}catch{send(400,{message:'Invalid local preview JSON'});return;}
+if(u.pathname==='/__preview'){if(req.method==='POST'){if(body.reset)reset();if('failDelete'in body)failDelete=body.failDelete;if('failDownload'in body)failDownload=body.failDownload;if('delayDownload'in body)delayDownload=body.delayDownload;if('delayDelete'in body)delayDelete=body.delayDelete;if('delayAuth'in body)delayAuth=body.delayAuth;}send(200,{mixCount:mixes.length,requests,maxUploads,activeUploads});return;}
+if(u.pathname.startsWith('/downloads/')){res.writeHead(200,{'Content-Type':'audio/wav','Content-Disposition':'attachment; filename="StemForge-preview.wav"'}).end(wav());return;}
+if(u.pathname.startsWith('/audio/')){res.writeHead(200,{'Content-Type':'audio/wav'}).end(wav(Number(u.pathname.match(/\d+/)?.[0]??0)));return;}
+requests.push({method:req.method,path:u.pathname,at:Date.now()});const user=req.headers.authorization?.includes('preview-b')?users[B]:users[A],auth=Boolean(req.headers.authorization);
+const paginate=(rows)=>{const page=Number(u.searchParams.get('page')??1),limit=Number(u.searchParams.get('limit')??12);return{data:rows.slice((page-1)*limit,page*limit),pagination:{page,limit,total:rows.length,totalPages:Math.ceil(rows.length/limit)}};};
+
+const context=t=>({...t,likedByMe:auth&&memberships.has(user._id+':'+t._id)});
+const publicUser=id=>{const found=users[id];return found?{_id:id,username:found.username,displayName:found.displayName,avatarUrl:found.avatarUrl}:null;};
+const relation=id=>({followers:[...follows].filter(x=>x.endsWith(':'+id)).length,following:[...follows].filter(x=>x.startsWith(id+':')).length,isFollowing:auth&&follows.has(user._id+':'+id)});
+
+if(/^\/api\/users\/[a-f0-9]{24}\/social$/.test(u.pathname))u.pathname=u.pathname.replace('/api/users/','/__prototype/community/users/').replace(/\/social$/,'');
+else if(/^\/api\/users\/[a-f0-9]{24}\/(follow|followers|following)$/.test(u.pathname))u.pathname=u.pathname.replace('/api/users/','/__prototype/community/users/');
+else if(u.pathname==='/api/tracks/following')u.pathname='/__prototype/community/following';
+else if(/^\/api\/tracks\/[a-f0-9]{24}\/comments\/[a-f0-9]{24}\/reactions$/.test(u.pathname))u.pathname='/__prototype/community/comments/'+u.pathname.split('/')[5]+'/reactions';
+if(u.pathname.startsWith('/__prototype/community/')){
+  await new Promise(r=>setTimeout(r,req.method==='GET'?80:250));
+  const parts=u.pathname.split('/').filter(Boolean),kind=parts[2],id=parts[3],action=parts[4];
+  if(kind==='following'){if(!auth){send(401,{message:'Log in'});return;}send(200,paginate(tracks.filter(t=>t.isPublic&&!t.deleted&&follows.has(user._id+':'+t.artistId)).map(context)));return;}
+  if(kind==='users'){
+    if(!users[id]){send(404,{message:'Creator not found'});return;}
+    if(action==='follow'){
+      if(!auth){send(401,{message:'Log in'});return;}if(id===user._id){send(400,{message:'You cannot follow yourself.'});return;}
+      const edge=user._id+':'+id;if(req.method==='PUT')follows.add(edge);else if(req.method==='DELETE')follows.delete(edge);else{send(405,{message:'Method not allowed'});return;}
+      send(200,{data:relation(id)});return;
+    }
+    if(action==='followers'||action==='following'){
+      const ids=[...follows].filter(x=>action==='followers'?x.endsWith(':'+id):x.startsWith(id+':')).map(x=>x.split(':')[action==='followers'?0:1]);
+      send(200,{data:ids.map(publicUser).filter(Boolean)});return;
+    }
+    send(200,{data:relation(id)});return;
+  }
+  if(kind==='comments'&&action==='reactions'){
+    if(!comments.some(c=>c.id===id)){send(404,{message:'Comment not found'});return;}
+    if(!reactions.has(id))reactions.set(id,new Map());const row=reactions.get(id);
+    if(req.method==='PUT'){if(!auth){send(401,{message:'Log in'});return;}if(body.reaction!==null&&!['heart','fire','clap','surprise'].includes(body.reaction)){send(400,{message:'Invalid reaction'});return;}if(body.reaction===null)row.delete(user._id);else row.set(user._id,body.reaction);}
+    const counts={};for(const r of row.values())counts[r]=(counts[r]||0)+1;
+    send(200,{data:{counts,mine:auth?row.get(user._id)??null:null}});return;
+  }
+  send(404,{message:'Unknown prototype endpoint'});return;
+}
+if(u.pathname.endsWith('/comments')||/\/comments\/[a-f0-9]{24}$/.test(u.pathname)){
+  const tid=u.pathname.split('/')[3],item=tracks.find(t=>t._id===tid);
+  if(!item||!item.isPublic||item.deleted){send(404,{message:'Comments unavailable'});return;}
+  if(req.method==='DELETE'){const id=u.pathname.split('/').pop(),c=comments.find(c=>c.id===id);if(!auth||c?.author.id!==user._id){send(404,{message:'Comment not found'});return;}comments=comments.filter(c=>c.id!==id);send(204);return;}
+  if(req.method==='POST'){
+    if(!auth){send(401,{message:'Log in'});return;}if(!body.body?.trim()||body.body.length>500){send(400,{message:'Write a comment (up to 500 characters).'});return;}
+    const existing=comments.find(c=>c.requestId===body.requestId&&c.author.id===user._id);if(existing){send(201,{data:existing});return;}
+    const parent=body.replyTo?comments.find(c=>c.id===body.replyTo&&c.trackId===tid):null;
+    if(body.replyTo&&!parent){send(409,{message:'Original comment was deleted.'});return;}
+    const comment={trackId:tid,id:(next++).toString(16).padStart(24,'0'),author:{id:user._id,...publicUser(user._id)},body:body.body.trim(),atSeconds:body.atSeconds??null,requestId:body.requestId,createdAt:new Date().toISOString(),replyTo:parent?{id:parent.id,authorName:parent.author.displayName,body:parent.body}:null};comments.unshift(comment);send(201,{data:comment});return;
+  }
+  send(200,{data:comments.filter(c=>c.trackId===tid),nextCursor:null});return;
+}
+if(u.pathname.endsWith('/like')){const tid=u.pathname.split('/')[3],item=tracks.find(t=>t._id===tid);if(!auth){send(401,{message:'Log in'});return;}if(!item||item.deleted||(!item.isPublic&&item.artistId!==user._id)){send(404,{message:'Track not found'});return;}const edge=user._id+':'+tid,before=memberships.has(edge),after=req.method==='PUT';if(after)memberships.add(edge);else memberships.delete(edge);if(before!==after)item.likesCount+=after?1:-1;send(200,{data:{isLiked:after,likesCount:item.likesCount}});return;}
+if(u.pathname==='/api/tracks/mine'){send(auth?200:401,auth?paginate(tracks.filter(t=>t.artistId===user._id&&!t.deleted).map(context)):{message:'Log in'});return;}
+if(u.pathname==='/api/tracks'&&req.method==='GET'){send(200,paginate(tracks.filter(t=>t.isPublic&&!t.deleted).map(context)));return;}
+if(/^\/api\/tracks\/[a-f0-9]{24}$/.test(u.pathname)){
+  const item=tracks.find(t=>t._id===u.pathname.split('/').pop());if(!item||item.deleted||(!item.isPublic&&(!auth||item.artistId!==user._id))){send(404,{message:'Track not found'});return;}
+  if(req.method==='PATCH'||req.method==='DELETE'){if(!auth||item.artistId!==user._id){send(404,{message:'Track not found'});return;}if(req.method==='DELETE'){item.deleted=true;send(204);return;}for(const [k,v] of Object.entries(body))if(['title','description','coverImageUrl','genre','key','bpm','tags','isPublic','isDownloadable'].includes(k))item[k]=v;}
+  send(200,{data:context(item)});return;
+}
+if(/^\/api\/users\/[a-f0-9]{24}\/tracks$/.test(u.pathname)){const id=u.pathname.split('/')[3];send(200,paginate(tracks.filter(t=>t.artistId===id&&!t.deleted&&(t.isPublic||(auth&&id===user._id)))));return;}
+if(u.pathname==='/api/auth/me'){send(auth?200:401,auth?{data:{user}}:{message:'Log in to the local preview'});return;}
+if(['/api/auth/login','/api/auth/register'].includes(u.pathname)){await new Promise(r=>setTimeout(r,delayAuth));if(body.username==='taken_name'&&u.pathname.endsWith('register')){send(409,{message:'This username is already taken.'});return;}if(body.password==='wrong_password'){send(401,{message:'Invalid username or password.'});return;}users[A].username=body.username??body.identifier??users[A].username;send(u.pathname.endsWith('register')?201:200,{data:{user:users[A],accessToken:'forms-preview-a'}});return;}
+if(u.pathname==='/api/users/me'&&req.method==='PATCH'){if(body.revision!==(users[A].revision??1)){send(409,{message:'Profile changed'});return;}for(const key of ['displayName','bio','avatarUrl'])if(Object.hasOwn(body,key))users[A][key]=key==='displayName'?(body[key]||users[A].username):body[key];users[A].revision=(users[A].revision??1)+1;track.artist={...users[A]};send(200,{data:{...users[A],isOwner:true}});return;}
+if(u.pathname==='/api/auth/methods'){send(200,{data:{googleLinked:false,hasPassword:true}});return;}
+if(u.pathname.startsWith('/api/insights/charts')){const days=Number(u.searchParams.get('days')??30);send(200,{period:{days},data:[{rank:1,popularRank:1,previousRank:2,listens:days===30?48:12,listeners:6,previousListens:9,delta:3,track}],pagination:{page:1,limit:12,total:1,totalPages:1}});return;}
+if(u.pathname.startsWith('/api/insights/mine')){const days=Number(u.searchParams.get('days')??7),daily=Array.from({length:days},(_,i)=>({day:new Date(Date.UTC(2026,11,15-days+1+i)).toISOString().slice(0,10),previousDay:new Date(Date.UTC(2026,11,15-days*2+1+i)).toISOString().slice(0,10),listens:2+(i*3)%9,listeners:1+i%4,previousListens:1+i%3,previousListeners:1+i%2}));send(200,{period:{days},data:{summary:{listens:daily.reduce((a,r)=>a+r.listens,0),previousListens:daily.reduce((a,r)=>a+r.previousListens,0),listeners:18,returningListeners:5,likes:8,tracks:1,publicTracks:1,privateTracks:0,catalogueListens:100},daily,trackPerformance:[{...track,listens:36,previousListens:12,listeners:9,delta:24,likesCount:8}]}});return;}
+if(u.pathname==='/api/tracks/filters'){send(200,{data:{genres:['Electronic'],keys:['Am']}});return;}
+if(u.pathname==='/api/tracks'){if(req.method==='POST'){Object.assign(track,body,{artistId:A,artist:users[A],stems:body.stems.map((stem,i)=>({...stem,stemId:(200+i).toString(16).padStart(24,'0')}))});send(201,{data:track});return;}send(200,paginate(track.isPublic&&!track.deleted?[track]:[]));return;}
+if(u.pathname==='/api/tracks/mine'||u.pathname==='/api/tracks/liked'){send(auth?200:401,auth?paginate(u.pathname.endsWith('/mine')&&user._id===A&&!track.deleted?[track]:[]):{message:'Log in'});return;}
+if(u.pathname===`/api/users/${B}`||u.pathname===`/api/users/${A}`){const owner=u.pathname.endsWith(user._id)&&auth,p=users[u.pathname.split('/').pop()];send(200,{data:{...p,isOwner:owner,revision:p.revision??1}});return;}
+if(u.pathname.match(/^\/api\/users\/.+\/tracks$/)){send(200,paginate([track]));return;}
+if(u.pathname===`/api/tracks/${T}`){if(!track.isPublic&&(!auth||user._id!==A)){send(404,{message:'Track not found.'});return;}if(req.method==='DELETE'){track.deleted=true;send(204);return;}if(req.method==='PATCH'){for(const [key,value]of Object.entries(body)){if(key==='stemNames'){for(const name of value){const stem=track.stems.find(s=>s.stemId===name.stemId);if(stem)stem.name=name.name;}}else track[key]=value;}send(200,{data:track});return;}send(200,{data:track});return;}
+if(u.pathname.endsWith('/comments')){send(200,paginate([]));return;}
+if(u.pathname.endsWith('/like')){track.likedByMe=req.method==='PUT';track.likesCount=track.likedByMe?9:8;send(200,{data:{isLiked:track.likedByMe,likesCount:track.likesCount}});return;}
+if(u.pathname.endsWith('/download')){if(!auth){send(401,{message:'Log in'});return;}await new Promise(r=>setTimeout(r,delayDownload));if(failDownload){send(503,{message:'Local preview: preparation failed. Try again.'});return;}const stemId=u.pathname.split('/')[5];send(200,{data:{trackId:T,stemId,downloadUrl:'http://localhost:5192/downloads/'+stemId+'.wav',expiresAt:new Date(Date.now()+300000).toISOString()}});return;}
+if(u.pathname==='/api/insights/sessions'){send(200,{data:{eligible:false,reason:'LOCAL_PREVIEW'}});return;}
+if(u.pathname.startsWith('/api/mixes')){if(!auth){send(401,{message:'Log in'});return;}if(u.pathname==='/api/mixes/mine'){send(200,paginate(mixes));return;}if(req.method==='POST'){if(receipts.has(body.requestId)){send(201,{data:receipts.get(body.requestId)});return;}const mix={_id:(next++).toString(16).padStart(24,'0'),trackId:body.trackId,title:body.title,snapshot:body.snapshot,revision:1,source:{available:true,title:track.title,artist:users[B],coverImageUrl:null},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};mixes.unshift(mix);receipts.set(body.requestId,mix);send(201,{data:mix});return;}const id=u.pathname.split('/').pop(),mix=mixes.find(m=>m._id===id);if(!mix){send(404,{message:'Local mix not found'});return;}if(req.method==='GET'){send(200,{data:mix});return;}if(req.method==='DELETE'){await new Promise(r=>setTimeout(r,delayDelete));if(failDelete){send(503,{message:'Local simulated delete failure'});return;}if(body.revision!==mix.revision){send(409,{message:'Local mix changed'});return;}mixes=mixes.filter(m=>m._id!==id);send(204);return;}if(req.method==='PATCH'){if(body.revision!==mix.revision){send(409,{message:'Local mix changed'});return;}Object.assign(mix,{...body,revision:mix.revision+1,updatedAt:new Date().toISOString()});send(200,{data:mix});return;}}
+send(404,{message:'Endpoint not part of local Forms preview'});
+});return new Promise(resolve=>server.listen(5192,'127.0.0.1',()=>resolve({server,requests,reset})));}
+module.exports={start,track,users,A,B,T,wav};

@@ -1,3 +1,4 @@
+import { useAppearance } from "../hooks/useChristmasSeason";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { loadGoogleIdentity } from "../lib/googleIdentity";
@@ -5,7 +6,9 @@ import useAuthCooldown from "../auth/useAuthCooldown";
 
 export default function GoogleSignIn({ link = false, disabled = false, password = "" }) {
   const { googleLogin, linkGoogle, epoch, cancelForm } = useAuth();
+  const appearance = useAppearance();
   const host = useRef(null);
+  const appearanceRef = useRef(appearance);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const cooldown = useAuthCooldown();
@@ -14,6 +17,14 @@ export default function GoogleSignIn({ link = false, disabled = false, password 
   const blocked = useRef(false);
   blocked.current = disabled || busy || cooldown.seconds > 0;
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  useEffect(() => {
+    appearanceRef.current = appearance;
+    const identity = window.google?.accounts?.id;
+    if (clientId && identity && host.current) {
+      host.current.replaceChildren();
+      identity.renderButton(host.current, { theme: appearance === "dark" ? "filled_black" : "outline", size: "large", width: 280, text: "continue_with" });
+    }
+  }, [appearance, clientId]);
   useEffect(() => {
     if (!clientId) return;
     let active = true;
@@ -40,7 +51,8 @@ export default function GoogleSignIn({ link = false, disabled = false, password 
           }
         },
       });
-      identity.renderButton(host.current, { theme: "outline", size: "large", width: 280, text: "continue_with" });
+      host.current.replaceChildren();
+      identity.renderButton(host.current, { theme: appearanceRef.current === "dark" ? "filled_black" : "outline", size: "large", width: 280, text: "continue_with" });
     }).catch(failure => { if (active) setError(failure.message); });
     return () => { active = false; cancelForm(); };
     // A callback is tied to this account and is invalid after unmount/session changes.
@@ -52,7 +64,7 @@ export default function GoogleSignIn({ link = false, disabled = false, password 
       <div inert={disabled || busy || cooldown.seconds > 0 ? true : undefined} aria-busy={busy} className="flex justify-center">
         <div ref={host} />
       </div>
-      {busy && <p role="status" className="mt-2 text-sm">Checking your Google account…</p>}
+      {busy && <p role="status" className="mt-2 text-sm">Signing in…</p>}
       {cooldown.seconds > 0 && <p role="status" className="mt-2 text-sm">Try again in {cooldown.seconds} seconds.</p>}
       {error && <p role="alert" className="mt-2 text-sm text-drums">{error}</p>}
     </div>

@@ -4,7 +4,7 @@ const threadPath = (trackId) => `/api/tracks/${trackId}/comments`;
 
 export function fetchComments(trackId, cursor, signal) {
   const params = cursor ? `?before=${encodeURIComponent(cursor)}` : "";
-  return apiFetch(threadPath(trackId) + params, { signal, auth: "none" });
+  return apiFetch(threadPath(trackId) + params, { signal, auth: "optional" });
 }
 
 export function createComment(trackId, body, signal) {
