@@ -132,7 +132,7 @@ export default function AppShell({ route, children, home = false }) {
         id="main"
         data-route={route}
         tabIndex={-1}
-        className={`w-full flex-1 outline-none ${["list", "studio-explore"].includes(route) ? "" : "mx-auto max-w-6xl px-4 pb-16"}`}
+        className={`w-full flex-1 outline-none ${["list", "studio-explore", "my-tracks"].includes(route) ? "" : "mx-auto max-w-6xl px-4 pb-16"}`}
       >
         {!["detail", "studio-explore"].includes(route) && <ContinueListening />}
         {children}

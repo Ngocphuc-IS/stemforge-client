@@ -1,4 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import FeedbackHost from "./components/FeedbackHost";
+import ListeningIsland from "./components/ListeningIsland";
+import { activePlayer, canRetainMixer } from "./lib/activePlayer";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
 import AppShell from "./components/AppShell";
 import RouteBoundary from "./components/RouteBoundary";
 import TrackListPage from "./pages/TrackListPage";
@@ -85,11 +88,18 @@ function parseRoute(hash) {
 }
 
 function Routes() {
-  const [hash, setHash] = useState(window.location.hash);
   const { epoch } = useAuth();
+  const [nav, setNav] = useState(() => ({hash:window.location.hash, retained:null}));
+  const hash=nav.hash;
   useEffect(() => {
     const onChange = () => {
-      setHash(window.location.hash);
+      const hash=window.location.hash;
+      setNav(previous => {
+        const route=parseRoute(hash), old=parseRoute(previous.hash);
+        const retained=route.name==='mixer' ? null : route.name==='detail' ? {...route,scope:epoch} : old.name==='detail' ?
+          (canRetainMixer(activePlayer.getSnapshot(),old,epoch) ? {...old,scope:epoch} : null) : previous.retained;
+        return {hash,retained};
+      });
       if (window.location.hash !== "#/explore") window.scrollTo({ top: 0, behavior: "instant" });
     };
     const restoration = window.history.scrollRestoration;
@@ -99,22 +109,34 @@ function Routes() {
       window.history.scrollRestoration = restoration;
       window.removeEventListener("hashchange", onChange);
     };
-  }, []);
+  }, [epoch]);
 
   // Pages reload their data whenever the account changes (login, logout, expiry, switch in another tab),
   // so "liked by me" always belongs to the account that is shown. Their old requests are aborted on unmount.
   const who = epoch;
   const route = parseRoute(hash);
+  const selection = route.name === "detail" ? { ...route, scope: epoch } : nav.retained?.scope === epoch ? nav.retained : null;
+  const selectionKey = selection ? [selection.trackId, selection.mixToken, selection.savedMixId, selection.scope].join(":") : null;
+  useLayoutEffect(() => {
+    if (route.name !== 'detail') return;
+    const id = requestAnimationFrame(() => document.querySelector('.retained-mixer:not([hidden]) .listening-mixer')?.scrollIntoView({block:'start',behavior:'instant'}));
+    return () => cancelAnimationFrame(id);
+  }, [hash, route.name]);
+  function closePlayer() { activePlayer.getSnapshot()?.engine.pause(); setNav(previous => ({...previous,retained:null})); activePlayer.clear(); }
+
   return (
     <AppShell route={route.name} home={route.name === "studio-explore" && !route.explore}>
+      <FeedbackHost/>
+      {import.meta.env.DEV && import.meta.env.VITE_COMMUNITY_PREVIEW === "1" && <span className="uCommunity-badge">LOCAL PREVIEW</span>}
+      <ListeningIsland visible={route.name !== "detail"} onClose={closePlayer}/>
+      {selection && <div hidden={route.name !== "detail"} className="retained-mixer"><RouteBoundary key={selectionKey}><Suspense fallback={<PageLoading/>}>
+        <TrackDetailPage active={route.name === "detail"} key={selectionKey} trackId={selection.trackId} mixToken={selection.mixToken} resume={selection.resume} savedMixId={selection.savedMixId}/>
+      </Suspense></RouteBoundary></div>}
       <RouteBoundary key={route.name}>
         <Suspense fallback={<PageLoading />}>
           <div className={route.name === "studio-explore" ? "studio-route" : "studio-route studio-reveal"}>
             {route.name === "forms-preview" && FormsPreviewPage && <FormsPreviewPage/>}
             {route.name === "mixer" && <MixerTestPage />}
-            {route.name === "detail" && (
-              <TrackDetailPage key={`${route.trackId}-${who}-${route.mixToken ?? ""}-${route.savedMixId ?? ""}`} trackId={route.trackId} mixToken={route.mixToken} resume={route.resume} savedMixId={route.savedMixId} />
-            )}
             {route.name === "studio-explore" && <StudioExplorePage explore={route.explore} />}
             {["dashboard", "charts"].includes(route.name) && <InsightsPage key={who + route.name} charts={route.name === "charts"} />}
             {route.name === "list" && <TrackListPage key={who} />}

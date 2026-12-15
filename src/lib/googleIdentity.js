@@ -9,16 +9,16 @@ export function loadGoogleIdentity() {
     const timer = setTimeout(() => {
       script.remove();
       library = null;
-      reject(new Error("Google sign-in took too long to load. Use email or try again."));
+      reject(new Error("Google sign-in took too long to load. Use your username and password or try again."));
     }, 15000);
     script.onload = () => {
       clearTimeout(timer);
       if (window.google?.accounts?.id) resolve(window.google.accounts.id);
-      else { library = null; reject(new Error("Google sign-in is unavailable. Use email or try again.")); }
+      else { library = null; reject(new Error("Google sign-in is unavailable. Use your username and password or try again.")); }
     };
     script.onerror = () => {
       clearTimeout(timer); script.remove(); library = null;
-      reject(new Error("Google sign-in could not load. Use email or try again."));
+      reject(new Error("Google sign-in could not load. Use your username and password or try again."));
     };
     document.head.append(script);
   });

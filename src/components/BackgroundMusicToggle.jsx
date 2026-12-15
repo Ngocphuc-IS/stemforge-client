@@ -1,3 +1,4 @@
+import { activePlayer } from "../lib/activePlayer";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { BackgroundMusic } from "../audio/BackgroundMusic";
 import { backgroundSources } from "../audio/backgroundSources";
@@ -5,9 +6,11 @@ import { useThemePreference } from "../hooks/useChristmasSeason";
 
 export default function BackgroundMusicToggle({ route }) {
   const theme = useThemePreference();
+  const active = useSyncExternalStore(activePlayer.subscribe, activePlayer.getSnapshot);
+  const audioRoute = active ? "detail" : route;
   const [player] = useState(() => new BackgroundMusic({ sources: backgroundSources }));
   const { enabled, status } = useSyncExternalStore(player.subscribe, player.getSnapshot);
-  useLayoutEffect(() => { player.configure({ theme, route }); }, [player, theme, route]);
+  useLayoutEffect(() => { player.configure({ theme, route: audioRoute }); }, [player, theme, audioRoute]);
   useLayoutEffect(() => { player.mount(); return () => player.unmount(); }, [player]);
   useEffect(() => {
     const unlock = event => {

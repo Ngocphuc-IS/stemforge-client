@@ -1,3 +1,6 @@
+// Reply interaction adapted from Lucian #078 - MIT (c) 2026 Seokwoooo - https://lucianlabs.dev/uxui-prompt/#078
+import CommentReactions from "./CommentReactions";
+import MixFeedback from "./MixFeedback";
 import { publicName } from "../lib/publicName";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { loginHref } from "../auth/next";
@@ -16,6 +19,8 @@ export default function TrackComments({ trackId, engine, canSeek }) {
   const { status, user } = useAuth();
   const viewerId = status === "authed" ? (user?._id ?? user?.id) : null;
   const fieldId = useId();
+  const [reply, setReply] = useState(null);
+  const swipe = useRef(null);
   const read = useOwnerRequest();
   const write = useOwnerRequest();
   const readPending = useRef(false);
@@ -95,13 +100,14 @@ export default function TrackComments({ trackId, engine, canSeek }) {
         setNotice("Comment deleted.");
       } else {
         requestId.current ??= crypto.randomUUID();
-        const { data } = await createComment(trackId, { body, atSeconds, requestId: requestId.current }, signal);
+        const { data } = await createComment(trackId, { body, atSeconds, requestId: requestId.current, ...(reply ? { replyTo: reply.id } : {}) }, signal);
         if (stale()) return;
         setThread((previous) => ({
           ...previous,
           comments: [data, ...previous.comments.filter((comment) => comment.id !== data.id)],
         }));
         setBody("");
+        setReply(null);
         updateTimestamp(null);
         setNotice("Comment posted.");
       }
@@ -131,6 +137,7 @@ export default function TrackComments({ trackId, engine, canSeek }) {
           {viewerId ? (
             <form onSubmit={(ev) => mutate(null, ev)} className="space-y-2.5">
               <label htmlFor={fieldId} className="block text-sm font-medium text-ink">Leave a comment</label>
+              {reply && <div className="u078-quote">Replying to <strong>{publicName(reply.author)}</strong><p>{reply.body}</p><button type="button" className="underline" disabled={saving} onClick={() => { setReply(null); requestId.current=null; }}>Cancel reply</button></div>}
               <textarea
                 id={fieldId} rows={2} maxLength={MAX_LENGTH} required disabled={saving}
                 value={body}
@@ -160,12 +167,15 @@ export default function TrackComments({ trackId, engine, canSeek }) {
             </p>
           )}
 
-          {notice && <p role="status" className="text-sm text-graphite">{notice}</p>}
+          <MixFeedback feedback={notice ? {message:notice} : null} onDismiss={() => setNotice("")}/>
           {actionError && <p role="alert" className="text-sm text-drums">{actionError}</p>}
           {thread.comments.length > 0 && (
             <ul className="divide-y divide-line border-t border-line">
               {thread.comments.map((comment) => (
-                <li key={comment.id} className="flex items-start gap-3 py-3">
+                <li key={comment.id} className="flex items-start gap-3 py-3"
+                  onPointerDown={e => { if(!comment.replyTo && e.pointerType==='touch' && !e.target.closest('button,a')) swipe.current={id:comment.id,x:e.clientX,y:e.clientY}; }}
+                  onPointerCancel={() => {swipe.current=null;}}
+                  onPointerUp={e => {const start=swipe.current;swipe.current=null;if(!saving && !comment.replyTo && viewerId && start?.id===comment.id && e.clientX-start.x>70 && Math.abs(e.clientY-start.y)<30){setReply(comment);requestId.current=null;document.getElementById(fieldId)?.focus();}}}>
                   <UserAvatar user={comment.author} className="h-10 w-10 text-base" />
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -178,7 +188,9 @@ export default function TrackComments({ trackId, engine, canSeek }) {
                         </button>
                       )}
                     </div>
+                    {comment.replyTo && <blockquote className="u078-quote">{comment.replyTo.deleted?"Original comment deleted.":<>{comment.replyTo.authorName}: {comment.replyTo.body}</>}</blockquote>}
                     <p className="whitespace-pre-wrap text-sm wrap-anywhere">{comment.body}</p>
+                    {<div className="u078-actions"><CommentReactions key={comment.id+viewerId} trackId={trackId} commentId={comment.id} initial={comment.reactions}/>{viewerId && !comment.replyTo && <button className="u078-reply" disabled={saving} onClick={() => {setReply(comment);requestId.current=null;document.getElementById(fieldId)?.focus();}}>Reply</button>}</div>}
                     {viewerId === comment.author.id && (
                       confirmDelete === comment.id ? (
                         <div className="flex flex-wrap items-center gap-2 text-sm">
